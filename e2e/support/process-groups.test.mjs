@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { readFileSync } from "node:fs";
+import { setTimeout } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -29,13 +31,28 @@ async function childPid(process) {
   return Number(String(chunk).trim());
 }
 
-function alive(pid) {
+// A killed process stays a zombie until its new parent reaps it, and
+// kill(pid, 0) still succeeds on a zombie, so it counts as stopped.
+function running(pid) {
   try {
     process.kill(pid, 0);
-    return true;
   } catch {
     return false;
   }
+  try {
+    return readFileSync(`/proc/${pid}/stat`, "utf8").split(") ")[1][0] !== "Z";
+  } catch {
+    return false;
+  }
+}
+
+// SIGKILL is delivered asynchronously; allow it a moment to land.
+async function stopped(pid) {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    if (!running(pid)) return true;
+    await setTimeout(50);
+  }
+  return false;
 }
 
 describe("killOnExit", () => {
@@ -43,7 +60,7 @@ describe("killOnExit", () => {
     const running = parent("setTimeout(() => process.exit(0), 100);");
     const pid = await childPid(running);
     await once(running, "exit");
-    expect(alive(pid)).toBe(false);
+    expect(await stopped(pid)).toBe(true);
   });
 
   it("kills the group and still ends the parent on SIGTERM", async () => {
@@ -52,6 +69,6 @@ describe("killOnExit", () => {
     running.kill("SIGTERM");
     const [, signal] = await once(running, "exit");
     expect(signal).toBe("SIGTERM");
-    expect(alive(pid)).toBe(false);
+    expect(await stopped(pid)).toBe(true);
   });
 });
