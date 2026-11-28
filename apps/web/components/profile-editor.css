@@ -73,6 +73,7 @@
 }
 .image-slot[data-variant="avatar"] .image-slot-picture .wb-popover-anchor,
 .image-slot[data-variant="avatar"] .image-slot-picture > .image-slot-camera {
+  z-index: 5;
   top: auto;
   right: -14px;
   bottom: -6px;

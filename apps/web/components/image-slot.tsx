@@ -1,9 +1,11 @@
 // biome-ignore-all lint/performance/noImgElement: Private owner images come from the authorized asset route; Cloudflare image optimization is disabled.
 "use client";
 
+import type { DecorationModel } from "@hasaweb/components";
 import type { ImageReference } from "@hasaweb/schema";
 import { useRef, useState } from "react";
 import { privateImageUrl } from "../lib/assets/browser";
+import { EditorAvatar } from "./editor-avatar";
 import { type UploadPurpose, useImageUpload } from "./image-upload";
 import { Button, Field, IconButton, Popover } from "./workbench";
 
@@ -22,6 +24,7 @@ export function ImageSlot({
   ownerId,
   providerPortfolioId,
   disabled,
+  decoration,
   onReady,
   onRemove,
   onDescription,
@@ -37,6 +40,9 @@ export function ImageSlot({
   ownerId: string;
   providerPortfolioId?: string | undefined;
   disabled: boolean;
+  // When the avatar wears a catalog decoration, the picture is the shared
+  // portfolio avatar so the sidebar plays the same animation as the preview.
+  decoration?: DecorationModel | undefined;
   onReady(assetId: string): void;
   onRemove(): void;
   onDescription(value: string): void;
@@ -69,6 +75,10 @@ export function ImageSlot({
     upload.file.current?.click();
   };
   const broken = value !== undefined && unavailable === value.assetId;
+  const worn =
+    variant === "avatar" && decoration && decoration !== "none"
+      ? decoration
+      : null;
   return (
     <section
       className="image-slot"
@@ -76,7 +86,17 @@ export function ImageSlot({
       aria-label={`${label} image`}
     >
       <div className="image-slot-picture" ref={picture}>
-        {value && !broken && (
+        {worn && !broken && (
+          <EditorAvatar
+            assetId={value?.assetId}
+            description={description}
+            decoration={worn}
+            onError={() => {
+              if (value) setUnavailable(value.assetId);
+            }}
+          />
+        )}
+        {value && !broken && !worn && (
           <img
             src={privateImageUrl(value.assetId, purpose)}
             alt={description}

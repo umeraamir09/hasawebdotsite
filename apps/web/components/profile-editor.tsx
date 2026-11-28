@@ -1,5 +1,6 @@
 "use client";
 
+import { displayDecoration } from "@hasaweb/components";
 import { BIO_MAX, clearSample, type DraftDoc } from "@hasaweb/schema";
 import { appearanceCatalog } from "@hasaweb/theme";
 import { useEffect, useId, useRef, useState } from "react";
@@ -140,6 +141,7 @@ function Editor({
           <ImageSlot
             variant="avatar"
             {...image("avatar")}
+            decoration={displayDecoration(draft.profile.decorationId)}
             providerPortfolioId={
               suggestion.kind === "ready" && suggestion.photoAvailable
                 ? controller.identity.portfolioId

@@ -1,0 +1,76 @@
+/* The portfolio envelope is built for the profile section. Here the portrait
+   covers the 80px slot and carries the slot's 3px outline itself, the way the
+   portfolio portrait carries its border. The decoration paints over that
+   outline, as it does on the published page. */
+.profile-editor-avatar {
+  position: absolute;
+  inset: 0;
+}
+
+.profile-editor-avatar .pf-avatar-envelope {
+  --profile-avatar-size: 80px;
+  --profile-avatar-radius: 20px;
+  --profile-gutter: 0px;
+  --profile-avatar-gap: 0px;
+  --surface: var(--wb-bg-panel);
+  --avatar-surface: var(--wb-bg-panel);
+  position: absolute;
+  inset: 0;
+  width: auto;
+  max-width: none;
+  padding: 0;
+  overflow: visible;
+}
+
+.profile-editor-avatar .pf-avatar-slot {
+  position: absolute;
+  inset: 0;
+  height: auto;
+}
+
+.profile-editor-avatar .pf-avatar-frame,
+.profile-editor-avatar .pf-avatar-frame[data-decoration="cat"] {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+.profile-editor-avatar .pf-avatar-portraitButton {
+  border-width: 3px;
+  background: var(--wb-bg-sunken);
+}
+
+.profile-editor-avatar
+  .pf-avatar-frame[data-decoration="cat"]
+  .pf-avatar-portraitButton {
+  border-radius: calc(var(--profile-avatar-radius) - 3px);
+}
+
+/* The portrait draws the outline now, so the slot keeps its size without
+   painting a second one. */
+.image-slot[data-variant="avatar"]
+.image-slot-picture:has(.profile-editor-avatar) {
+  border-color: transparent;
+  background: none;
+}
+
+.profile-editor-avatar .pf-image-status {
+  display: none;
+}
+
+.image-slot[data-variant="avatar"]
+  .image-slot-picture
+  .profile-editor-avatar
+  .pf-avatar-catDecoration
+  img {
+  border-radius: 0;
+}
+
+.profile-editor-avatar .pf-avatar-playback {
+  display: none;
+}
+
+.profile-editor-card:has(.profile-editor-avatar)
+  > [data-publication-field="avatar"] {
+  margin-bottom: 12px;
+}
