@@ -57,6 +57,18 @@ export async function checkComponentControls({
     "Add section gallery renders each type, marks added singletons and allows several text sections",
     async () => {
       const page = await empty();
+      // The editor opens on the page outline with the profile card selected.
+      await page.getByRole("region", { name: "Page", exact: true }).waitFor();
+      assert.equal(
+        await page.getByRole("button", { name: "Back to page" }).count(),
+        0,
+      );
+      assert.equal(
+        await page
+          .locator(".page-outline-profile")
+          .getAttribute("aria-current"),
+        "true",
+      );
       await addSection(page, "Text section");
       await page
         .getByLabel("Section title", { exact: true })
