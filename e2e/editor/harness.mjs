@@ -6,7 +6,13 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import { createGroupRunner } from "../support/groups.mjs";
 import { freePort } from "../support/ports.mjs";
-import { linkFields, openPanel, outline, resize } from "./shell.mjs";
+import {
+  linkFields,
+  openPanel,
+  openSection,
+  outline,
+  resize,
+} from "./shell.mjs";
 
 // Serves the editor, guide and owner-entry fixtures through a local proxy in
 // front of the owner runtime and opens one Chromium context. `core()` runs the
@@ -374,6 +380,14 @@ export async function createEditorHarness({
     if (errors.length) throw new Error(errors.join("; "));
     await page.waitForFunction(() => window.editorFixture?.ready);
     await displayed();
+    // The editor opens on the page outline with the profile card selected.
+    // Most groups start by editing the profile, so open its editor.
+    await page.getByRole("region", { name: "Page", exact: true }).waitFor();
+    assert.equal(
+      await page.locator(".page-outline-profile").getAttribute("aria-current"),
+      "true",
+    );
+    await openSection(page, "Profile");
   }
   const displayed = () =>
     page.waitForFunction(
