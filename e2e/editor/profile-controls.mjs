@@ -285,6 +285,7 @@ export async function checkProfileControls({
       });
       await getPage().reload();
       await getPage().waitForFunction(() => window.editorFixture?.ready);
+      await openSection(getPage(), "Profile");
       await imageOptions(getPage(), "Avatar");
       assert.equal(
         await avatar()

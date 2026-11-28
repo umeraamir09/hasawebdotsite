@@ -984,6 +984,7 @@ export async function createEditorHarness({
             .continueRecord(id)
             .catch(() => {});
         }, id);
+        await openSection(page, "Profile");
         assert.equal(
           await page.getByLabel("Name", { exact: true }).inputValue(),
           "Restored owner",
@@ -1028,6 +1029,7 @@ export async function createEditorHarness({
               .getState()
               .controller.store.getState().status === "unsaved",
         );
+        await openSection(page, "Profile");
         assert.equal(
           await page.getByLabel("Name", { exact: true }).inputValue(),
           "Restored owner",
