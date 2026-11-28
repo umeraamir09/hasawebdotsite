@@ -6,7 +6,24 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import { createGroupRunner } from "../support/groups.mjs";
 import { freePort } from "../support/ports.mjs";
-import { linkFields, openPanel, outline, resize } from "./shell.mjs";
+import {
+  linkFields,
+  openPanel,
+  openSection,
+  outline,
+  resize,
+} from "./shell.mjs";
+
+// The editor shell fills the viewport. Scrolling the document would slide the
+// shell up and show the page background underneath.
+function pageFitsViewport() {
+  window.scrollTo(0, 2000);
+  return (
+    window.scrollY === 0 &&
+    document.documentElement.scrollWidth <= innerWidth &&
+    document.documentElement.scrollHeight <= innerHeight + 1
+  );
+}
 
 // Serves the editor, guide and owner-entry fixtures through a local proxy in
 // front of the owner runtime and opens one Chromium context. `core()` runs the
@@ -374,6 +391,14 @@ export async function createEditorHarness({
     if (errors.length) throw new Error(errors.join("; "));
     await page.waitForFunction(() => window.editorFixture?.ready);
     await displayed();
+    // The editor opens on the page outline with the profile card selected.
+    // Most groups start by editing the profile, so open its editor.
+    await page.getByRole("region", { name: "Page", exact: true }).waitFor();
+    assert.equal(
+      await page.locator(".page-outline-profile").getAttribute("aria-current"),
+      "true",
+    );
+    await openSection(page, "Profile");
   }
   const displayed = () =>
     page.waitForFunction(
@@ -565,12 +590,7 @@ export async function createEditorHarness({
           /Current reservation: editor-reservation\.hasaweb\.site/,
         );
         await resize(page, { width: 390, height: 844 });
-        assert.equal(
-          await page.evaluate(
-            () => document.documentElement.scrollWidth <= innerWidth,
-          ),
-          true,
-        );
+        assert.equal(await page.evaluate(pageFitsViewport), true);
         await openPanel(page, "Share");
         await page
           .getByRole("textbox", { name: "Address name" })
@@ -703,12 +723,7 @@ export async function createEditorHarness({
         // The confirmed viewport matrix: desktop, tablet and phone.
         for (const parentWidth of [1280, 768, 360]) {
           await resize(page, { width: parentWidth, height: 1000 });
-          assert.equal(
-            await page.evaluate(
-              () => document.documentElement.scrollWidth <= innerWidth,
-            ),
-            true,
-          );
+          assert.equal(await page.evaluate(pageFitsViewport), true);
           for (const [label, width] of [
             ["Desktop", 1120],
             ["Mobile", 390],
@@ -913,6 +928,8 @@ export async function createEditorHarness({
               fail ? "failure" : "success",
             );
             if (!fail) {
+              // A restored draft remounts the editor on the page outline.
+              await openSection(page, "Profile");
               await page.waitForFunction(
                 () =>
                   document.querySelector(
@@ -968,6 +985,7 @@ export async function createEditorHarness({
             .continueRecord(id)
             .catch(() => {});
         }, id);
+        await openSection(page, "Profile");
         assert.equal(
           await page.getByLabel("Name", { exact: true }).inputValue(),
           "Restored owner",
@@ -1012,6 +1030,7 @@ export async function createEditorHarness({
               .getState()
               .controller.store.getState().status === "unsaved",
         );
+        await openSection(page, "Profile");
         assert.equal(
           await page.getByLabel("Name", { exact: true }).inputValue(),
           "Restored owner",
@@ -1145,6 +1164,8 @@ export async function createEditorHarness({
               .editorScope !== before,
           before,
         );
+        // The fresh controller remounts the editor on the page outline.
+        await openSection(page, "Profile");
         await page
           .getByLabel("Name", { exact: true })
           .fill("New controller edit");
@@ -1367,6 +1388,10 @@ export async function createEditorHarness({
           const link = document.createElement("a");
           link.href = "/empty";
           link.textContent = "Leave editor fixture";
+          // The fixed editor shell covers the end of the page; keep the
+          // link above it so a real click can reach it.
+          link.style.cssText =
+            "position:fixed;top:0;left:0;z-index:2147483647;background:#fff";
           document.body.append(link);
         });
         await page

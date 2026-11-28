@@ -185,6 +185,7 @@ export async function checkProfileControls({
       );
       await getPage().reload();
       await getPage().waitForFunction(() => window.editorFixture?.ready);
+      await openSection(getPage(), "Profile");
       assert.equal(
         await profile().getByLabel("Name", { exact: true }).inputValue(),
         "Provider owner",
@@ -284,6 +285,7 @@ export async function checkProfileControls({
       });
       await getPage().reload();
       await getPage().waitForFunction(() => window.editorFixture?.ready);
+      await openSection(getPage(), "Profile");
       await imageOptions(getPage(), "Avatar");
       assert.equal(
         await avatar()

@@ -268,6 +268,7 @@ export async function checkCropControls({
       await page.reload();
       await page.waitForFunction(() => window.editorFixture?.ready);
       await displayed();
+      await openSection(page, "Profile");
       assert.equal((await current("avatar")).assetId, reference.assetId);
       await (await imageOptions(page, "Avatar"))
         .getByRole("button", { name: "Crop avatar", exact: true })

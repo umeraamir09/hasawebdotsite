@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import { addLink, addSkill } from "./links.mjs";
+import { addLink, addSkill, fillName } from "./links.mjs";
 
 // Phase 42E: Review, the permanent first editor handoff and the activated
 // account entry. These groups go through `/auth/entry` and `/editor`, which
@@ -87,7 +87,7 @@ export async function checkGuideReview({
     await proceed(page);
     await waitStep(page, "profile");
     const image = Buffer.from(await png(page, "#2448e8"));
-    await page.getByLabel("Name", { exact: true }).fill("Review Owner");
+    await fillName(page, "Review Owner");
     await page
       .getByLabel("Bio", { exact: true })
       .fill("I build careful things.");
