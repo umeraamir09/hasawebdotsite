@@ -6,7 +6,13 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import { createGroupRunner } from "../support/groups.mjs";
 import { freePort } from "../support/ports.mjs";
-import { linkFields, openPanel, outline, resize } from "./shell.mjs";
+import {
+  linkFields,
+  openPanel,
+  openSection,
+  outline,
+  resize,
+} from "./shell.mjs";
 
 // The editor shell fills the viewport. Scrolling the document would slide the
 // shell up and show the page background underneath.
@@ -385,6 +391,14 @@ export async function createEditorHarness({
     if (errors.length) throw new Error(errors.join("; "));
     await page.waitForFunction(() => window.editorFixture?.ready);
     await displayed();
+    // The editor opens on the page outline with the profile card selected.
+    // Most groups start by editing the profile, so open its editor.
+    await page.getByRole("region", { name: "Page", exact: true }).waitFor();
+    assert.equal(
+      await page.locator(".page-outline-profile").getAttribute("aria-current"),
+      "true",
+    );
+    await openSection(page, "Profile");
   }
   const displayed = () =>
     page.waitForFunction(
@@ -914,6 +928,8 @@ export async function createEditorHarness({
               fail ? "failure" : "success",
             );
             if (!fail) {
+              // A restored draft remounts the editor on the page outline.
+              await openSection(page, "Profile");
               await page.waitForFunction(
                 () =>
                   document.querySelector(
@@ -969,6 +985,7 @@ export async function createEditorHarness({
             .continueRecord(id)
             .catch(() => {});
         }, id);
+        await openSection(page, "Profile");
         assert.equal(
           await page.getByLabel("Name", { exact: true }).inputValue(),
           "Restored owner",
@@ -1013,6 +1030,7 @@ export async function createEditorHarness({
               .getState()
               .controller.store.getState().status === "unsaved",
         );
+        await openSection(page, "Profile");
         assert.equal(
           await page.getByLabel("Name", { exact: true }).inputValue(),
           "Restored owner",
@@ -1146,6 +1164,8 @@ export async function createEditorHarness({
               .editorScope !== before,
           before,
         );
+        // The fresh controller remounts the editor on the page outline.
+        await openSection(page, "Profile");
         await page
           .getByLabel("Name", { exact: true })
           .fill("New controller edit");
