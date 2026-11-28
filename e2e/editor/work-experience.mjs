@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { addSection, openChecklist, openSection, resize } from "./shell.mjs";
+import {
+  addSection,
+  openChecklist,
+  openSection,
+  outline,
+  resize,
+} from "./shell.mjs";
 
 async function addWorkComponent(page) {
   await addSection(page, "Work experience");
@@ -111,7 +117,41 @@ export async function checkWorkExperienceControls({
       await page
         .getByRole("button", { name: "Continue preserved edits", exact: true })
         .click();
-      await openSection(page, "Work experience");
+      // Opening a section moves focus to its header a frame later. A field
+      // focused before that frame keeps focus, so its first keystroke lands.
+      const row = (await outline(page)).getByRole("button", {
+        name: "Work experience",
+        exact: true,
+      });
+      await row.click({ trial: true });
+      assert.equal(
+        await row.evaluate(async (button) => {
+          const find = () =>
+            Array.from(document.querySelectorAll("label")).find((label) =>
+              label.textContent.includes("Organization link (optional)"),
+            )?.control;
+          // Focus the field in the same task that renders it.
+          const field = await new Promise((resolve) => {
+            const observer = new MutationObserver(() => {
+              const found = find();
+              if (!found) return;
+              observer.disconnect();
+              found.focus();
+              resolve(found);
+            });
+            observer.observe(document.body, { childList: true, subtree: true });
+            button.click();
+          });
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          );
+          const active = document.activeElement;
+          return active === field
+            ? "field"
+            : (active?.getAttribute("aria-label") ?? active?.tagName);
+        }),
+        "field",
+      );
       await page.waitForFunction(() =>
         Array.from(document.querySelectorAll("label")).some(
           (label) =>
