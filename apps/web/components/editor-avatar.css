@@ -1,15 +1,14 @@
 /* The portfolio envelope is built for the profile section. Here the portrait
-   stays in the 80px sidebar slot and the decoration paints outside it. */
+   fills the slot's content box (80px minus the 3px outline) and stays above
+   the decoration, so the rounded edge matches an undecorated avatar. */
 .profile-editor-avatar {
-  position: relative;
-  width: 80px;
-  height: 80px;
-  flex: none;
+  position: absolute;
+  inset: 0;
 }
 
 .profile-editor-avatar .pf-avatar-envelope {
-  --profile-avatar-size: 80px;
-  --profile-avatar-radius: 20px;
+  --profile-avatar-size: 74px;
+  --profile-avatar-radius: 17px;
   --profile-gutter: 0px;
   --profile-avatar-gap: 0px;
   --surface: var(--wb-bg-panel);
@@ -35,6 +34,19 @@
   translate: -50% -50%;
 }
 
+/* The decoration is allowed to cross this edge in the portfolio. In the
+   sidebar the portrait keeps the slot's outline, and the decoration shows
+   only outside it. */
+.profile-editor-avatar .pf-avatar-portraitButton,
+.profile-editor-avatar
+  .pf-avatar-frame[data-decoration="cat"]
+  .pf-avatar-portraitButton {
+  z-index: 3;
+  border: 0;
+  border-radius: 17px;
+  background: var(--wb-bg-sunken);
+}
+
 .profile-editor-avatar .pf-image-status {
   display: none;
 }
@@ -42,8 +54,21 @@
 .image-slot[data-variant="avatar"]
   .image-slot-picture
   .profile-editor-avatar
+  .pf-avatar-catDecoration
   img {
   border-radius: 0;
+}
+
+/* Redraw the slot outline above any decoration that crosses it. */
+.image-slot[data-variant="avatar"]:has(.profile-editor-avatar)
+.image-slot-picture::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  inset: -3px;
+  border: 3px solid var(--wb-bg-panel);
+  border-radius: 20px;
+  pointer-events: none;
 }
 
 .profile-editor-avatar .pf-avatar-playback {
