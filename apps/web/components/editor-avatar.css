@@ -1,14 +1,15 @@
 /* The portfolio envelope is built for the profile section. Here the portrait
-   fills the slot's content box (80px minus the 3px outline) and stays above
-   the decoration, so the rounded edge matches an undecorated avatar. */
+   covers the 80px slot and carries the slot's 3px outline itself, the way the
+   portfolio portrait carries its border. The decoration paints over that
+   outline, as it does on the published page. */
 .profile-editor-avatar {
   position: absolute;
   inset: 0;
 }
 
 .profile-editor-avatar .pf-avatar-envelope {
-  --profile-avatar-size: 74px;
-  --profile-avatar-radius: 17px;
+  --profile-avatar-size: 80px;
+  --profile-avatar-radius: 20px;
   --profile-gutter: 0px;
   --profile-avatar-gap: 0px;
   --surface: var(--wb-bg-panel);
@@ -34,17 +35,23 @@
   translate: -50% -50%;
 }
 
-/* The decoration is allowed to cross this edge in the portfolio. In the
-   sidebar the portrait keeps the slot's outline, and the decoration shows
-   only outside it. */
-.profile-editor-avatar .pf-avatar-portraitButton,
+.profile-editor-avatar .pf-avatar-portraitButton {
+  border-width: 3px;
+  background: var(--wb-bg-sunken);
+}
+
 .profile-editor-avatar
   .pf-avatar-frame[data-decoration="cat"]
   .pf-avatar-portraitButton {
-  z-index: 3;
-  border: 0;
-  border-radius: 17px;
-  background: var(--wb-bg-sunken);
+  border-radius: calc(var(--profile-avatar-radius) - 3px);
+}
+
+/* The portrait draws the outline now, so the slot keeps its size without
+   painting a second one. */
+.image-slot[data-variant="avatar"]
+.image-slot-picture:has(.profile-editor-avatar) {
+  border-color: transparent;
+  background: none;
 }
 
 .profile-editor-avatar .pf-image-status {
@@ -57,18 +64,6 @@
   .pf-avatar-catDecoration
   img {
   border-radius: 0;
-}
-
-/* Redraw the slot outline above any decoration that crosses it. */
-.image-slot[data-variant="avatar"]:has(.profile-editor-avatar)
-.image-slot-picture::after {
-  content: "";
-  position: absolute;
-  z-index: 4;
-  inset: -3px;
-  border: 3px solid var(--wb-bg-panel);
-  border-radius: 20px;
-  pointer-events: none;
 }
 
 .profile-editor-avatar .pf-avatar-playback {
