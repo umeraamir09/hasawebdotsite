@@ -927,6 +927,8 @@ export async function createEditorHarness({
               fail ? "failure" : "success",
             );
             if (!fail) {
+              // A restored draft remounts the editor on the page outline.
+              await openSection(page, "Profile");
               await page.waitForFunction(
                 () =>
                   document.querySelector(
