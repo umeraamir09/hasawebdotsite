@@ -53,7 +53,8 @@ export async function checkResumeJourney({
 }) {
   await run(
     "resume controls and /resume publish, replace and withdraw one PDF",
-    async () => {
+    async (mark) => {
+      mark("boot");
       await boot();
       const draft = await getPage().evaluate(() =>
         structuredClone(
@@ -175,7 +176,7 @@ export async function checkResumeJourney({
           .click();
         await (await checklist())
           .getByText("You're live", { exact: true })
-          .waitFor({ timeout: 120000 });
+          .waitFor({ timeout: 45000 });
       }
       const missingIssue = (await checklist()).getByRole("button", {
         name: "Complete your resume download resume PDF",
@@ -201,6 +202,7 @@ export async function checkResumeJourney({
           )[0].draft,
         ).components.find((item) => item.type === "resume")?.data.file;
 
+      mark("add the control");
       // The control is optional and ordered among the components.
       for (const title of ["Resume download", "Social links"])
         await addSection(page, title);
@@ -213,6 +215,7 @@ export async function checkResumeJourney({
       });
       await controls.waitFor();
 
+      mark("blocked without a PDF");
       // Including the control without a valid PDF blocks publication.
       await expectBlocked();
       assert.equal((await read("/")).status, 404);
@@ -226,6 +229,7 @@ export async function checkResumeJourney({
       });
       await upload.waitFor();
 
+      mark("rejected files");
       // Non-PDF and oversized files are rejected before upload.
       await upload.getByLabel("Upload resume PDF").setInputFiles({
         name: "resume.png",
@@ -244,6 +248,7 @@ export async function checkResumeJourney({
         .waitFor();
       assert.equal(await savedFile(), undefined);
 
+      mark("upload at the limit");
       // A file at exactly the limit uploads and attaches to the draft.
       const first = pdf("first resume", RESUME_BYTES);
       await upload.getByLabel("Upload resume PDF").setInputFiles({
@@ -275,6 +280,7 @@ export async function checkResumeJourney({
         .getByRole("button", { name: "Close correction", exact: true })
         .click();
 
+      mark("first publish");
       // First Publish: the control and /resume serve the same PDF bytes.
       await publish();
       let home = await read("/");
@@ -337,6 +343,7 @@ export async function checkResumeJourney({
         404,
       );
 
+      mark("download fallback");
       // A visitor without an inline PDF viewer gets the download fallback,
       // downloads the published file, and returns to the portfolio.
       const visitor = await page.context().browser().newContext({
@@ -421,6 +428,7 @@ export async function checkResumeJourney({
         await visitor.close();
       }
 
+      mark("replace and republish");
       // Replacing the PDF changes only the draft until Publish.
       await (await outline(page))
         .getByRole("button", { name: "Resume download", exact: true })
@@ -454,6 +462,7 @@ export async function checkResumeJourney({
       for (const url of [download, `${download}/view`])
         assert.equal((await publicRead(url)).status, 404);
 
+      mark("remove the PDF");
       // Removing the PDF while keeping the control blocks publication and
       // leaves the published file live.
       await controls
@@ -463,6 +472,7 @@ export async function checkResumeJourney({
       await expectBlocked();
       assert.equal((await bytes(replaced)).status, 200);
 
+      mark("withdraw");
       // Removing the control withdraws the page and its file after Publish.
       await (await outline(page))
         .getByRole("button", { name: "Resume download", exact: true })
@@ -492,6 +502,7 @@ export async function checkResumeJourney({
         assert.equal((await publicRead(url)).status, 404);
         assert.equal((await publicRead(url, "HEAD")).status, 404);
       }
+      mark("unavailable hosts");
       // Unknown and unpublished hosts keep the generic unavailable state.
       const unknown = await publicRead("https://no-resume.hasaweb.site/resume");
       assert.equal(unknown.status, 404);
