@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { addLink, addSkill, editLink } from "./links.mjs";
+import { addLink, addSkill, editLink, fillName } from "./links.mjs";
 import { addSection, openChecklist, openSection } from "./shell.mjs";
 
 // Phase 42F: the Phase 15 callback continuation and the complete new-user
