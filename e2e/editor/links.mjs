@@ -1,4 +1,14 @@
-// Setup guide helpers for the Setup v2 Links and Skills steps.
+// Setup guide helpers for the Setup v2 Profile, Links and Skills steps.
+
+// Fills the Profile step's Name field. The account name fills an empty Name
+// field once, when its suggestion loads. If that lands while Playwright
+// fills, the field ends up with both names ("aliceGuide Owner"), so fill
+// again: the field is no longer empty and the prefill never runs twice.
+export async function fillName(scope, name) {
+  const field = scope.getByLabel("Name", { exact: true });
+  await field.fill(name);
+  if ((await field.inputValue()) !== name) await field.fill(name);
+}
 
 // Adds a link by typing its address into the Links step's large field and
 // pressing Enter, then waits for its row. A label replaces the default one
