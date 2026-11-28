@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { openChecklist, openPanel } from "./shell.mjs";
+import { openChecklist, openPanel, openSection } from "./shell.mjs";
 
 // Phase 48: Unpublish withdraws the public site but keeps the draft and the
 // claimed address, which no other account can take; Publish restores it.
@@ -344,7 +344,7 @@ export async function checkUnpublishJourney({
       await (await openPanel(page, "Share"))
         .getByText(/^Unpublished\. Your site is offline\./)
         .waitFor();
-      await openPanel(page, "Build");
+      await openSection(page, "Profile");
       await page.getByLabel("Name", { exact: true }).fill("Restored owner");
       await page.evaluate(() =>
         window.editorFixture.recovery.store.getState().controller.flushValid(),

@@ -209,6 +209,7 @@ export async function checkSocialLinks({
       await page
         .getByRole("button", { name: "Continue preserved edits", exact: true })
         .click();
+      await openSection(page, "Profile");
       await entries().first().waitFor();
       assert.equal(
         await (await linkFields(page, hello.id))

@@ -184,8 +184,8 @@ function Scope({
   }, []);
   const [panel, setPanel] = useState<Panel>("build");
   // Build shows the page outline or one section's editor under a back
-  // header (Figma 409:2175). The editor opens on the profile.
-  const [view, setView] = useState<BuildView>("edit");
+  // header (Figma 409:2175). The editor opens on the page outline.
+  const [view, setView] = useState<BuildView>("page");
   // On a phone or tablet the preview comes first; the outline, editors and
   // the Style and Share panels open as a bottom sheet over it.
   const [sheet, setSheet] = useState(false);

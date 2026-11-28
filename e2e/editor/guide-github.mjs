@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { addLink } from "./links.mjs";
+import { addLink, fillName } from "./links.mjs";
 
 const day = (offset) =>
   new Date(Date.now() + offset * 864e5).toISOString().slice(0, 10);
@@ -131,7 +131,7 @@ export async function checkGuideGitHub({
         return Array.from(new Uint8Array(await blob.arrayBuffer()));
       }),
     );
-    await page.getByLabel("Name", { exact: true }).fill("Graph Guide");
+    await fillName(page, "Graph Guide");
     await page.getByLabel("Bio", { exact: true }).fill("I ship code.");
     for (const purpose of ["avatar", "banner"]) {
       await page

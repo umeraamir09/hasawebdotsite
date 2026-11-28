@@ -4,7 +4,7 @@ import {
   assertPublishedProjects,
   preparePublishedProjects,
 } from "./project-controls.mjs";
-import { openChecklist, openPanel, outline } from "./shell.mjs";
+import { openChecklist, openPanel, openSection, outline } from "./shell.mjs";
 import {
   assertPublishedSkills,
   preparePublishedSkills,
@@ -377,6 +377,8 @@ export async function checkPublishJourney({
       }
       await page.reload();
       await page.waitForFunction(() => window.editorFixture?.ready);
+      // The editor reopens on the page outline.
+      await openSection(page, "Profile");
       assert.equal(
         await page.getByLabel("Name", { exact: true }).inputValue(),
         "Publication owner",

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { checkGuideGitHub } from "./guide-github.mjs";
 import { checkGuideJourney } from "./guide-journey.mjs";
 import { checkGuideReview } from "./guide-review.mjs";
-import { addLink, addSkill, editLink } from "./links.mjs";
+import { addLink, addSkill, editLink, fillName } from "./links.mjs";
 
 // Phase 42A: the guide shell, progress, resume and required Address screen,
 // mounted by the direct `/guide` fixture. Phase 42E's groups (Review, handoff
@@ -655,7 +655,7 @@ export async function checkSetupGuide({
         return Array.from(new Uint8Array(await blob.arrayBuffer()));
       }),
     );
-    await page.getByLabel("Name", { exact: true }).fill("Guide Owner");
+    await fillName(page, "Guide Owner");
     await page.getByLabel("Bio", { exact: true }).fill("I build things.");
     // The bio shows its count against the 160-character limit.
     await page.getByText("15/160", { exact: true }).waitFor();
