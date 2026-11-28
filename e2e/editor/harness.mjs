@@ -1163,6 +1163,8 @@ export async function createEditorHarness({
               .editorScope !== before,
           before,
         );
+        // The fresh controller remounts the editor on the page outline.
+        await openSection(page, "Profile");
         await page
           .getByLabel("Name", { exact: true })
           .fill("New controller edit");
