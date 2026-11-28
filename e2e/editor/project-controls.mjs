@@ -111,10 +111,23 @@ export async function checkProjectControls({
       await page
         .getByRole("button", { name: "Confirm remove project", exact: true })
         .click();
-      const flushed = await page.evaluate(() =>
-        window.editorFixture.recovery.store.getState().controller.flushValid(),
-      );
-      assert.equal(flushed.hasLocalOnlyInput, false);
+      // CI has seen local-only input left after this removal; name it so a
+      // failure says which field it belongs to.
+      const flushed = await page.evaluate(async () => {
+        const { controller } = window.editorFixture.recovery.store.getState();
+        const result = await controller.flushValid();
+        const { inputs, validationInputs } = controller.store.getState();
+        return {
+          hasLocalOnlyInput: result.hasLocalOnlyInput,
+          inputs: Object.keys(inputs),
+          validationInputs: Object.keys(validationInputs),
+        };
+      });
+      assert.deepEqual(flushed, {
+        hasLocalOnlyInput: false,
+        inputs: [],
+        validationInputs: [],
+      });
       assert.equal(
         await page.locator("[data-project-id]").getAttribute("data-project-id"),
         firstId,
