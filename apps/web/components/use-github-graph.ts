@@ -171,7 +171,22 @@ export function useGitHubGraph({
   async function authorizeSignInAccount() {
     const login = await detectGraphUsername();
     if (!login || !LOGIN.test(login)) throw new GraphSetupError("unavailable");
-    const next = await setupGraph(login);
+    let next: GraphSetupStatus;
+    try {
+      next = await setupGraph(login);
+    } catch (cause) {
+      // A cleanup retry may have just fetched the public calendar. That
+      // cooldown must not block consent for the account already selected.
+      if (
+        cause instanceof GraphSetupError &&
+        cause.code === "too_soon" &&
+        status?.connection
+      ) {
+        await authorize();
+        return;
+      }
+      throw cause;
+    }
     if (!alive.current) return;
     setStatus(next);
     if (!next.connection) return;
