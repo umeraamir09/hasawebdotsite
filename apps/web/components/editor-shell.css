@@ -356,8 +356,11 @@ html:has(.owner-editor) body {
   height: 60px;
   background: var(--wb-bg-sunken);
 }
+.page-outline-profile-card {
+  position: relative;
+}
 .page-outline-banner img,
-.page-outline-avatar img {
+.page-outline-avatar > img {
   display: block;
   width: 100%;
   height: 100%;
@@ -370,9 +373,25 @@ html:has(.owner-editor) body {
   width: 52px;
   height: 52px;
   overflow: hidden;
-  border: 3px solid var(--wb-bg-panel);
+  /* The ring is the card's own fill, so the avatar reads as cut into it. */
+  border: 3px solid var(--wb-bg-hover);
   border-radius: 14px;
   background: var(--wb-bg-sunken);
+}
+/* A decorated avatar is the portfolio avatar at the outline's 52px size. The
+   portrait draws the ring itself and the decoration spills past it. */
+.page-outline-avatar[data-decorated] {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  pointer-events: none;
+}
+.page-outline-avatar .profile-editor-avatar .pf-avatar-envelope {
+  --profile-avatar-size: 52px;
+  --profile-avatar-radius: 14px;
+  --surface: var(--wb-bg-hover);
+  --avatar-surface: var(--wb-bg-hover);
 }
 .page-outline-name {
   position: absolute;
