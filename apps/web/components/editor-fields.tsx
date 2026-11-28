@@ -28,7 +28,9 @@ export function EditorFields(props: Parameters<typeof SectionFields>[0]) {
     props.controller.store
       .getState()
       .working?.components.some(
-        (item) => item.id === selected.id && item.type === "social-links",
+        (item) =>
+          item.id === selected.id &&
+          (item.type === "social-links" || item.type === "github"),
       );
   if (modern) return <SectionFields {...props} />;
   return (
@@ -43,11 +45,14 @@ function SectionFields({
   selection,
   disabled,
   publicationKey,
+  githubNotice = "",
 }: {
   controller: DraftController;
   selection: PreviewSelection;
   disabled: boolean;
   publicationKey?: string | undefined;
+  // A refused GitHub link that started in the graph section.
+  githubNotice?: string;
 }) {
   const state = useStore(controller.store);
   const draft = state.working;
@@ -87,6 +92,7 @@ function SectionFields({
         controller={controller}
         componentId={component.id}
         disabled={disabled}
+        notice={githubNotice}
       />
     );
   if (component.type === "contact")

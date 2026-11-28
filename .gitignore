@@ -21,3 +21,5 @@ coverage/
 # Playwright output
 /test-results/
 /playwright-report/
+#Cursor
+.cursor/

@@ -700,10 +700,17 @@ export async function checkGuideGitHub({
       mark("reconnect");
       // Reconnect, then let an old cleanup run again: the fresh grant stays.
       // The page polls the cleanup status, so wait for it to settle there.
+      // Cleanup leaves the selected account off, so the guide offers Connect
+      // GitHub, which authorizes that account.
       await page
         .locator('[data-github-status="cleanup"]')
         .waitFor({ state: "detached", timeout: 10000 });
-      await authorizeAgain(page);
+      await panel(page).getByRole("button", { name: "Connect GitHub" }).click();
+      if (github.state.consent.hold) {
+        await until(page, () => github.state.held, "consent was not held");
+      } else {
+        await returned(page);
+      }
       await connected(page);
       assert.ok(validToken("Guide-Remove"));
       const fresh = await connection();
