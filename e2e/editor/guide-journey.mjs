@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { addLink, addSkill, editLink } from "./links.mjs";
+import { addLink, addSkill, editLink, fillName } from "./links.mjs";
 import { openChecklist, openSection } from "./shell.mjs";
 
 // Phase 42F: the Phase 15 callback continuation and the complete new-user
@@ -664,7 +664,7 @@ export async function checkGuideJourney({
   // link, ending on Skills.
   async function required(page, name, link = "https://example.com/me") {
     await enterAddress(page, name);
-    await page.getByLabel("Name", { exact: true }).fill("Journey Owner");
+    await fillName(page, "Journey Owner");
     await page.getByLabel("Bio", { exact: true }).fill("A short bio.");
     await upload(page, "avatar", await pngFile(page, "#3a7d2c"));
     await upload(page, "banner", await pngFile(page, "#2448e8"));
@@ -1058,7 +1058,7 @@ export async function checkGuideJourney({
         const address = `base-${suffix()}`;
         await open(first);
         await enterAddress(first, address);
-        await first.getByLabel("Name", { exact: true }).fill("Journey Owner");
+        await fillName(first, "Journey Owner");
         await first.getByLabel("Bio", { exact: true }).fill("A short bio.");
         await upload(first, "avatar", await pngFile(first, "#3a7d2c"));
         await upload(first, "banner", await pngFile(first, "#2448e8"));
