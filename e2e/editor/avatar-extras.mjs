@@ -227,6 +227,11 @@ export async function checkAvatarExtrasJourney({
           .innerText(),
         "Decoration\nNone",
       );
+      assert.equal(
+        await profile.locator(".pf-avatar-frame").count(),
+        0,
+        "an undecorated sidebar avatar stays a plain image",
+      );
       let gallery = await decorationGallery(page);
       const decorations = gallery.getByRole("group", {
         name: "Avatar decoration",
@@ -280,15 +285,38 @@ export async function checkAvatarExtrasJourney({
       await waitForPreview("cat");
       current = await saved();
       assert.equal(current.profile.decorationId, "cat");
+      await page.waitForFunction(() => {
+        const sidebar = document.querySelector(
+          '.profile-editor .image-slot[data-variant="avatar"] .pf-avatar-frame',
+        );
+        const loop = sidebar?.querySelector(".pf-avatar-catDecoration img");
+        return (
+          sidebar?.dataset.decoration === "cat" &&
+          sidebar.dataset.playback === "playing" &&
+          /avatar-ginger-cat-clean-loop\.webp$/.test(loop?.getAttribute("src"))
+        );
+      });
       const catPreview = await previewShape();
       await decorations.getByRole("radio", { name: "Hands" }).click();
       await waitForPreview("hands");
       current = await saved();
       assert.equal(current.profile.decorationId, "hands");
+      await page.waitForFunction(
+        () =>
+          document.querySelector(
+            '.profile-editor .image-slot[data-variant="avatar"] .pf-avatar-frame',
+          )?.dataset.decoration === "hands",
+      );
       const handsPreview = await previewShape();
       assert.notEqual(catPreview.html, handsPreview.html);
       await decorations.getByRole("radio", { name: "None" }).click();
       await waitForPreview("none");
+      await page.waitForFunction(
+        () =>
+          !document.querySelector(
+            '.profile-editor .image-slot[data-variant="avatar"] .pf-avatar-frame',
+          ),
+      );
       const rawRemoved = await savedRow();
       assert.equal("decorationId" in JSON.parse(rawRemoved).profile, false);
       assert.equal(rawRemoved.includes("decorationId"), false);
@@ -305,6 +333,13 @@ export async function checkAvatarExtrasJourney({
       assert.equal(
         await page.evaluate(() => document.activeElement?.textContent),
         "DecorationGinger cat",
+      );
+      assert.equal(
+        await profile
+          .getByRole("button", { name: /^(Pause|Play) animation$/ })
+          .count(),
+        0,
+        "the sidebar avatar has no pause control",
       );
       gallery = null;
 

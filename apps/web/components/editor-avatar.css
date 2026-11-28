@@ -1,0 +1,56 @@
+/* The portfolio envelope is built for the profile section. Here the portrait
+   stays in the 80px sidebar slot and the decoration paints outside it. */
+.profile-editor-avatar {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  flex: none;
+}
+
+.profile-editor-avatar .pf-avatar-envelope {
+  --profile-avatar-size: 80px;
+  --profile-avatar-radius: 20px;
+  --profile-gutter: 0px;
+  --profile-avatar-gap: 0px;
+  --surface: var(--wb-bg-panel);
+  --avatar-surface: var(--wb-bg-panel);
+  position: absolute;
+  inset: 0;
+  width: auto;
+  max-width: none;
+  padding: 0;
+  overflow: visible;
+}
+
+.profile-editor-avatar .pf-avatar-slot {
+  position: absolute;
+  inset: 0;
+  height: auto;
+}
+
+.profile-editor-avatar .pf-avatar-frame,
+.profile-editor-avatar .pf-avatar-frame[data-decoration="cat"] {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+.profile-editor-avatar .pf-image-status {
+  display: none;
+}
+
+.image-slot[data-variant="avatar"]
+  .image-slot-picture
+  .profile-editor-avatar
+  img {
+  border-radius: 0;
+}
+
+.profile-editor-avatar .pf-avatar-playback {
+  display: none;
+}
+
+.profile-editor-card:has(.profile-editor-avatar)
+  > [data-publication-field="avatar"] {
+  margin-bottom: 12px;
+}

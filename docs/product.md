@@ -104,7 +104,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 | Banner | Required owner-selected banner image with upload and cropping controls. |
 | Social or contact link | At least one valid link or contact method is required. An email address, GitHub profile, another supported social profile, or website URL qualifies. A contact form alone does not replace this requirement. |
 | Location | Optional location text displayed with the profile. |
-| Avatar decoration | Optional Ginger cat (`cat`) or Hands (`hands`) animation from the curated gallery. Owners can change or remove it. Both retain the imported artwork and choreography. Custom decoration uploads are deferred. |
+| Avatar decoration | Optional Ginger cat (`cat`) or Hands (`hands`) animation from the curated gallery. Owners can change or remove it. The profile editor's avatar plays the selected decoration. Both retain the imported artwork and choreography. Custom decoration uploads are deferred. |
 | Face Reveal | Optional avatar add-on. An editor toggle shows a second image upload input for a real-face photo, such as a selfie. Visitors toggle between the original avatar and that photo. |
 
 - Face Reveal is off by default. The original avatar is intended for an illustrated or graphical identity, and the second image for the owner's real face. Owners choose the images; the builder does not verify faces automatically.
