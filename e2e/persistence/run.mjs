@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { freePort } from "../support/ports.mjs";
+import { killOnExit } from "../support/process-groups.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const require = createRequire(import.meta.url);
@@ -75,6 +76,7 @@ async function start() {
     ],
     { cwd: root, env, detached: true, stdio: ["ignore", "pipe", "pipe"] },
   );
+  killOnExit(child);
   runtime = child;
   for (const stream of [child.stdout, child.stderr])
     stream.on("data", (chunk) => {

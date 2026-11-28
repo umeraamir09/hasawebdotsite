@@ -8,6 +8,7 @@ import { setTimeout } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createEvidenceDirectory } from "../support/evidence-directory.mjs";
 import { freePort } from "../support/ports.mjs";
+import { killOnExit } from "../support/process-groups.mjs";
 import { writeJsonEvidence } from "../support/write-json-evidence.mjs";
 import { checkBrowserCookies } from "./cookie.mjs";
 import { checkConnectedProviders } from "./providers.mjs";
@@ -235,6 +236,7 @@ try {
       env: { ...process.env, WRANGLER_SEND_METRICS: "false", BROWSER: "none" },
     },
   );
+  killOnExit(child);
   for (const stream of [child.stdout, child.stderr])
     stream.on("data", (data) => {
       logs = (logs + data).slice(-16000);
