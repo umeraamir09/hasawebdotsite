@@ -362,6 +362,25 @@ export async function checkAvatarExtrasJourney({
         ["cat", "playing", 69],
       );
       assert.equal(await card.locator(".pf-avatar-frame, button").count(), 0);
+      // The photo fills the portrait rather than drawing at its own size.
+      assert.deepEqual(
+        await cardAvatar.evaluate((frame) => {
+          const box = (selector) => {
+            const { width, height } = frame
+              .querySelector(selector)
+              .getBoundingClientRect();
+            return [Math.round(width), Math.round(height)];
+          };
+          return [
+            box(".pf-avatar-portraitButton"),
+            box(".pf-avatar-portraitButton img"),
+          ];
+        }),
+        [
+          [52, 52],
+          [52, 52],
+        ],
+      );
       await openSection(page, "Profile");
       await profile.waitFor();
 

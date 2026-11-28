@@ -54,6 +54,22 @@
   background: none;
 }
 
+/* The editor does not load portfolio.css, so the portrait sizes its own
+   image instead of relying on the host's img rules. */
+.profile-editor-avatar .pf-avatar-portraitButton .pf-image {
+  position: relative;
+  overflow: hidden;
+}
+
+.profile-editor-avatar .pf-avatar-portraitButton .pf-image img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .profile-editor-avatar .pf-image-status {
   display: none;
 }
