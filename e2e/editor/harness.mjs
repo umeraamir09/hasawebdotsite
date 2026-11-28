@@ -1368,6 +1368,10 @@ export async function createEditorHarness({
           const link = document.createElement("a");
           link.href = "/empty";
           link.textContent = "Leave editor fixture";
+          // The fixed editor shell covers the end of the page; keep the
+          // link above it so a real click can reach it.
+          link.style.cssText =
+            "position:fixed;top:0;left:0;z-index:2147483647;background:#fff";
           document.body.append(link);
         });
         await page
