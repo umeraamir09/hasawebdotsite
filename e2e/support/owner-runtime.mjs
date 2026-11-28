@@ -21,6 +21,7 @@ import {
   startGitHubFixture,
 } from "./github-fixture.mjs";
 import { freePort } from "./ports.mjs";
+import { killOnExit } from "./process-groups.mjs";
 import {
   startTurnstileFixture,
   TURNSTILE_FIXTURE_SECRET,
@@ -231,6 +232,7 @@ export async function startOwnerRuntime({ directory, evidence }) {
         },
       },
     );
+    killOnExit(child);
     for (const stream of [child.stdout, child.stderr])
       stream.on("data", (chunk) => {
         logs = (logs + chunk).slice(-200_000);
@@ -250,6 +252,7 @@ export async function startOwnerRuntime({ directory, evidence }) {
       if (child.exitCode !== null) throw new Error(logs);
       await setTimeout(200);
     }
+    await stop();
     throw new Error(`Runtime did not start. ${logs}`);
   }
   // A local stand-in for GitHub's public endpoints (no real account or token).

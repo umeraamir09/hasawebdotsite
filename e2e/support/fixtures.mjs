@@ -1,10 +1,12 @@
 import { spawn } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { test as base } from "playwright/test";
 import { createEditorHarness } from "../editor/harness.mjs";
 import { startOwnerRuntime } from "./owner-runtime.mjs";
+import { killOnExit } from "./process-groups.mjs";
 
 export { expect } from "playwright/test";
 
@@ -39,7 +41,7 @@ export const test = base.extend({
         env: { ...process.env, ...env },
         stdio: ["ignore", "pipe", "pipe"],
       });
-      running.add(child);
+      running.add(killOnExit(child));
       let output = "";
       for (const stream of [child.stdout, child.stderr])
         stream.on("data", (chunk) => {
@@ -54,10 +56,21 @@ export const test = base.extend({
           `${script} exited with ${code}:\n${output.slice(-6000)}`,
         );
     });
-    for (const child of running)
+    // SIGTERM first: the script then kills the runtimes it started in their
+    // own process groups, which a SIGKILL of its group would leave running.
+    for (const child of running) {
+      const exited = new Promise((resolve) => child.once("exit", resolve));
       try {
-        process.kill(-child.pid, "SIGKILL");
-      } catch {}
+        process.kill(-child.pid, "SIGTERM");
+      } catch {
+        continue;
+      }
+      await Promise.race([exited, setTimeout(5000, undefined, { ref: false })]);
+      if (child.exitCode === null && child.signalCode === null)
+        try {
+          process.kill(-child.pid, "SIGKILL");
+        } catch {}
+    }
   },
   // One owner runtime (built web Worker + jobs owner router in workerd) per
   // worker, shared by the tests that worker runs.

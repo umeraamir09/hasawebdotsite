@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { createEvidenceDirectory } from "../support/evidence-directory.mjs";
 import { freePort } from "../support/ports.mjs";
+import { killOnExit } from "../support/process-groups.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const require = createRequire(import.meta.url);
@@ -258,6 +259,7 @@ try {
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
+  killOnExit(child);
   for (const stream of [child.stdout, child.stderr])
     stream.on("data", (data) => {
       logs = (logs + data).slice(-50000);

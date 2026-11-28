@@ -9,6 +9,7 @@ import { setTimeout } from "node:timers/promises";
 
 import { createEvidenceDirectory } from "../support/evidence-directory.mjs";
 import { freePort } from "../support/ports.mjs";
+import { killOnExit } from "../support/process-groups.mjs";
 
 // Render the built app in Chromium. Only provider HTTP and consent are fixtures.
 // Browser requests to the auth API execute the product handler in workerd/D1.
@@ -141,6 +142,7 @@ export async function checkAuthUi({
       env: { ...process.env, WRANGLER_SEND_METRICS: "false", BROWSER: "none" },
     },
   );
+  killOnExit(server);
   let serverLogs = "";
   for (const stream of [server.stdout, server.stderr])
     stream.on("data", (data) => {

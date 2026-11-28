@@ -3,6 +3,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { freePort } from "../support/ports.mjs";
+import { killOnExit } from "../support/process-groups.mjs";
 
 process.chdir(fileURLToPath(new URL("../../", import.meta.url)));
 const port = await freePort();
@@ -54,6 +55,7 @@ function start() {
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
+  killOnExit(child);
   let output = "";
   child.stdout.on("data", (chunk) => {
     output = (output + chunk).slice(-16_000);
