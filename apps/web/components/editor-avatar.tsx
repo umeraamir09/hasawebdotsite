@@ -24,7 +24,7 @@ export function EditorAvatar({
   assetId: string | undefined;
   description: string;
   decoration: Exclude<DecorationModel, "none">;
-  onError(): void;
+  onError?(): void;
 }) {
   const [origin, setOrigin] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -43,7 +43,7 @@ export function EditorAvatar({
     const image = root.querySelector<HTMLImageElement>(
       ".pf-avatar-portraitButton img",
     );
-    const fail = () => onErrorRef.current();
+    const fail = () => onErrorRef.current?.();
     image?.addEventListener("error", fail);
     return () => image?.removeEventListener("error", fail);
   }, [origin, assetId, decoration]);
@@ -64,7 +64,7 @@ export function EditorAvatar({
           <img
             src={privateImageUrl(assetId, "avatar")}
             alt={description}
-            onError={() => onErrorRef.current()}
+            onError={() => onErrorRef.current?.()}
           />
         )
       )}

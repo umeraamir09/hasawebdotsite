@@ -14,6 +14,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS as DndCSS } from "@dnd-kit/utilities";
+import { displayDecoration } from "@hasaweb/components";
 import type { PreviewSelection } from "@hasaweb/components/browser";
 import type { DraftDoc } from "@hasaweb/schema";
 import {
@@ -34,6 +35,7 @@ import {
   sectionLabel,
   sectionMeta,
 } from "../lib/editor/sections";
+import { EditorAvatar } from "./editor-avatar";
 import { linkIcon } from "./links-editor";
 import { SectionGallery } from "./section-gallery";
 import { Icon, IconButton, type IconName, SectionRow } from "./workbench";
@@ -216,41 +218,63 @@ function ProfileCard({
   onClick(): void;
   onKeyDown(event: KeyboardEvent<HTMLButtonElement>): void;
 }) {
-  const { avatar, banner, name } = draft.profile;
+  const { avatar, banner, name, decorationId } = draft.profile;
   const links = draft.links.filter((link) => link.showInProfile && link.value);
+  const decoration = displayDecoration(decorationId);
+  const worn = avatar && decoration !== "none" ? decoration : null;
+  // The decorated avatar sits beside the card button rather than inside it:
+  // the shared avatar carries its own hidden playback button, and a button
+  // cannot contain another one. Pointer events pass through to the card.
   return (
-    <button
-      type="button"
-      ref={ref}
-      className="page-outline-profile"
-      aria-current={selected ? "true" : undefined}
-      aria-keyshortcuts="ArrowUp ArrowDown"
-      onClick={onClick}
-      onKeyDown={onKeyDown}
-    >
-      <span className="page-outline-banner">
-        {banner && (
-          <img src={privateImageUrl(banner.assetId, "banner")} alt="" />
+    <div className="page-outline-profile-card">
+      <button
+        type="button"
+        ref={ref}
+        className="page-outline-profile"
+        aria-current={selected ? "true" : undefined}
+        aria-keyshortcuts="ArrowUp ArrowDown"
+        onClick={onClick}
+        onKeyDown={onKeyDown}
+      >
+        <span className="page-outline-banner">
+          {banner && (
+            <img src={privateImageUrl(banner.assetId, "banner")} alt="" />
+          )}
+        </span>
+        {!worn && (
+          <span className="page-outline-avatar">
+            {avatar && (
+              <img src={privateImageUrl(avatar.assetId, "avatar")} alt="" />
+            )}
+          </span>
         )}
-      </span>
-      <span className="page-outline-avatar">
-        {avatar && (
-          <img src={privateImageUrl(avatar.assetId, "avatar")} alt="" />
+        <span className="page-outline-name">
+          <span className="wb-visually-hidden">Profile </span>
+          {name}
+        </span>
+        {links.length > 0 && (
+          <span className="page-outline-links" aria-hidden="true">
+            {links.slice(0, 6).map((link) => (
+              <Icon key={link.id} name={linkIcon(link.kind)} size={14} />
+            ))}
+          </span>
         )}
-      </span>
-      <span className="page-outline-name">
-        <span className="wb-visually-hidden">Profile </span>
-        {name}
-      </span>
-      {links.length > 0 && (
-        <span className="page-outline-links" aria-hidden="true">
-          {links.slice(0, 6).map((link) => (
-            <Icon key={link.id} name={linkIcon(link.kind)} size={14} />
-          ))}
+        <Icon name="chevron-right" size={16} />
+      </button>
+      {worn && (
+        <span
+          className="page-outline-avatar"
+          data-decorated=""
+          aria-hidden="true"
+        >
+          <EditorAvatar
+            assetId={avatar?.assetId}
+            description=""
+            decoration={worn}
+          />
         </span>
       )}
-      <Icon name="chevron-right" size={16} />
-    </button>
+    </div>
   );
 }
 

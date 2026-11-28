@@ -7,6 +7,8 @@ import {
   imageOptions,
   openChecklist,
   openPanel,
+  openSection,
+  outline,
   setFaceReveal,
 } from "./shell.mjs";
 
@@ -342,6 +344,45 @@ export async function checkAvatarExtrasJourney({
         "the sidebar avatar has no pause control",
       );
       gallery = null;
+
+      // The page outline's profile card plays the same decoration, beside the
+      // card button rather than inside it.
+      const pageOutline = await outline(page);
+      const card = pageOutline.locator(".page-outline-profile");
+      const cardAvatar = pageOutline.locator(
+        ".page-outline-avatar .pf-avatar-frame",
+      );
+      await cardAvatar.waitFor();
+      assert.deepEqual(
+        await cardAvatar.evaluate((frame) => [
+          frame.dataset.decoration,
+          frame.dataset.playback,
+          frame.querySelector(".pf-avatar-catDecoration img")?.clientWidth,
+        ]),
+        ["cat", "playing", 69],
+      );
+      assert.equal(await card.locator(".pf-avatar-frame, button").count(), 0);
+      // The photo fills the portrait rather than drawing at its own size.
+      assert.deepEqual(
+        await cardAvatar.evaluate((frame) => {
+          const box = (selector) => {
+            const { width, height } = frame
+              .querySelector(selector)
+              .getBoundingClientRect();
+            return [Math.round(width), Math.round(height)];
+          };
+          return [
+            box(".pf-avatar-portraitButton"),
+            box(".pf-avatar-portraitButton img"),
+          ];
+        }),
+        [
+          [52, 52],
+          [52, 52],
+        ],
+      );
+      await openSection(page, "Profile");
+      await profile.waitFor();
 
       // Face Reveal on without a second photo: an error beside the input, and
       // publication blocked.

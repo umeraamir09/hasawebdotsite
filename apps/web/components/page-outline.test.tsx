@@ -181,4 +181,46 @@ describe("page outline", () => {
     expect(onRemove).toHaveBeenCalledTimes(1);
     expect(update).not.toHaveBeenCalled();
   });
+
+  it("plays the chosen avatar decoration on the profile card", () => {
+    const draft = draftWithSections();
+    draft.profile = { ...draft.profile, decorationId: "cat" };
+    const { controller, store } = fakeController(draft);
+    render({ controller, selection: { kind: "profile" } });
+    const frame = host?.querySelector<HTMLElement>(
+      ".page-outline-avatar .pf-avatar-frame",
+    );
+    expect(frame?.dataset.decoration).toBe("cat");
+    expect(frame?.dataset.playback).toBe("playing");
+    // The shared avatar brings its own playback button, so it stays outside
+    // the card button.
+    expect(profileCard().querySelector(".pf-avatar-frame, button")).toBeNull();
+
+    act(() =>
+      store.setState({
+        working: {
+          ...draft,
+          profile: { ...draft.profile, decorationId: "hands" },
+        },
+      }),
+    );
+    expect(
+      host?.querySelector(".page-outline-avatar .pf-avatar-decoration"),
+    ).not.toBeNull();
+
+    act(() =>
+      store.setState({
+        working: {
+          ...draft,
+          profile: { ...draft.profile, decorationId: undefined },
+        },
+      }),
+    );
+    expect(host?.querySelector(".pf-avatar-frame")).toBeNull();
+    expect(
+      profileCard()
+        .querySelector<HTMLImageElement>(".page-outline-avatar > img")
+        ?.getAttribute("src"),
+    ).toMatch(/avatar-1/);
+  });
 });
