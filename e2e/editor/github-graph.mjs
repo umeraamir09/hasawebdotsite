@@ -414,20 +414,49 @@ export async function checkGitHubGraphJourney({
       await page.waitForURL(/^https:\/\/github\.com\/o\/authorize/);
       const authorizeUrl = new URL(page.url());
       assert.equal(authorizeUrl.searchParams.get("provider"), "github");
-      assert.match(
-        authorizeUrl.searchParams.get("cb") ?? "",
-        /\/editor\?account=connected$/,
+      assert.equal(
+        authorizeUrl.searchParams.get("cb"),
+        `${github.state.callbackOrigin}/editor?account=connected&github=link`,
+      );
+      assert.equal(
+        authorizeUrl.searchParams.get("err"),
+        `${github.state.callbackOrigin}/editor?account=not-connected&github=link`,
       );
       await page.unroute("https://github.com/o/authorize**");
 
-      // Completing the link (and connecting from the new sign-in token) is
-      // exercised by inserting the account the provider would have linked.
-      await setGithubSignIn("Fixture-Owner");
+      // A refused link returns to this section with the reason, not to the
+      // account menu.
       await page.goto(
-        `${github.state.callbackOrigin}/editor?account=connected`,
+        `${github.state.callbackOrigin}/editor?account=not-connected&github=link&error=account_already_linked_to_different_user`,
       );
       await page.waitForFunction(() => window.editorFixture?.ready);
-      controls = await openControls(page);
+      controls = page.getByRole("region", {
+        name: "GitHub activity controls",
+        exact: true,
+      });
+      await controls
+        .getByRole("alert")
+        .getByText(
+          "Your GitHub account is already linked to another hasaweb.site account, so it wasn't connected.",
+        )
+        .waitFor();
+      assert.equal(new URL(page.url()).search, "");
+      assert.equal(
+        await page
+          .getByRole("region", { name: "Connected sign-in methods" })
+          .count(),
+        0,
+      );
+
+      // Completing the link (and connecting from the new sign-in token) is
+      // exercised by inserting the account the provider would have linked.
+      // The return reopens this section, which connects the new sign-in
+      // without another click.
+      await setGithubSignIn("Fixture-Owner");
+      await page.goto(
+        `${github.state.callbackOrigin}/editor?account=connected&github=link`,
+      );
+      await page.waitForFunction(() => window.editorFixture?.ready);
       await controls
         .getByRole("status")
         .getByText(/Connected\. 5 contributions in the last year/)

@@ -149,6 +149,15 @@ describe("connecting another sign-in provider", () => {
         callbackURL: `${fixed.callbackURL}&next=/x`,
         errorCallbackURL: fixed.errorCallbackURL,
       },
+      // The graph pair is accepted only whole.
+      {
+        callbackURL: `${fixed.callbackURL}&github=link`,
+        errorCallbackURL: fixed.errorCallbackURL,
+      },
+      {
+        callbackURL: fixed.callbackURL,
+        errorCallbackURL: `${fixed.errorCallbackURL}&github=link`,
+      },
       {},
     ])
       expect((await link({ provider: "github", ...returns })).status).toBe(403);

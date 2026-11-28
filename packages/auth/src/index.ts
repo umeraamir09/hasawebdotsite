@@ -21,13 +21,20 @@ import { providerPhotoUrl } from "./provider-photo";
 export { providerPhotoUrl } from "./provider-photo";
 
 /**
- * Fixed returns for connecting another sign-in provider from the editor
- * (Phase 47). Better Auth appends `error` to the second one.
+ * Fixed return pairs for connecting another sign-in provider from the editor
+ * (Phase 47). Better Auth appends `error` to `failed`. The graph pair brings
+ * the owner back to the GitHub activity section that started the link.
  */
-export const LINK_RETURNS = {
-  connected: "/editor?account=connected",
-  failed: "/editor?account=not-connected",
-} as const;
+export const LINK_RETURNS = [
+  {
+    connected: "/editor?account=connected",
+    failed: "/editor?account=not-connected",
+  },
+  {
+    connected: "/editor?account=connected&github=link",
+    failed: "/editor?account=not-connected&github=link",
+  },
+] as const;
 
 export type AuthEnvironment = {
   APP_ENV: string;
@@ -431,8 +438,11 @@ export async function authResponse(
     const body = await linkBody(request);
     if (!body) return privateJson(null, 400);
     if (
-      body.callbackURL !== `${origin}${LINK_RETURNS.connected}` ||
-      body.errorCallbackURL !== `${origin}${LINK_RETURNS.failed}`
+      !LINK_RETURNS.some(
+        (pair) =>
+          body.callbackURL === `${origin}${pair.connected}` &&
+          body.errorCallbackURL === `${origin}${pair.failed}`,
+      )
     )
       return privateJson(null, 403);
     let connected: SignInProvider[];

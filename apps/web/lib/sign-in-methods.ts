@@ -65,16 +65,28 @@ export async function disconnectSignInMethod(
   return "failed";
 }
 
-/** Starts the provider's OAuth flow; the provider returns to the editor. */
-export async function connectSignInMethod(provider: Provider) {
+/** Marks a link started from the GitHub activity section. */
+export const GRAPH_LINK = { param: "github", value: "link" } as const;
+
+/**
+ * Starts the provider's OAuth flow; the provider returns to the editor. A
+ * link from the graph returns to the graph section instead of the account
+ * menu.
+ */
+export async function connectSignInMethod(
+  provider: Provider,
+  from: "account" | "graph" = "account",
+) {
   const origin = window.location.origin;
+  const marker =
+    from === "graph" ? `&${GRAPH_LINK.param}=${GRAPH_LINK.value}` : "";
   const response = await fetch("/api/auth/link-social", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       provider,
-      callbackURL: `${origin}/editor?${LINK_RETURN_PARAM}=connected`,
-      errorCallbackURL: `${origin}/editor?${LINK_RETURN_PARAM}=not-connected`,
+      callbackURL: `${origin}/editor?${LINK_RETURN_PARAM}=connected${marker}`,
+      errorCallbackURL: `${origin}/editor?${LINK_RETURN_PARAM}=not-connected${marker}`,
     }),
     signal: AbortSignal.timeout(15000),
   });
@@ -103,6 +115,8 @@ export function linkReturnSearch(search: string) {
 export function clearLinkReturn() {
   const url = new URL(location.href);
   url.searchParams.delete(LINK_RETURN_PARAM);
+  if (url.searchParams.get(GRAPH_LINK.param) === GRAPH_LINK.value)
+    url.searchParams.delete(GRAPH_LINK.param);
   url.searchParams.delete("error");
   url.searchParams.delete("error_description");
   history.replaceState(history.state, "", url);

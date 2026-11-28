@@ -121,6 +121,30 @@ export async function checkConnectedProviders({
       assert.equal(`${denied.origin}${denied.pathname}`, `${origin}/editor`);
       assert.equal(denied.searchParams.get("account"), "not-connected");
       assert.equal(denied.searchParams.get("error"), "access_denied");
+      // A link from the graph section keeps its marker on the way back.
+      const graphLink = await beginLink("github", owner.jar, {
+        callbackURL: `${returns.callbackURL}&github=link`,
+        errorCallbackURL: `${returns.errorCallbackURL}&github=link`,
+      });
+      const graphDenied = new URL(
+        (
+          await callback(
+            "github",
+            owner.jar,
+            (
+              await graphLink.json()
+            ).url,
+            "",
+            {
+              error: "access_denied",
+            },
+          )
+        ).headers.get("location"),
+      );
+      assert.equal(graphDenied.pathname, "/editor");
+      assert.equal(graphDenied.searchParams.get("account"), "not-connected");
+      assert.equal(graphDenied.searchParams.get("github"), "link");
+      assert.equal(graphDenied.searchParams.get("error"), "access_denied");
       // The state cookie binds the flow to the browser that started it.
       const foreign = await link("github", owner, "linkOther", new Jar());
       assert.ok(foreign.searchParams.has("error"));

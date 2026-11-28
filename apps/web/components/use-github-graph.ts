@@ -326,7 +326,7 @@ export function useGitHubGraph({
             );
             return;
           }
-          await connectSignInMethod("github");
+          await connectSignInMethod("github", "graph");
           await new Promise(() => {});
           return;
         }

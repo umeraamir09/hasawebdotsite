@@ -45,11 +45,14 @@ function SectionFields({
   selection,
   disabled,
   publicationKey,
+  githubNotice = "",
 }: {
   controller: DraftController;
   selection: PreviewSelection;
   disabled: boolean;
   publicationKey?: string | undefined;
+  // A refused GitHub link that started in the graph section.
+  githubNotice?: string;
 }) {
   const state = useStore(controller.store);
   const draft = state.working;
@@ -89,6 +92,7 @@ function SectionFields({
         controller={controller}
         componentId={component.id}
         disabled={disabled}
+        notice={githubNotice}
       />
     );
   if (component.type === "contact")

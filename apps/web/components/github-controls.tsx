@@ -20,6 +20,7 @@ import "./github-controls.css";
 export function GitHubSetupPanel({
   savedUsername,
   inactive,
+  notice,
   onAccount,
   beforeConsent,
   onRemove,
@@ -27,6 +28,8 @@ export function GitHubSetupPanel({
 }: {
   savedUsername: string;
   inactive: boolean;
+  // Why the GitHub link that started here was refused.
+  notice: string;
   onAccount(username: string): void;
   beforeConsent(): Promise<boolean>;
   onRemove(): Promise<void>;
@@ -118,6 +121,11 @@ export function GitHubSetupPanel({
           {graph.problem}
         </p>
       )}
+      {notice && showConnect && !busy && (
+        <p className="editor-input-note" role="alert">
+          {notice}
+        </p>
+      )}
       {removeFailed && (
         <p className="editor-input-note" role="alert">
           Private access couldn't be removed, so the section was kept.{" "}
@@ -158,10 +166,12 @@ export function GitHubControls({
   controller,
   componentId,
   disabled,
+  notice,
 }: {
   controller: DraftController;
   componentId: string;
   disabled: boolean;
+  notice: string;
 }) {
   const state = useStore(controller.store);
   const component = state.working?.components.find(
@@ -185,6 +195,7 @@ export function GitHubControls({
       <GitHubSetupPanel
         savedUsername={component.data.username}
         inactive={inactive}
+        notice={notice}
         onAccount={(username) =>
           setGitHubAccount(controller, componentId, username)
         }

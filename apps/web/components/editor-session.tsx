@@ -36,7 +36,11 @@ import {
   siteHost,
   usePublicationSite,
 } from "../lib/editor/use-publication-site";
-import { clearLinkReturn, linkReturnNotice } from "../lib/sign-in-methods";
+import {
+  clearLinkReturn,
+  GRAPH_LINK,
+  linkReturnNotice,
+} from "../lib/sign-in-methods";
 import { AccountDeleted, AccountDeletionDialog } from "./account-deletion";
 import { AppearanceControls } from "./appearance-controls";
 import { DraftRecovery } from "./draft-recovery";
@@ -146,13 +150,28 @@ function Scope({
     kind: "profile",
   });
   // Connecting a sign-in method returns to `/editor?account=…`. Show its
-  // outcome in the account menu and drop the parameters from the URL.
-  const [linkNotice] = useState(() =>
-    typeof location === "undefined" ? null : linkReturnNotice(location.search),
-  );
+  // outcome in the account menu and drop the parameters from the URL. A
+  // link started from the graph section returns there instead: success
+  // shows as the connected graph, and a failure as the section's alert.
+  const [linkReturn] = useState(() => {
+    if (typeof location === "undefined") return null;
+    const graph =
+      new URLSearchParams(location.search).get(GRAPH_LINK.param) ===
+      GRAPH_LINK.value;
+    const notice = linkReturnNotice(
+      location.search,
+      graph ? "GitHub" : undefined,
+    );
+    return notice && { notice, graph };
+  });
   useEffect(() => {
-    if (linkNotice) clearLinkReturn();
-  }, [linkNotice]);
+    if (linkReturn) clearLinkReturn();
+  }, [linkReturn]);
+  const linkNotice = linkReturn && !linkReturn.graph ? linkReturn.notice : null;
+  const githubNotice =
+    linkReturn?.graph && linkReturn.notice.kind === "error"
+      ? linkReturn.notice.text
+      : "";
   const [panel, setPanel] = useState<Panel>("build");
   // Build shows the page outline or one section's editor under a back
   // header (Figma 409:2175). The editor opens on the profile.
@@ -279,11 +298,14 @@ function Scope({
     );
     if (target) moveEditorItem(controller, id, target);
   }
-  // GitHub consent returns to `/editor?github=consent`. Open the graph section
-  // once the draft is loaded; its status route reports the persisted outcome.
+  // GitHub consent returns to `/editor?github=consent`, and a GitHub sign-in
+  // linked from the graph to `/editor?…&github=link`. Open the graph section
+  // once the draft is loaded so it connects and reports the outcome.
   const consentReturn = useRef(
     typeof location !== "undefined" &&
-      new URLSearchParams(location.search).get("github") === "consent",
+      ["consent", GRAPH_LINK.value].includes(
+        new URLSearchParams(location.search).get("github") ?? "",
+      ),
   );
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs once when the draft first loads after the consent return.
   useEffect(() => {
@@ -581,6 +603,7 @@ function Scope({
                 selection={active}
                 disabled={disabled}
                 publicationKey={publicationKey}
+                githubNotice={githubNotice}
               />
             </div>
           )
