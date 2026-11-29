@@ -593,53 +593,69 @@ export async function checkAuthUi({
     await until(
       "document.querySelector('.address-start') && document.fonts.status === 'loaded'",
     );
+    // Pixel-town art below the fold loads lazily; the hero's art is eager.
     await until(
-      "Array.from(document.images).every(i=>i.complete && i.naturalWidth>0)",
+      "Array.from(document.images).filter(i=>i.loading!=='lazy').every(i=>i.complete && i.naturalWidth>0)",
     );
     await screenshot("entry-desktop");
+    // Closed answers and hover descriptions are in the document but not
+    // rendered text, so read textContent.
     const entry = await evaluate(`({
       overflow: document.documentElement.scrollWidth > innerWidth,
-      text: document.body.innerText,
-      example: document.querySelector('a[href="https://example.hasaweb.site/"]')?.textContent,
-      selects: Object.fromEntries([...document.querySelectorAll('.appearance-field')].map(f => [f.querySelector('label').textContent, [...f.querySelectorAll('option')].map(o => o.value)])),
-      starts: [...document.querySelectorAll('a[href="/sign-in"], .address-start button')].map(a => a.textContent),
+      text: document.body.textContent.replace(/\\s+/g, ' '),
+      examples: [...document.querySelectorAll('a[href="https://example.hasaweb.site/"]')].map(a => a.textContent.trim()),
+      blocks: [...document.querySelectorAll('.block-stack h3')].map(h => h.textContent),
+      appearance: Object.fromEntries([...document.querySelectorAll('.style-controls fieldset')].map(f => [f.querySelector('legend').textContent, [...f.querySelectorAll('input')].map(i => i.value)])),
+      customColor: document.querySelector('.style-hue input[type=range]') !== null,
+      starts: [...document.querySelectorAll('a[href="/sign-in"], .address-start button')].map(a => a.textContent.trim()),
       questions: [...document.querySelectorAll('.faq summary')].map(s => s.textContent),
-      steps: [...document.querySelectorAll('.setup-steps li')].map(li => li.querySelector('.setup-badge').textContent + ' ' + li.querySelector('h3').textContent),
+      steps: [...document.querySelectorAll('.how-step')].map(li => li.querySelector('h3').textContent + (li.querySelector('.how-step-must') ? ' required' : '')),
+      optional: document.querySelector('.how-optional').textContent.replace(/\\s+/g, ' ').trim(),
     })`);
     assert.equal(entry.overflow, false);
-    assert.equal(entry.example, "Open the live example");
+    assert.ok(entry.examples.includes("open the live example ↗"));
     for (const expected of [
-      "Free to start. One portfolio. Your own subdomain.",
-      "Example portfolio by Umer Aamir",
-      "Projects",
-      "GitHub activity",
-      "Work experience",
-      "Contact form",
-      "Resume",
-      "umer.hasaweb.site",
+      "free to build and publish",
+      "one portfolio per person",
       "reserves it for you but creates no public site",
       "there is no domain to buy",
-      "No code or hosting setup",
-      "there is no way around them",
+      "no code, no hosting, no bill",
+      "come first, every time",
+      "yourname.hasaweb.site",
     ])
       assert.ok(entry.text.includes(expected), `entry page shows ${expected}`);
-    assert.deepEqual(entry.selects, {
-      Theme: ["leaf", "violet", "clay", "matcha", "strawberry", "coffee"],
-      Font: ["dm-sans", "manrope", "lora"],
-      "Initial mode": ["system", "light", "dark"],
-    });
-    assert.ok(entry.questions.includes("Is hasaweb.site free?"));
-    assert.ok(entry.questions.includes("Can I make more than one portfolio?"));
-    assert.deepEqual(entry.steps, [
-      "Required Address",
-      "Required Profile",
-      "Required Links",
-      "Optional Skills",
-      "Optional Projects",
-      "Optional GitHub",
+    assert.deepEqual(entry.blocks.toSorted(), [
+      "case studies",
+      "contact form",
+      "github graph",
+      "links",
+      "projects",
+      "resume page",
+      "skills",
+      "work history",
+      "your words",
     ]);
+    assert.deepEqual(entry.appearance, {
+      theme: ["leaf", "violet", "clay", "matcha", "strawberry", "coffee"],
+      font: ["dm-sans", "manrope", "lora"],
+      decoration: ["none", "cat", "hands"],
+      "initial mode": ["light", "dark", "system"],
+    });
+    assert.ok(entry.customColor);
+    assert.ok(entry.questions.includes("is it really free?"));
+    assert.ok(entry.questions.includes("can i have more than one portfolio?"));
+    assert.deepEqual(entry.steps, [
+      "claim an address required",
+      "add a face and a bio required",
+      "add one link required",
+      "press publish",
+    ]);
+    assert.equal(
+      entry.optional,
+      "later, if you like: skills projects github graph",
+    );
     assert.ok(
-      entry.starts.filter((label) => label === "Start building").length >= 3,
+      entry.starts.filter((label) => label === "start building").length >= 3,
     );
     await command("Emulation.setDeviceMetricsOverride", {
       width: 360,
