@@ -28,10 +28,8 @@ const START: BlockId[] = [
   "projects",
   "skills",
   "work-experience",
-  "social-links",
   "case-studies",
   "contact",
-  "resume",
   "text",
   "github",
 ];
