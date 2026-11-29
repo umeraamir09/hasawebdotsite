@@ -97,6 +97,7 @@ describe("full-page preview pages", () => {
         viewUrl: `${ORIGIN}/api/assets/resume-pdf/view`,
       },
     });
+    expect(parsePreviewPageModel(page)).toEqual(page);
   });
   it("reports pages a published portfolio would not have as unavailable", () => {
     const value = draft();

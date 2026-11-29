@@ -686,7 +686,8 @@ export function projectPreviewPage(
     return portfolio.profile.resume
       ? {
           model: profile,
-          page: { kind: "resume", file: portfolio.profile.resume },
+          // A copy: the bounds check rejects an object reached twice.
+          page: { kind: "resume", file: { ...portfolio.profile.resume } },
         }
       : undefined;
   let index = 0;
