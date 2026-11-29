@@ -606,8 +606,8 @@ export default function HomePage() {
                 <p className="postcard-message">
                   hi!
                   <br />
-                  <br />i finally made a website. it has my projects, my
-                  github graph and a small orange cat.
+                  <br />i finally made a website. it has my projects, my github
+                  graph and a small orange cat.
                   <br />
                   <br />
                   have a look →
