@@ -56,6 +56,7 @@ export async function checkPublicationApi({
   draft.components = [];
   draft.samples = {};
   delete draft.profile.decorationId;
+  delete draft.profile.resume;
   draft.profile.faceReveal = {
     enabled: false,
     image: { assetId: "retained-missing-face" },

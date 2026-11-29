@@ -246,7 +246,7 @@ export function assetReferences(draft: DraftDoc) {
               ? "face"
               : path === "seo.ogImage"
                 ? "og"
-                : path.endsWith(".file")
+                : path === "profile.resume"
                   ? "resume"
                   : path.endsWith(".image")
                     ? "project"

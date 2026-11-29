@@ -233,9 +233,9 @@ export async function checkPublicationControls({
       assert.equal(saved.appearance.themeId, "violet");
       assert.deepEqual(
         saved.components.map((item) => item.id),
-        ["sample-resume"],
+        ["sample-skills"],
       );
-      assert.equal(saved.samples["components.sample-resume"], true);
+      assert.equal(saved.samples["components.sample-skills"], true);
     },
   );
   await run(

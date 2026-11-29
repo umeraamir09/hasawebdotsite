@@ -42,6 +42,7 @@ export async function checkPublishJourney({
       delete draft.profile.avatar;
       delete draft.profile.banner;
       delete draft.profile.decorationId;
+      delete draft.profile.resume;
       draft.components = [];
       draft.links = [
         {
