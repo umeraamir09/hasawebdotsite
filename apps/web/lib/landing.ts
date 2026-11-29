@@ -24,17 +24,9 @@ export const landingComponents = {
     description: "Roles, organizations and dates.",
   },
   text: { name: "Text sections", description: "Anything else in your words." },
-  "social-links": {
-    name: "Social links",
-    description: "Your profiles and website in one place.",
-  },
   contact: {
     name: "Contact form",
     description: "Messages reach your inbox without showing your email.",
-  },
-  resume: {
-    name: "Resume",
-    description: "A PDF visitors can read at /resume or download.",
   },
 } satisfies Record<ComponentType, { name: string; description: string }>;
 

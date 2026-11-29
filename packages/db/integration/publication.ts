@@ -36,7 +36,6 @@ export async function runPublicationChecks(
       kind: "website",
       value: "https://example.com",
       showInProfile: true,
-      showInSocialComponent: false,
     },
   ];
   draft.requestedSubdomain = "publication-boundary";

@@ -38,7 +38,6 @@ import {
 } from "../lib/editor/use-publication-site";
 import { AddressControl } from "./address-control";
 import { DraftTextField } from "./draft-text-field";
-import { ResumeUpload } from "./resume-controls";
 import { ComponentRemovalDialog } from "./section-removal-dialog";
 import { Button, Icon, type IconName, StatusPill } from "./workbench";
 import "./publish-popover.css";
@@ -568,13 +567,6 @@ export function PublicationCorrection({
                 multiline
               />
             )}
-          {component.type === "resume" && (
-            <ResumeUpload
-              controller={controller}
-              componentId={component.id}
-              disabled={disabled}
-            />
-          )}
           {component.type === "text" && issue.path.at(-1) === "body" && (
             <label>
               Section text

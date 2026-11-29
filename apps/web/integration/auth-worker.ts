@@ -120,7 +120,6 @@ export default {
               ? `${"x".repeat(250)}@example.test`
               : `https://example.test/${"x".repeat(2048)}`,
             showInProfile: true,
-            showInSocialComponent: false,
           },
         ];
         await env.DB.prepare(

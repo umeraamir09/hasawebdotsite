@@ -22,7 +22,6 @@ export function exampleContent(assets: Record<ExampleImageKey, string>): {
     kind: string;
     value: string;
     showInProfile: boolean;
-    showInSocialComponent: boolean;
   }[];
   components: { id: string; type: string; version: number; data: unknown }[];
   appearance: {

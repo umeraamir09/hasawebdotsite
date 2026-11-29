@@ -11,7 +11,7 @@ it("omits untouched component samples and disabled face images without changing 
   });
   draft.requestedSubdomain = "private-address";
   draft.components = [
-    createComponent("resume", "sample"),
+    createComponent("contact", "sample"),
     createComponent("projects", "edited"),
   ];
   draft.samples = { "components.sample": true };

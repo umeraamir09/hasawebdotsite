@@ -28,8 +28,9 @@ describe("full-page preview pages", () => {
     const page = projectPreviewPage(draft(), "/", options);
     expect(page?.page).toEqual({ kind: "portfolio" });
     expect(page?.model.components.map((component) => component.type)).toContain(
-      "resume",
+      "projects",
     );
+    expect(page?.model.profile.resume?.state).toBe("ready");
   });
   it("projects a case study with its title, position and ready images", () => {
     const page = projectPreviewPage(draft(), "/projects/my-project", options);
@@ -107,9 +108,7 @@ describe("full-page preview pages", () => {
       "/Resume",
     ])
       expect(projectPreviewPage(value, path, options), path).toBeUndefined();
-    value.components = value.components.filter(
-      (component) => component.type !== "resume",
-    );
+    delete value.profile.resume;
     expect(projectPreviewPage(value, "/resume", options)).toBeUndefined();
   });
   it("leaves out untouched sample components", () => {

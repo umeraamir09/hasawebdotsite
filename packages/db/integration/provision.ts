@@ -135,7 +135,6 @@ export async function runProvisionChecks(
             label: "Keep",
             value: `https://example.invalid/${"x".repeat(3000)}`,
             showInProfile: true,
-            showInSocialComponent: false,
           },
         ],
         components: [],

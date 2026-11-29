@@ -26,7 +26,6 @@ export const linkSchema = z
     kind: idSchema,
     value: z.string(),
     showInProfile: z.boolean(),
-    showInSocialComponent: z.boolean(),
   })
   .superRefine((link, ctx) => {
     if (link.value === "") return; // Owners must be able to save unfinished fields.

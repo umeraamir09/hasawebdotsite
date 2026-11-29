@@ -161,7 +161,12 @@ export async function checkPublicationControls({
       const draft = await clean();
       draft.appearance.themeId = "unknown";
       draft.components = [
-        { id: "sample-resume", type: "resume", version: 1, data: {} },
+        {
+          id: "sample-skills",
+          type: "skills",
+          version: 1,
+          data: { categories: [], entries: [] },
+        },
         {
           id: "edited-text",
           type: "text",
@@ -175,12 +180,12 @@ export async function checkPublicationControls({
           },
         },
       ];
-      draft.samples = { "components.sample-resume": true };
+      draft.samples = { "components.sample-skills": true };
       await boot(draft);
       await check();
       assert.equal(
         await (await checklist())
-          .getByRole("button", { name: /resume download resume PDF/ })
+          .getByRole("button", { name: /skills and technologies entries/ })
           .count(),
         0,
       );

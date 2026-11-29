@@ -39,7 +39,6 @@ export function makeDraft(kind: string): DraftDoc {
       kind: "website",
       value: "https://example.test",
       showInProfile: true,
-      showInSocialComponent: true,
     },
   ];
   if (kind !== "small") {
@@ -92,10 +91,8 @@ export function makeDraft(kind: string): DraftDoc {
         organizationUrl: "https://example.test",
       },
     ];
-    const social = createComponent("social-links", "social");
-    const resume = createComponent("resume", "resume");
-    resume.data.file = { assetId: "resume" };
-    draft.components = [text, projects, skills, work, social, resume];
+    draft.profile.resume = { assetId: "resume" };
+    draft.components = [text, projects, skills, work];
   }
   if (kind === "privacy") {
     const sample = draft.components.find(
@@ -123,7 +120,6 @@ export function makeDraft(kind: string): DraftDoc {
       kind: "email",
       value: "private@example.test",
       showInProfile: false,
-      showInSocialComponent: false,
     });
   }
   // Long text goes in the location, which has no length limit; a bio over
@@ -335,17 +331,13 @@ export function expectedPages(draft: DraftDoc, id: string) {
       ordinal++;
     }
   }
-  const resume = model.components.find(
-    (component) => component.type === "resume",
-  );
-  if (resume?.type === "resume")
+  const resume = model.profile.resume;
+  if (resume)
     pages.push({
       path: "/resume",
       html:
         profileHtml(model.profile) +
-        renderToStaticMarkup(
-          createElement(PortfolioResume, { file: resume.data.file }),
-        ),
+        renderToStaticMarkup(createElement(PortfolioResume, { file: resume })),
     });
   return pages.map((page) => ({
     ...page,

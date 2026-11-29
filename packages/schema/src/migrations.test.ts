@@ -90,8 +90,6 @@ describe("migration contracts", () => {
           componentRegistry["work-experience"].instanceSchema,
           componentRegistry.github.instanceSchema,
           componentRegistry.contact.instanceSchema,
-          componentRegistry["social-links"].instanceSchema,
-          componentRegistry.resume.instanceSchema,
         ]),
       ),
     });

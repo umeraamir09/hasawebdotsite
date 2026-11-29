@@ -176,7 +176,6 @@ export async function checkDraftPreviewJourney({
             label: "My website",
             value: "https://outbound.example.com/home",
             showInProfile: true,
-            showInSocialComponent: true,
           },
         ],
         appearance: { themeId: "violet", fontId: "lora", colorMode: "light" },
@@ -226,12 +225,6 @@ export async function checkDraftPreviewJourney({
               ],
             },
           },
-          {
-            id: "resume-1",
-            type: "resume",
-            version: 1,
-            data: { file: { assetId: ids.resume } },
-          },
         ],
       });
       draft.profile = {
@@ -244,6 +237,7 @@ export async function checkDraftPreviewJourney({
           enabled: true,
           image: { assetId: ids.face, alt: "My real face" },
         },
+        resume: { assetId: ids.resume },
       };
       const saveDraft = async (next) => {
         await sql(
@@ -691,7 +685,7 @@ export async function checkDraftPreviewJourney({
       await ready(tab);
 
       // Resume: embedded viewer, download fallback and the same bytes.
-      await tab.getByRole("link", { name: "View resume", exact: true }).click();
+      await tab.getByRole("link", { name: "Resume", exact: true }).click();
       await tab.waitForURL(`${browserOrigin}/preview/resume`);
       await ready(tab);
       const viewer = tab.locator("object.pf-resume-viewer");

@@ -50,7 +50,6 @@ export async function checkPublishJourney({
           label: "My website",
           value: "https://example.com",
           showInProfile: true,
-          showInSocialComponent: false,
         },
       ];
       draft.samples = {};

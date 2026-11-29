@@ -17,8 +17,6 @@ export const sectionIcons = {
   text: "type",
   github: "github",
   contact: "mail",
-  "social-links": "link",
-  resume: "file",
 } as const satisfies Record<ComponentType | "profile", IconName>;
 
 export function sectionTitle(type: ComponentType | "profile"): string {

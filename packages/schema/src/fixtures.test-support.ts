@@ -12,7 +12,10 @@ export function completeDraft(): DraftDoc {
   draft.profile = {
     name: "عمر Example",
     bio: "I build tools. 👋",
+    roles: ["Developer", "Web Designer"],
     location: "Karachi",
+    timeZone: "Asia/Karachi",
+    clock: true,
     avatar: {
       assetId: "avatar-1",
       alt: "Illustrated portrait",
@@ -24,6 +27,7 @@ export function completeDraft(): DraftDoc {
       enabled: false,
       image: { assetId: "face-1", alt: "My photo" },
     },
+    resume: { assetId: "resume-pdf" },
   };
   draft.links = [
     {
@@ -32,7 +36,6 @@ export function completeDraft(): DraftDoc {
       kind: "email",
       value: "umer@example.test",
       showInProfile: true,
-      showInSocialComponent: true,
     },
     {
       id: "github-1",
@@ -40,7 +43,6 @@ export function completeDraft(): DraftDoc {
       kind: "github",
       value: "https://github.com/example",
       showInProfile: false,
-      showInSocialComponent: true,
     },
   ];
   const projects = createComponent("projects", "projects-1");
@@ -121,8 +123,14 @@ export function completeDraft(): DraftDoc {
   skills.data = {
     categories: [{ id: "languages", name: "Languages" }],
     entries: [
-      { id: "ts", name: "TypeScript", categoryId: "languages" },
+      {
+        id: "ts",
+        name: "TypeScript",
+        categoryId: "languages",
+        iconId: "logos:typescript-icon",
+      },
       { id: "git", name: "Git" },
+      { id: "agile", name: "Agile", iconId: "none" },
     ],
   };
   const work = createComponent("work-experience", "work-1");
@@ -148,19 +156,7 @@ export function completeDraft(): DraftDoc {
   github.data = { username: "example", includePrivate: true };
   const contact = createComponent("contact", "contact-1");
   contact.data = { recipientId: "recipient-1" };
-  const resume = createComponent("resume", "resume-1");
-  resume.data = { file: { assetId: "resume-pdf" } };
-  draft.components = [
-    projects,
-    skills,
-    work,
-    text,
-    otherText,
-    github,
-    contact,
-    createComponent("social-links", "social-1"),
-    resume,
-  ];
+  draft.components = [projects, skills, work, text, otherText, github, contact];
   draft.seo = {
     title: "My portfolio",
     description: "Developer",

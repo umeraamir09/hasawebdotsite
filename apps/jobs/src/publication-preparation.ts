@@ -42,11 +42,7 @@ export const commandSchema = z.discriminatedUnion("kind", [
     kind: z.literal("contact-form"),
     id: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/),
   }),
-  z.strictObject({
-    kind: z.literal("resume-file"),
-    path,
-    variant: z.enum(["component", "page"]),
-  }),
+  z.strictObject({ kind: z.literal("resume-file"), path }),
   z.strictObject({
     kind: z.literal("discover"),
     index: z.number().int().nonnegative(),
@@ -104,9 +100,8 @@ export interface PreparationSource {
   discover(index: number): Promise<boolean>;
   caseAt(index: number): Promise<{ path: string; slug: string } | null>;
   resumeAt(): Promise<{ path: string; ordinal: number } | null>;
-  // Renders the resume component section or the /resume page body with the
-  // candidate's published PDF URLs. Both use the same transferred asset.
-  resume(path: string, variant: "component" | "page"): Promise<string>;
+  // Renders the /resume page body with the candidate's published PDF URLs.
+  resume(path: string): Promise<string>;
   project(path: string): Promise<string | null>;
   components(
     path: string,
@@ -402,13 +397,12 @@ export async function advancePreparation(
       push([
         { kind: "page-start", ordinal: page.ordinal, path: "/resume" },
         visit("profile", "$.profile"),
-        { kind: "resume-file", path: page.path, variant: "page" },
+        { kind: "resume-file", path: page.path },
         { kind: "page-end" },
       ]);
     return "";
   }
-  if (command.kind === "resume-file")
-    return source.resume(command.path, command.variant);
+  if (command.kind === "resume-file") return source.resume(command.path);
   if (command.kind === "root") {
     push([
       { kind: "page-start", ordinal: 0, path: "/" },
@@ -478,6 +472,7 @@ export async function advancePreparation(
     case "profile": {
       const location = await value(".location");
       const links = await source.read("$.profileLinks");
+      const resume = await source.read(`${p}.resume`);
       push([
         ...wrap("profile", [
           {
@@ -499,6 +494,13 @@ export async function advancePreparation(
             ...(links.count
               ? wrap("links", [each("link", "$.profileLinks")])
               : empty("No links added.")),
+            // Publication checks that the resume is a ready PDF.
+            ...(resume.type === "object"
+              ? wrap(
+                  "link-row",
+                  wrap("page-link", [literal("Resume")], { path: "/resume" }),
+                )
+              : []),
           ]),
         ]),
         { kind: "profile-end" },
@@ -512,20 +514,16 @@ export async function advancePreparation(
           "skills",
           "work-experience",
           "text",
-          "social-links",
           "github",
           "contact",
-          "resume",
         ])
         .parse(await value(".type"));
-      if (type === "resume") return source.resume(p, "component");
       const id = z.string().parse(await value(".id"));
       const titles = {
         projects: "Projects",
         skills: "Skills and technologies",
         "work-experience": "Work experience",
         text: "",
-        "social-links": "Social links",
         github: "GitHub contributions",
         contact: "Contact",
       };
@@ -560,13 +558,6 @@ export async function advancePreparation(
             ...((await count(".data.body.content"))
               ? wrap("rich", [each("rich", `${p}.data.body.content`)])
               : empty("No text added.")),
-          );
-          break;
-        case "social-links":
-          children.push(
-            ...((await source.read("$.socialLinks")).count
-              ? wrap("links", [each("link", "$.socialLinks")])
-              : empty("No links added.")),
           );
           break;
         case "github": {

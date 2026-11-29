@@ -20,6 +20,7 @@ import { DecorationGallery } from "./decoration-gallery";
 import { DraftField } from "./draft-field";
 import { ImageSlot } from "./image-slot";
 import { LinksEditor } from "./links-editor";
+import { ResumeUpload } from "./resume-controls";
 import { Button, Icon, Toggle } from "./workbench";
 import "./profile-editor.css";
 
@@ -338,10 +339,11 @@ function Editor({
           does not count.
         </p>
       )}
-      <LinksEditor
+      <LinksEditor controller={controller} disabled={inactive} />
+      <ResumeUpload
+        key={controller.scopeKey}
         controller={controller}
         disabled={inactive}
-        placement="showInProfile"
       />
       <DecorationGallery
         open={gallery}

@@ -115,16 +115,10 @@ describe("private preview image preparation", () => {
       (component) => component.type === "projects",
     );
     if (!projects) throw new Error("Missing fixture projects");
-    const resume = draft.components.find(
-      (component) => component.type === "resume",
-    );
-    if (!resume) throw new Error("Missing fixture resume");
+    delete draft.profile.resume;
     const sampled = markSample(
-      markSample(
-        markSample(draft, "profile.avatar"),
-        `components.${projects.id}`,
-      ),
-      `components.${resume.id}`,
+      markSample(draft, "profile.avatar"),
+      `components.${projects.id}`,
     );
     const fetcher = vi.fn(
       async () =>
@@ -197,10 +191,7 @@ describe("private preview image preparation", () => {
   });
   it("previews a resume only from a private PDF response", async () => {
     const draft = images();
-    const resume = draft.components.find(
-      (component) => component.type === "resume",
-    );
-    const assetId = resume?.type === "resume" ? resume.data.file?.assetId : "";
+    const assetId = draft.profile.resume?.assetId;
     if (!assetId) throw new Error("Missing fixture resume");
     vi.stubGlobal("location", new URL("https://hasaweb.site"));
     for (const [type, state] of [

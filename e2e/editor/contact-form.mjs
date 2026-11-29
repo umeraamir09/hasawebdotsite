@@ -66,7 +66,6 @@ export async function checkContactFormJourney({
           label: "My website",
           value: "https://example.com",
           showInProfile: true,
-          showInSocialComponent: true,
         },
       ],
       appearance: { themeId: "leaf", fontId: "dm-sans", colorMode: "system" },

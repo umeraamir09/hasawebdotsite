@@ -45,11 +45,14 @@ export function collectDraftAssetReferences(
     "image",
     "assetId",
   ]);
+  add(draft.profile.resume?.assetId, "resume", [
+    "profile",
+    "resume",
+    "assetId",
+  ]);
   add(draft.seo.ogImage?.assetId, "og", ["seo", "ogImage", "assetId"]);
   draft.components.forEach((component, index) => {
     const base = ["components", index, "data"];
-    if (component.type === "resume")
-      add(component.data.file?.assetId, "resume", [...base, "file", "assetId"]);
     if (component.type !== "projects") return;
     component.data.entries.forEach((project, entryIndex) => {
       const entry = [...base, "entries", entryIndex];

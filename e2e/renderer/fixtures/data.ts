@@ -27,10 +27,8 @@ export function fixtureDraft(kind: FixtureName): DraftDoc {
     createComponent("skills", "skills"),
     createComponent("work-experience", "experience"),
     createComponent("text", "notes"),
-    createComponent("social-links", "social"),
     createComponent("github", "github"),
     createComponent("contact", "contact"),
-    createComponent("resume", "resume"),
   ];
   if (kind === "incomplete") {
     draft.profile.name = "Mira's unfinished portfolio";
@@ -47,7 +45,6 @@ export function fixtureDraft(kind: FixtureName): DraftDoc {
         kind: "website",
         value: "",
         showInProfile: true,
-        showInSocialComponent: true,
       },
     ];
     draft.components = components;
@@ -58,6 +55,7 @@ export function fixtureDraft(kind: FixtureName): DraftDoc {
     name: "Mira Sen",
     bio: "I build thoughtful tools for everyday work.\r\nClear notes, useful outcomes.",
     location: "Karachi, Pakistan",
+    resume: { assetId: "private-resume" },
     avatar: {
       assetId: "fixture-avatar",
       accepted: true,
@@ -76,7 +74,6 @@ export function fixtureDraft(kind: FixtureName): DraftDoc {
       kind: "website",
       value: "https://example.test/mira?view=work&lang=en",
       showInProfile: true,
-      showInSocialComponent: true,
     },
     {
       id: "email",
@@ -84,7 +81,6 @@ export function fixtureDraft(kind: FixtureName): DraftDoc {
       kind: "email",
       value: "hello@example.test",
       showInProfile: true,
-      showInSocialComponent: false,
     },
     {
       id: "github-link",
@@ -92,7 +88,6 @@ export function fixtureDraft(kind: FixtureName): DraftDoc {
       kind: "github",
       value: "https://github.com/octocat",
       showInProfile: false,
-      showInSocialComponent: true,
     },
   ];
   draft.components = [
@@ -247,7 +242,6 @@ export function fixtureDraft(kind: FixtureName): DraftDoc {
         body: richText("Local-first software and small gardens."),
       },
     },
-    { id: "social", type: "social-links", version: 1, data: {} },
     {
       id: "github",
       type: "github",
@@ -259,12 +253,6 @@ export function fixtureDraft(kind: FixtureName): DraftDoc {
       type: "contact",
       version: 1,
       data: { recipientId: "secret-recipient-record" },
-    },
-    {
-      id: "resume",
-      type: "resume",
-      version: 1,
-      data: { file: { assetId: "private-resume" } },
     },
   ];
   if (kind === "long") {

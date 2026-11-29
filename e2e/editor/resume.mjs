@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { addSection, openChecklist, openPanel, outline } from "./shell.mjs";
+import { openChecklist, openPanel, openSection } from "./shell.mjs";
 
 const RESUME_BYTES = 10_485_760;
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -19,7 +19,6 @@ function pdf(label, size = 0) {
 function parse(page, html) {
   return page.evaluate((markup) => {
     const doc = new DOMParser().parseFromString(markup, "text/html");
-    const resume = doc.querySelector('[data-component="resume"]');
     return {
       sections: [...doc.querySelectorAll("[data-component-id]")].map((node) =>
         node.getAttribute("data-component"),
@@ -30,7 +29,9 @@ function parse(page, html) {
           text: link.textContent,
         }),
       ),
-      view: resume?.querySelector("a.pf-page-link")?.getAttribute("href"),
+      view: doc
+        .querySelector('.pf-profile a.pf-page-link[href="/resume"]')
+        ?.getAttribute("href"),
       embed: doc.querySelector("object.pf-resume-viewer")?.getAttribute("data"),
       fallback: !!doc.querySelector("[data-resume-fallback]"),
       back: [...doc.querySelectorAll("nav.pf-page-nav a")].map((link) => ({
@@ -38,7 +39,6 @@ function parse(page, html) {
         text: link.textContent,
       })),
       heading: doc.querySelector("h1")?.textContent,
-      resumeText: resume?.textContent ?? "",
     };
   }, html);
 }
@@ -52,7 +52,7 @@ export async function checkResumeJourney({
   evidence,
 }) {
   await run(
-    "resume controls and /resume publish, replace and withdraw one PDF",
+    "profile resume and /resume publish, replace and withdraw one PDF",
     async (mark) => {
       mark("boot");
       await boot();
@@ -74,15 +74,16 @@ export async function checkResumeJourney({
             label: "My website",
             value: "https://example.com",
             showInProfile: true,
-            showInSocialComponent: true,
           },
         ],
         appearance: { themeId: "leaf", fontId: "dm-sans", colorMode: "system" },
       });
+      // A resume whose upload is gone blocks Publish until it is replaced.
       draft.profile = {
         name: "Resume owner",
         bio: "I publish my resume.",
         faceReveal: { enabled: false },
+        resume: { assetId: "00000000-0000-4000-8000-000000000096" },
       };
       await boot(draft);
       const page = getPage();
@@ -179,7 +180,7 @@ export async function checkResumeJourney({
           .waitFor({ timeout: 45000 });
       }
       const missingIssue = (await checklist()).getByRole("button", {
-        name: "Complete your resume download resume PDF",
+        name: "Replace the unavailable resume PDF",
         exact: true,
       });
       async function expectBlocked() {
@@ -200,30 +201,14 @@ export async function checkResumeJourney({
           (
             await sql("SELECT draft FROM portfolio WHERE id=?", [portfolioId])
           )[0].draft,
-        ).components.find((item) => item.type === "resume")?.data.file;
+        ).profile.resume;
 
-      mark("add the control");
-      // The control is optional and ordered among the components.
-      for (const title of ["Resume download", "Social links"])
-        await addSection(page, title);
-      await (await outline(page))
-        .getByRole("button", { name: "Resume download", exact: true })
-        .click();
-      const controls = page.getByRole("region", {
-        name: "Resume download controls",
-        exact: true,
-      });
-      await controls.waitFor();
-
-      mark("blocked without a PDF");
-      // Including the control without a valid PDF blocks publication.
+      mark("blocked by an unavailable PDF");
+      // The issue opens the profile's resume control.
       await expectBlocked();
       assert.equal((await read("/")).status, 404);
       await missingIssue.click();
-      const correction = page.getByRole("region", {
-        name: "Publication correction",
-      });
-      const upload = correction.getByRole("region", {
+      const upload = page.getByRole("region", {
         name: "Resume PDF",
         exact: true,
       });
@@ -246,7 +231,10 @@ export async function checkResumeJourney({
         .getByRole("alert")
         .getByText("Choose a PDF of 10 MiB or less.")
         .waitFor();
-      assert.equal(await savedFile(), undefined);
+      assert.equal(
+        (await savedFile())?.assetId,
+        "00000000-0000-4000-8000-000000000096",
+      );
 
       mark("upload at the limit");
       // A file at exactly the limit uploads and attaches to the draft.
@@ -276,32 +264,26 @@ export async function checkResumeJourney({
           status: "ready",
         },
       );
-      await correction
-        .getByRole("button", { name: "Close correction", exact: true })
-        .click();
 
       mark("first publish");
-      // First Publish: the control and /resume serve the same PDF bytes.
+      // First Publish: the profile links to /resume, which serves the PDF.
       await publish();
       let home = await read("/");
       assert.equal(home.status, 200);
-      assert.deepEqual(home.sections, ["resume", "social-links"]);
-      assert.equal(home.downloads.length, 1);
-      assert.equal(home.downloads[0].text, "Download resume (PDF)");
+      assert.deepEqual(home.sections, []);
+      assert.deepEqual(home.downloads, []);
       assert.equal(home.view, "/resume");
-      const download = home.downloads[0].href;
+      let resume = await read("/resume");
+      assert.equal(resume.status, 200);
+      assert.deepEqual(resume.back, [{ href: "/", text: "Back to portfolio" }]);
+      assert.equal(resume.downloads.length, 1);
+      assert.equal(resume.downloads[0].text, "Download resume (PDF)");
+      const download = resume.downloads[0].href;
       assert.match(
         download,
         new RegExp(
           `^https://assets\\.hasaweb\\.site/candidate/[^/]+/assets/${firstAsset}$`,
         ),
-      );
-      let resume = await read("/resume");
-      assert.equal(resume.status, 200);
-      assert.deepEqual(resume.back, [{ href: "/", text: "Back to portfolio" }]);
-      assert.deepEqual(
-        resume.downloads.map((link) => link.href),
-        [download],
       );
       assert.equal(resume.embed, `${download}/view`);
       assert.equal(resume.fallback, true);
@@ -392,9 +374,7 @@ export async function checkResumeJourney({
           .getByRole("link", { name: "Back to portfolio", exact: true })
           .click();
         await tab.waitForURL(`${site}/`);
-        await tab
-          .getByRole("link", { name: "View resume", exact: true })
-          .click();
+        await tab.getByRole("link", { name: "Resume", exact: true }).click();
         await tab.waitForURL(`${site}/resume`);
         // When embedded viewing is unavailable, the fallback text shows and
         // the download control still serves the published file.
@@ -430,16 +410,14 @@ export async function checkResumeJourney({
 
       mark("replace and republish");
       // Replacing the PDF changes only the draft until Publish.
-      await (await outline(page))
-        .getByRole("button", { name: "Resume download", exact: true })
-        .click();
+      await openSection(page, "Profile");
       const second = pdf("second resume");
-      await controls.getByLabel("Replace resume PDF").setInputFiles({
+      await upload.getByLabel("Replace resume PDF").setInputFiles({
         name: "resume.pdf",
         mimeType: "application/pdf",
         buffer: second,
       });
-      await controls
+      await upload
         .getByText("Upload complete. Your draft resume is ready.")
         .waitFor({ timeout: 60000 });
       await flush();
@@ -448,9 +426,8 @@ export async function checkResumeJourney({
       assert.equal((await bytes(download)).sha, sha(first));
       assert.equal((await read("/resume")).downloads[0].href, download);
       await publish();
-      home = await read("/");
       resume = await read("/resume");
-      const replaced = home.downloads[0].href;
+      const replaced = resume.downloads[0].href;
       assert.match(replaced, new RegExp(`/assets/${secondAsset}$`));
       assert.deepEqual(
         resume.downloads.map((link) => link.href),
@@ -462,29 +439,20 @@ export async function checkResumeJourney({
       for (const url of [download, `${download}/view`])
         assert.equal((await publicRead(url)).status, 404);
 
-      mark("remove the PDF");
-      // Removing the PDF while keeping the control blocks publication and
-      // leaves the published file live.
-      await controls
+      mark("withdraw");
+      // Removing the PDF leaves the published file live until Publish, which
+      // withdraws the profile link, the page and the file.
+      await upload
         .getByRole("button", { name: "Remove resume PDF", exact: true })
         .click();
-      await controls.getByText("No PDF attached.", { exact: false }).waitFor();
-      await expectBlocked();
-      assert.equal((await bytes(replaced)).status, 200);
-
-      mark("withdraw");
-      // Removing the control withdraws the page and its file after Publish.
-      await (await outline(page))
-        .getByRole("button", { name: "Resume download", exact: true })
-        .press("Delete");
-      await page
-        .getByRole("button", { name: "Remove section", exact: true })
-        .click();
+      await upload.getByText("No PDF attached.", { exact: true }).waitFor();
       await flush();
+      assert.equal(await savedFile(), undefined);
+      assert.equal((await bytes(replaced)).status, 200);
       assert.equal((await read("/resume")).status, 200);
       await publish();
       home = await read("/");
-      assert.deepEqual(home.sections, ["social-links"]);
+      assert.equal(home.view, undefined);
       assert.deepEqual(home.downloads, []);
       resume = await read("/resume");
       assert.equal(resume.status, 404);

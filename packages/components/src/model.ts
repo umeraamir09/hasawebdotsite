@@ -112,11 +112,6 @@ const schemas = {
     type: z.literal("text"),
     data: componentRegistry.text.schema.extend({ body: richTextContentSchema }),
   }),
-  "social-links": z.strictObject({
-    ...identity,
-    type: z.literal("social-links"),
-    data: z.strictObject({ links: z.array(linkSchema) }),
-  }),
   github: z.strictObject({
     ...identity,
     type: z.literal("github"),
@@ -131,21 +126,14 @@ const schemas = {
     // `live` posts to the portfolio's `/_/contact`. `preview` never sends.
     data: z.strictObject({ mode: z.enum(["live", "preview"]) }),
   }),
-  resume: z.strictObject({
-    ...identity,
-    type: z.literal("resume"),
-    data: z.strictObject({ file: fileSchema }),
-  }),
 } satisfies Record<ComponentType, z.ZodType>;
 export const componentModelSchema = z.discriminatedUnion("type", [
   schemas.projects,
   schemas.skills,
   schemas["work-experience"],
   schemas.text,
-  schemas["social-links"],
   schemas.github,
   schemas.contact,
-  schemas.resume,
 ]);
 export const profileModelSchema = profileSchema
   .pick({ name: true, bio: true, location: true })
@@ -158,6 +146,8 @@ export const profileModelSchema = profileSchema
     // stays private in the draft and never reaches the display model.
     faceReveal: z.strictObject({ image: assetSchema }).optional(),
     links: z.array(linkSchema),
+    // Present only when the profile has a resume; it also serves /resume.
+    resume: fileSchema.optional(),
   });
 export const portfolioModelSchema = z.strictObject({
   profile: profileModelSchema,
@@ -219,17 +209,21 @@ export function modelAssetUrls(
       ? component.data.entries.flatMap((entry) =>
           entry.image.state === "ready" ? [entry.image.url] : [],
         )
-      : component.type === "resume" && component.data.file.state === "ready"
-        ? [component.data.file.url, component.data.file.viewUrl]
-        : [],
+      : [],
   );
 }
 
-// Every ready profile image URL, including the enabled Face Reveal photo.
+// Every ready profile asset URL: the images, including the enabled Face
+// Reveal photo, and the resume's download and viewing URLs.
 export function profileAssetUrls(profile: ProfileModel): string[] {
-  return [profile.avatar, profile.banner, profile.faceReveal?.image].flatMap(
-    (image) => (image?.state === "ready" ? [image.url] : []),
-  );
+  return [
+    ...[profile.avatar, profile.banner, profile.faceReveal?.image].flatMap(
+      (image) => (image?.state === "ready" ? [image.url] : []),
+    ),
+    ...(profile.resume?.state === "ready"
+      ? [profile.resume.url, profile.resume.viewUrl]
+      : []),
+  ];
 }
 
 function resolveImage(
@@ -348,15 +342,6 @@ const adapters = {
     yield;
     return { id, type: "text", data: { title: data.title, body: data.body } };
   },
-  *"social-links"(component, draft) {
-    return {
-      id: component.id,
-      type: "social-links",
-      data: {
-        links: yield* displayLinks(draft.links, "showInSocialComponent"),
-      },
-    };
-  },
   *github(component, _draft, options) {
     yield;
     const source = options.graph;
@@ -383,23 +368,14 @@ const adapters = {
       data: { mode: options.contact === "live" ? "live" : "preview" },
     };
   },
-  *resume(component, _draft, options) {
-    yield;
-    return {
-      id: component.id,
-      type: "resume",
-      data: { file: resolveFile(component.data.file, options) },
-    };
-  },
 } satisfies Adapters;
 function* displayLinks(
   links: DraftDoc["links"],
-  flag: "showInProfile" | "showInSocialComponent",
 ): Generator<void, ProfileModel["links"]> {
   const result: ProfileModel["links"] = [];
   for (const link of links) {
     yield;
-    if (!link[flag]) continue;
+    if (!link.showInProfile) continue;
     const href = link.kind === "email" ? `mailto:${link.value}` : link.value;
     if (isSafeLink(href))
       result.push({
@@ -430,17 +406,11 @@ function* projectSteps(
       case "text":
         components.push(yield* adapters.text(component));
         break;
-      case "social-links":
-        components.push(yield* adapters["social-links"](component, draft));
-        break;
       case "github":
         components.push(yield* adapters.github(component, draft, options));
         break;
       case "contact":
         components.push(yield* adapters.contact(component, draft, options));
-        break;
-      case "resume":
-        components.push(yield* adapters.resume(component, draft, options));
         break;
       default: {
         const exhaustive: never = component;
@@ -477,7 +447,10 @@ function* projectSteps(
             },
           }
         : {}),
-      links: yield* displayLinks(draft.links, "showInProfile"),
+      links: yield* displayLinks(draft.links),
+      ...(draft.profile.resume
+        ? { resume: resolveFile(draft.profile.resume, options) }
+        : {}),
     },
     components,
     appearance: displayAppearance(draft.appearance),
@@ -699,7 +672,7 @@ export function parsePreviewPageModel(
 /**
  * Projects the saved draft as the page published at `path`: `/`, `/resume` or
  * `/projects/{slug}`. Returns undefined where a published portfolio would show
- * its page-unavailable state: no such case study, or no resume component.
+ * its page-unavailable state: no such case study, or no resume.
  */
 export function projectPreviewPage(
   draft: DraftDoc,
@@ -709,17 +682,13 @@ export function projectPreviewPage(
   const portfolio = projectPortfolio(draft, options);
   if (path === "/") return { model: portfolio, page: { kind: "portfolio" } };
   const profile = { ...portfolio, components: [] };
-  if (path === "/resume") {
-    const resume = portfolio.components.find(
-      (component) => component.type === "resume",
-    );
-    return resume?.type === "resume"
+  if (path === "/resume")
+    return portfolio.profile.resume
       ? {
           model: profile,
-          page: { kind: "resume", file: resume.data.file },
+          page: { kind: "resume", file: portfolio.profile.resume },
         }
       : undefined;
-  }
   let index = 0;
   for (const component of draft.components) {
     if (component.type !== "projects") continue;

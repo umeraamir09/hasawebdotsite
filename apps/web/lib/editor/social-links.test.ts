@@ -1,5 +1,4 @@
 import {
-  createComponent,
   DRAFT_MAX_BYTES,
   type DraftDoc,
   type SocialLink,
@@ -18,7 +17,7 @@ import {
   linkFromText,
   moveSocialLink,
   moveSocialLinkTo,
-  readSocialPlacement,
+  readProfilePlacement,
   removeSocialLink,
 } from "./social-links";
 
@@ -55,7 +54,6 @@ describe("social and contact identity", () => {
     label: "My website",
     value: "https://example.com",
     showInProfile: true,
-    showInSocialComponent: true,
   };
   function maximumDraft(draft: DraftDoc): DraftDoc {
     const next = { ...draft, links: [link] };
@@ -127,18 +125,14 @@ describe("social and contact identity", () => {
     expect(
       controller.edit(["links", { id: link.id }, "showInProfile"], false),
     ).toBe(false);
-    expect(
-      readSocialPlacement(controller.store.getState(), link, "showInProfile"),
-    ).toBe(false);
+    expect(readProfilePlacement(controller.store.getState(), link)).toBe(false);
     expect(controller.store.getState().working?.links[0]?.showInProfile).toBe(
       true,
     );
     expect(
       controller.edit(["links", { id: link.id }, "showInProfile"], true),
     ).toBe(true);
-    expect(
-      readSocialPlacement(controller.store.getState(), link, "showInProfile"),
-    ).toBe(true);
+    expect(readProfilePlacement(controller.store.getState(), link)).toBe(true);
     expect(controller.store.getState().inputs).toEqual({});
   });
   it("requires a labeled, nonempty, valid profile link without counting a contact form", () => {
@@ -162,18 +156,12 @@ describe("social and contact identity", () => {
       }),
     ).toBe(true);
   });
-  it("stores one accepted email, keeps its identity and shares edits between placements", async () => {
+  it("stores one accepted email and keeps its identity through edits", async () => {
     const { controller, network } = await setup();
     const id = addSocialLink(controller, "owner@example.com");
     expect(id).toBeTruthy();
     expect(addSocialLink(controller, "owner@example.com")).toBe(id);
-    const draft = controller.store.getState().working;
-    if (!draft || !id) throw new Error("Missing accepted link");
-    controller.update({
-      ...draft,
-      components: [createComponent("social-links", "social")],
-    });
-    controller.edit(["links", { id }, "showInSocialComponent"], true);
+    if (!id) throw new Error("Missing accepted link");
     editSocialDestination(controller, id, "value", "new@example.com");
     await controller.flushValid();
     const saved = await network.transport.read();
@@ -184,7 +172,6 @@ describe("social and contact identity", () => {
         kind: "email",
         value: "new@example.com",
         showInProfile: true,
-        showInSocialComponent: true,
       },
     ]);
   });
@@ -285,22 +272,23 @@ describe("pasted links", () => {
     );
     expect(linkDisplay("email", "me@example.com")).toBe("me@example.com");
   });
-  it("adds a link to one placement and reuses an existing destination", async () => {
+  it("adds a profile link and shows an existing destination again", async () => {
     const { controller } = await setup();
     const pasted = linkFromText("github.com/me");
     if (!pasted) throw new Error("Expected a link");
-    const id = addLinkTo(controller, pasted, "showInSocialComponent");
+    const id = addLinkTo(controller, pasted);
+    if (!id) throw new Error("Expected an id");
     const added = controller.store
       .getState()
       .working?.links.find((link) => link.id === id);
     expect(added).toMatchObject({
       kind: "github",
       label: "GitHub",
-      showInProfile: false,
-      showInSocialComponent: true,
+      showInProfile: true,
     });
+    controller.edit(["links", { id }, "showInProfile"], false);
     const count = controller.store.getState().working?.links.length;
-    expect(addLinkTo(controller, pasted, "showInProfile")).toBe(id);
+    expect(addLinkTo(controller, pasted)).toBe(id);
     const links = controller.store.getState().working?.links ?? [];
     expect(links).toHaveLength(count ?? 0);
     expect(links.find((link) => link.id === id)?.showInProfile).toBe(true);
@@ -309,7 +297,7 @@ describe("pasted links", () => {
     const { controller } = await setup();
     const pasted = linkFromText("https://example.com");
     if (!pasted) throw new Error("Expected a link");
-    const id = addLinkTo(controller, pasted, "showInProfile");
+    const id = addLinkTo(controller, pasted);
     if (!id) throw new Error("Expected an id");
     const read = () =>
       controller.store.getState().working?.links.find((link) => link.id === id);
@@ -333,16 +321,16 @@ describe("pasted links", () => {
   });
   it("moves a link to another link's position", async () => {
     const { controller } = await setup();
-    const first = addLinkTo(
-      controller,
-      { kind: "website", value: "https://a.example", label: "A" },
-      "showInProfile",
-    );
-    const second = addLinkTo(
-      controller,
-      { kind: "website", value: "https://b.example", label: "B" },
-      "showInProfile",
-    );
+    const first = addLinkTo(controller, {
+      kind: "website",
+      value: "https://a.example",
+      label: "A",
+    });
+    const second = addLinkTo(controller, {
+      kind: "website",
+      value: "https://b.example",
+      label: "B",
+    });
     if (!first || !second) throw new Error("Expected ids");
     moveSocialLinkTo(controller, second, first);
     const ids = controller.store.getState().working?.links.map((l) => l.id);
