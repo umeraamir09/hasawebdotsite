@@ -21,6 +21,7 @@ import { DraftField } from "./draft-field";
 import { ImageSlot } from "./image-slot";
 import { LinksEditor } from "./links-editor";
 import { ResumeUpload } from "./resume-controls";
+import { ClockControls, RolesEditor } from "./role-clock-controls";
 import { Button, Icon, Toggle } from "./workbench";
 import "./profile-editor.css";
 
@@ -32,7 +33,7 @@ type Suggestion =
 
 // The profile editor in the Build panel (Figma 409:2175, mobile 417:12355):
 // the banner and avatar with their camera actions, the Decoration and Face
-// Reveal rows, then name, bio, location and links.
+// Reveal rows, then name, roles, bio, location with the local clock, and links.
 export function ProfileEditor(props: {
   controller: DraftController;
   disabled: boolean;
@@ -316,6 +317,7 @@ function Editor({
           {message}
         </p>
       </div>
+      <RolesEditor controller={controller} disabled={inactive} />
       <DraftField
         controller={controller}
         disabled={inactive}
@@ -333,6 +335,7 @@ function Editor({
         lead="pin"
         publicationField="location"
       />
+      <ClockControls controller={controller} disabled={inactive} />
       {missing.length > 0 && (
         <p className="profile-editor-issue">
           Still needed in your profile: {missing.join(", ")}. Sample content
