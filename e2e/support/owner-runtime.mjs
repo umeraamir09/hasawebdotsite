@@ -13,6 +13,7 @@ import {
   startEmailFixture,
 } from "./email-fixture.mjs";
 import { createFixtureSql } from "./fixture-sql.mjs";
+import { startGeocodingFixture } from "./geocoding-fixture.mjs";
 import {
   ACTIVITY_CLIENT_ID,
   ACTIVITY_CLIENT_SECRET,
@@ -260,6 +261,7 @@ export async function startOwnerRuntime({ directory, evidence }) {
   // A local stand-in for Resend (Phase 43 recipient confirmation).
   const email = await startEmailFixture(await freePort());
   const turnstile = await startTurnstileFixture(await freePort());
+  const geocoding = await startGeocodingFixture(await freePort());
   async function stop() {
     if (!child || child.exitCode !== null || child.signalCode !== null) return;
     const exited = new Promise((r) => child.once("exit", r));
@@ -361,6 +363,8 @@ export async function startOwnerRuntime({ directory, evidence }) {
         TURNSTILE_SITE_KEY: TURNSTILE_FIXTURE_SITE_KEY,
         TURNSTILE_SECRET: TURNSTILE_FIXTURE_SECRET,
         TURNSTILE_VERIFY_ORIGIN: turnstile.origin,
+        // The time zone lookup searches this stand-in, never Open-Meteo.
+        GEOCODING_ORIGIN: geocoding.origin,
       },
     }),
   );
@@ -603,6 +607,7 @@ export async function startOwnerRuntime({ directory, evidence }) {
     github,
     email,
     turnstile,
+    geocoding,
     esbuild,
     fixture,
     progress,
@@ -629,6 +634,7 @@ export async function startOwnerRuntime({ directory, evidence }) {
       await github.close();
       await email.close();
       await turnstile.close();
+      await geocoding.close();
     },
     logs: () => logs,
   };
