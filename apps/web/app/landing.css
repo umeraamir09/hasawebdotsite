@@ -619,6 +619,7 @@ a.px-tag:hover {
   white-space: pre;
 }
 .address-start-mirror {
+  padding-right: 2px;
   visibility: hidden;
 }
 .address-start-name input {
@@ -632,6 +633,11 @@ a.px-tag:hover {
   background: transparent;
   color: var(--ink);
   caret-color: var(--violet-600);
+}
+.landing .address-start-name input:focus-visible {
+  /* The field clips the input's outline to a bar over the suffix; the
+     field's own fill shows focus instead. */
+  outline: none;
 }
 .address-start-name input::placeholder {
   color: var(--ink);
@@ -3446,7 +3452,10 @@ a.street-sign:focus-visible {
 /* ---------- Footer ---------- */
 
 .landing-footer {
-  padding: 72px var(--gutter) 0;
+  padding-top: 72px;
+}
+.landing-footer > :not(.landing-footer-street) {
+  margin-inline: var(--gutter);
 }
 .landing-footer-top {
   display: flex;
@@ -3483,13 +3492,14 @@ a.street-sign:focus-visible {
   font: 400 11px / 1.5 var(--mono);
   letter-spacing: 0;
 }
+/* The street tiles at its own scale, so wide screens get more houses
+   rather than a blown-up crop. */
 .landing-footer-street {
-  width: 100vw;
-  max-width: none;
   height: 250px;
-  margin: 46px 0 0 calc(50% - 50vw);
-  object-fit: cover;
-  object-position: center bottom;
+  margin-top: 46px;
+  background:
+    url("/landing/town/x_street.webp") center bottom / auto 360px repeat-x;
+  image-rendering: pixelated;
 }
 
 /* ---------- Tablet ---------- */
@@ -3920,5 +3930,6 @@ a.street-sign:focus-visible {
   }
   .landing-footer-street {
     height: 130px;
+    background-size: auto 188px;
   }
 }

@@ -745,7 +745,7 @@ export default function HomePage() {
           made in a tiny pixel town by umer aamir. the people and portfolios on
           this page are samples.
         </p>
-        <Sprite name="x_street" className="landing-footer-street" />
+        <div className="landing-footer-street" aria-hidden="true" />
       </footer>
     </div>
   );
