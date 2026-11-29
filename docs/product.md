@@ -196,7 +196,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 - Owners choose light, dark, or the visitor's system preference as the initial mode. Visitors can switch between light and dark on public pages.
 - Shared settings apply across components and additional pages. Arbitrary positioning, custom CSS, per-component fonts, and extensive layout customization are deferred.
 
-Animated decorations autoplay unless the visitor requests reduced motion. A separate, keyboard-accessible pause/play control stops or resumes the decoration without toggling Face Reveal. A paused or reduced-motion cat uses the cleaned still; hands remain stationary with their original art. Changing motion preference takes effect immediately. Decoration selection works with Face Reveal off and remains above both images when it is on. These are trusted platform assets, not additional owner upload formats.
+Animated decorations autoplay unless the visitor requests reduced motion. Portfolio animations have no pause or play control. A reduced-motion cat uses the cleaned still; hands remain stationary with their original art. Changing motion preference takes effect immediately. Decoration selection works with Face Reveal off and remains above both images when it is on. These are trusted platform assets, not additional owner upload formats.
 
 ### 13. Upload handling
 

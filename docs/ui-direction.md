@@ -23,7 +23,7 @@ File key `rjvDSCHPajF3Lpe8qNxX5U`. The editor and the setup guide follow page "E
 | `330:252`, `330:271`, `330:533` | Avatar, banner and mobile crop dialogs |
 | `330:371` | Public email confirmation |
 
-Portfolio previews must stay true to the owner's design on page "Portfolio / Source" (`4:78`). Portfolio themes and their Figma boards are listed in [appearance-catalog.md](appearance-catalog.md).
+Portfolio previews and published pages follow the owner's design on page "Portfolio / Source" (`494:30086`): homepage frames for desktop, tablet and phone in both schemes, plus the header, profile card, section, case study, resume and unavailable page frames. The design's tokens map onto the catalog theme variables, its Space Grotesk and DM Sans text uses the owner's catalog font (headings bold), and its IBM Plex Mono labels use the system monospace stack. Portfolio themes and their Figma boards are listed in [appearance-catalog.md](appearance-catalog.md).
 
 ## Workbench foundations
 

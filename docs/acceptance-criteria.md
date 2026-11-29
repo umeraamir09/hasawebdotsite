@@ -77,7 +77,7 @@ Source: [Required profile, images, and social identity](product.md#4-required-pr
 3. An email address, GitHub profile, supported social profile, or website URL satisfies the link requirement when valid. Invalid destinations fail validation. A configured contact form with no qualifying link does not satisfy it.
 4. Owners can add, edit, remove, and order links. Each published link has an understandable label and opens its configured destination; email links open an email application with the configured address.
 5. Owners can hide a stored link from the profile and show it again without re-entering it. Editing a shown link updates the profile after Publish.
-6. Owners can select, change, and remove Ginger cat (`cat`) or Hands (`hands`) from the curated gallery. The selected overlay appears on the avatar with Face Reveal on or off, and the profile editor's avatar and the page outline's profile card play that same decoration. The visitor pause control stays on the preview and the published page. There are no Leaf/Orbit/Frame static choices or custom decoration uploads. Preserve the imported art, placement and complete choreography; see criterion 4.15 for playback.
+6. Owners can select, change, and remove Ginger cat (`cat`) or Hands (`hands`) from the curated gallery. The selected overlay appears on the avatar with Face Reveal on or off, and the profile editor's avatar and the page outline's profile card play that same decoration. There are no Leaf/Orbit/Frame static choices or custom decoration uploads. Preserve the imported art, placement and complete choreography; see criterion 4.15 for playback.
 7. An explicitly displayed email link exposes that address. A contact-form recipient address does not appear in the public form or its public responses unless the owner separately displays it.
 8. Face Reveal is off by default. Turning its editor toggle on shows a second image upload input; turning it off hides that input. Owners choose an original avatar and a real-face photo without automated face verification.
 9. The second image supports upload, crop, replacement, and removal under the image format, size, failure recovery, and description requirements in section 13. Preview and published output match each image's saved crop. A failed replacement preserves the previous successful image.
@@ -87,7 +87,7 @@ Source: [Required profile, images, and social identity](product.md#4-required-pr
 13. Owners can exercise the reveal in preview. Changing the toggle, either image, or its crop autosaves the draft without changing the public portfolio before Publish. After Publish, visitors see the saved configuration and images.
 14. The editor explains that publishing Face Reveal makes the second photo publicly accessible before any reveal interaction. After publication, that photo can be fetched without activating the avatar. Disabling the add-on and republishing removes public access to the second photo while preserving it in the private draft. Signed-out visitors and other owners cannot fetch that retained draft photo through public asset routes.
 
-15. The selected decoration autoplays the cleaned 32-frame cat loop or six-second hands sequence. A separate keyboard-accessible pause/play control stops/resumes playback without switching the portrait, including with Face Reveal off. Pausing or requesting reduced motion shows the cleaned cat still or stationary hands. Reduced motion takes priority over play, and changing motion preference applies immediately. Phase 38 implements these production controls.
+15. The selected decoration autoplays the cleaned 32-frame cat loop or six-second hands sequence, with Face Reveal on or off. There is no pause or play control. Requesting reduced motion shows the cleaned cat still or stationary hands without switching the portrait, and changing motion preference applies immediately.
 
 ## 5. Projects and case studies
 
@@ -268,7 +268,7 @@ Provider and deployment evidence is still needed for launch. The numeric setting
 
 | Choice | Required test input or evidence |
 | --- | --- |
-| Theme, font, and decoration catalog | Use the six theme IDs and twelve palettes, three curated fonts, Ginger cat and Hands assets/geometry/playback policy, and draft defaults from the [catalog](appearance-catalog.md). Test every supported choice, reduced motion and independent pause/play. |
+| Theme, font, and decoration catalog | Use the six theme IDs and twelve palettes, three curated fonts, Ginger cat and Hands assets/geometry/playback policy, and draft defaults from the [catalog](appearance-catalog.md). Test every supported choice and reduced motion. |
 | Provider configuration | Test accounts for GitHub and Google, verified/shared/missing/unverified email cases, and private-contribution authorization. |
 | GitHub refresh and revocation handling | Use the confirmed six-hour on-visit TTL and daily private-activity sweep. Verify external revocation on the next refresh/sweep and explicit withdrawal immediately, without Publish. |
 | Delivery retries and submission limits | Use the confirmed thresholds in [architecture](architecture.md#contact-form-phases-4345), UTC budgets and five-attempt, 24-hour retry schedule. Test boundaries, exhaustion and longer provider retry delays within that deadline. |

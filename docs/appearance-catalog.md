@@ -61,7 +61,7 @@ The editor chooses a decoration from a gallery that reads this list: "None" firs
 
 Both sit above the portrait and ignore pointer events. Portraits are 124 px on desktop and 104 px at widths up to 760 px. Decorative art is hidden from assistive technology.
 
-**Motion policy.** The selected decoration autoplays, independent of Face Reveal. A separate keyboard-accessible Pause/Play control works with Face Reveal on or off; pausing shows the cat still or stationary hands without switching the portrait, and Play restarts the sequence. Reduced motion shows the stills, hides the control, stops shimmer and skips the reveal wipe, and preference changes apply immediately.
+**Motion policy.** The selected decoration autoplays, independent of Face Reveal. Portfolio animations have no pause or play control. Reduced motion shows the cat still or stationary hands without switching the portrait, stops shimmer and skips the reveal wipe, and preference changes apply immediately.
 
 ### Source reference component
 
