@@ -1,0 +1,301 @@
+import { Buffer } from "node:buffer";
+import {
+  PortfolioProfile,
+  PortfolioSection,
+  projectPortfolio,
+} from "@hasaweb/components";
+import { renderFragment } from "@hasaweb/render";
+import { createEmptyDraft, type DraftDoc, richText } from "@hasaweb/schema";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import {
+  advancePreparation,
+  type Command,
+  type PreparationSource,
+  type SourceNode,
+} from "./publication-preparation";
+
+// The bounded commands must emit exactly the markup the React renderer
+// produces for the same draft. This source answers the same paths as the
+// D1-backed one in publication-dispatch.ts, from an in-memory draft.
+function memorySource(draft: DraftDoc): PreparationSource {
+  const profileLinks = draft.links
+    .filter((link) => link.showInProfile)
+    .map((link) => ({
+      label: link.label,
+      href: link.kind === "email" ? `mailto:${link.value}` : link.value,
+    }));
+  const root = { ...draft, profileLinks } as Record<string, unknown>;
+  const at = (path: string): unknown => {
+    let value: unknown = root;
+    for (const [, key, index] of path
+      .slice(1)
+      .matchAll(/\.([A-Za-z_][\w]*)|\[(\d+)\]/g)) {
+      if (value === null || typeof value !== "object") return undefined;
+      value = (value as Record<string, unknown>)[key ?? Number(index)];
+    }
+    return value;
+  };
+  const node = (value: unknown, offset = 0): SourceNode => {
+    if (typeof value === "string") {
+      const quoted = Buffer.from(JSON.stringify(value).slice(1, -1));
+      return {
+        type: "text",
+        length: quoted.byteLength,
+        value: offset ? null : value,
+        wire: quoted.subarray(offset, offset + 8192).toString(),
+        count: 0,
+      };
+    }
+    if (Array.isArray(value))
+      return {
+        type: "array",
+        length: 0,
+        value: null,
+        wire: "",
+        count: value.length,
+      };
+    if (typeof value === "boolean")
+      return {
+        type: value ? "true" : "false",
+        length: 0,
+        value: value ? 1 : 0,
+        wire: "",
+        count: 0,
+      };
+    if (typeof value === "number")
+      return { type: "integer", length: 0, value, wire: "", count: 0 };
+    return {
+      type: value === undefined ? null : "object",
+      length: 0,
+      value: null,
+      wire: "",
+      count: 0,
+    };
+  };
+  const entries = (path: string, category: string | null) =>
+    (at(`${path}.data.entries`) as { categoryId?: string }[])
+      .map((entry, index) => ({ entry, index }))
+      .filter(({ entry }) => (entry.categoryId ?? null) === category);
+  return {
+    async read(path, offset) {
+      if (path === "$.contactSection")
+        return node(
+          draft.components.some((component) => component.type === "contact"),
+        );
+      return node(at(path), offset);
+    },
+    discover: async () => false,
+    caseAt: async () => null,
+    resumeAt: async () => null,
+    resume: async () => "",
+    project: async () => null,
+    components: async () => ({ html: "", count: 0 }),
+    async category(path, index) {
+      const categories = at(`${path}.data.categories`) as { id: string }[];
+      if (index > categories.length) return null;
+      const id = index === categories.length ? null : categories[index]?.id;
+      return {
+        id: id ?? null,
+        count: entries(path, id ?? null).length,
+        namePath: `${path}.data.categories[${index}].name`,
+      };
+    },
+    async skill(path, category, index) {
+      return entries(path, category)[index]?.index ?? null;
+    },
+    async image(_path, purpose, side) {
+      if (side !== "open") return "";
+      const result = renderFragment({
+        kind: "asset",
+        asset: { state: "missing" },
+        usage: purpose === "avatar" ? "avatar" : "banner",
+      });
+      return result.status === "ready" ? result.html : "";
+    },
+  };
+}
+
+async function prepare(stack: Command[], source: PreparationSource) {
+  let html = "";
+  while (stack.length) {
+    if (stack.at(-1)?.kind === "profile-end") {
+      stack.pop();
+      continue;
+    }
+    html += await advancePreparation(stack, source);
+  }
+  return html;
+}
+
+function sampleDraft(): DraftDoc {
+  const draft = createEmptyDraft({
+    themeId: "leaf",
+    fontId: "dm-sans",
+    colorMode: "system",
+  });
+  draft.profile.name = `Ada "A" O'Neil <dev>`;
+  draft.profile.bio = "Builds things.\r\nDraws too.";
+  draft.profile.location = "Lahore";
+  draft.links = [
+    {
+      id: "gh",
+      label: "@ada",
+      kind: "github",
+      value: "https://github.com/ada",
+      showInProfile: true,
+    },
+    {
+      id: "mail",
+      label: "ada@example.com",
+      kind: "email",
+      value: "ada@example.com",
+      showInProfile: true,
+    },
+    {
+      id: "site",
+      label: "Blog",
+      kind: "website",
+      value: "https://ada.example/blog",
+      showInProfile: true,
+    },
+    {
+      id: "hidden",
+      label: "Hidden",
+      kind: "website",
+      value: "https://hidden.example",
+      showInProfile: false,
+    },
+  ];
+  draft.components = [
+    {
+      id: "projects",
+      type: "projects",
+      version: 1,
+      data: {
+        entries: [
+          {
+            id: "one",
+            title: "Mixer & <co>",
+            summary: "Playlists by taste.",
+            technologies: ["Next.js", "Automation"],
+            contribution: "Wrote the scoring service.",
+            codeUrl: "https://github.com/ada/mixer",
+            demoUrl: "https://mixer.example",
+            caseStudy: { slug: "mixer", body: richText("Story") },
+          },
+          {
+            id: "two",
+            title: "Plain",
+            summary: "No links.",
+            technologies: [],
+            contribution: "",
+            codeUrl: "https://gitlab.example/ada/plain",
+          },
+        ],
+      },
+    },
+    {
+      id: "skills",
+      type: "skills",
+      version: 1,
+      data: {
+        categories: [{ id: "lang", name: "Languages" }],
+        entries: [
+          { id: "ts", name: "TypeScript", categoryId: "lang" },
+          { id: "go", name: "Go", categoryId: "lang" },
+          { id: "figma", name: "Figma" },
+        ],
+      },
+    },
+    {
+      id: "work",
+      type: "work-experience",
+      version: 1,
+      data: {
+        entries: [
+          {
+            id: "a",
+            role: "Lead",
+            organization: "élan studio",
+            organizationUrl: "https://elan.example",
+            startDate: "2024-01",
+            current: true,
+            description: "Ran it.\nShipped it.",
+          },
+          {
+            id: "b",
+            role: "Intern",
+            organization: "Acme",
+            startDate: "2018-06",
+            endDate: "2018-09",
+            current: false,
+            description: "",
+          },
+        ],
+      },
+    },
+    {
+      id: "text",
+      type: "text",
+      version: 1,
+      data: { title: "About", body: richText("Hello there") },
+    },
+    {
+      id: "github",
+      type: "github",
+      version: 1,
+      data: { username: "ada", includePrivate: false },
+    },
+    {
+      id: "contact",
+      type: "contact",
+      version: 1,
+      data: { recipientId: "recipient" },
+    },
+  ] as DraftDoc["components"];
+  return draft;
+}
+
+describe("bounded publication markup", () => {
+  it("matches the React profile and sections exactly", async () => {
+    const draft = sampleDraft();
+    const source = memorySource(draft);
+    const model = projectPortfolio(draft, {
+      assetOrigins: [],
+      resolveAsset: () => ({ state: "unavailable" }),
+      graph: "live",
+      contact: "live",
+    });
+    expect(model.components).toHaveLength(6);
+    const expectedProfile = renderToStaticMarkup(
+      <PortfolioProfile profile={model.profile} />,
+    );
+    expect(expectedProfile).toContain("Let&#x27;s talk");
+    expect(expectedProfile.match(/class="pf-chip"/g)).toHaveLength(3);
+    expect(
+      // The draft has no images; both renderers show the missing slots.
+      await prepare(
+        [{ kind: "view", view: "profile", path: "$.profile" }],
+        source,
+      ),
+    ).toBe(expectedProfile);
+    for (const [index, component] of model.components.entries()) {
+      const expected = renderToStaticMarkup(
+        <PortfolioSection component={component} />,
+      );
+      expect(
+        await prepare(
+          [
+            {
+              kind: "view",
+              view: "component",
+              path: `$.components[${index}]`,
+            },
+          ],
+          source,
+        ),
+      ).toBe(expected);
+    }
+  });
+});

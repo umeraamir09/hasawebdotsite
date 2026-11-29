@@ -2,6 +2,7 @@ import { isSafeLink } from "@hasaweb/schema";
 import { createElement, type ReactNode } from "react";
 import { z } from "zod";
 import { GRAPH_SOURCE_PATH } from "./graph";
+import { Icon, iconSchema } from "./icons";
 
 // Same-site page paths only: the portfolio root, /resume or a generated
 // case-study slug. Owner destinations use `href`, which keeps the external-link
@@ -10,6 +11,15 @@ export const pagePathSchema = z
   .string()
   .max(96)
   .regex(/^\/(?:resume|projects\/[a-z0-9]+(?:-[a-z0-9]+)*)?$/);
+// Sections that appear at most once get their type as a fragment target, so
+// the header and the profile's Let's talk button can link to them.
+const ANCHORED = new Set([
+  "projects",
+  "skills",
+  "work-experience",
+  "github",
+  "contact",
+]);
 // Closed vocabulary for resumable wrappers. No owner-selected tag or attribute.
 export const frameSchema = z.enum([
   "profile",
@@ -32,6 +42,26 @@ export const frameSchema = z.enum([
   "page-link",
   "page-nav",
   "graph",
+  "chip",
+  "chip-label",
+  "icon",
+  "notes",
+  "note",
+  "actions",
+  "button",
+  "page-button",
+  "talk",
+  "sr",
+  "marquee",
+  "card-head",
+  "caption",
+  "project-body",
+  "work-logo",
+  "work-body",
+  "work-head",
+  "dates",
+  "contact-layout",
+  "contact-details",
   "h1",
   "h2",
   "h3",
@@ -61,6 +91,9 @@ export const frameInputSchema = z.strictObject({
   href: z.string().max(2048).refine(isSafeLink).optional(),
   start: z.number().int().positive().optional(),
   path: pagePathSchema.optional(),
+  icon: iconSchema.optional(),
+  // A skills row's entry count, which sets its marquee speed.
+  count: z.number().int().nonnegative().max(1_000_000).optional(),
 });
 export type FrameInput = z.infer<typeof frameInputSchema>;
 const definitions: Record<FrameName, { tag: string; className?: string }> = {
@@ -84,6 +117,26 @@ const definitions: Record<FrameName, { tag: string; className?: string }> = {
   "page-link": { tag: "a", className: "pf-page-link" },
   "page-nav": { tag: "nav", className: "pf-page-nav" },
   graph: { tag: "div", className: "pf-graph" },
+  chip: { tag: "a", className: "pf-chip" },
+  "chip-label": { tag: "span", className: "pf-chip-label" },
+  icon: { tag: "span", className: "pf-icon" },
+  notes: { tag: "div", className: "pf-notes" },
+  note: { tag: "p", className: "pf-note" },
+  actions: { tag: "div", className: "pf-actions" },
+  button: { tag: "a", className: "pf-button" },
+  "page-button": { tag: "a", className: "pf-page-link pf-button" },
+  talk: { tag: "a", className: "pf-page-link pf-button pf-button-primary" },
+  sr: { tag: "span", className: "pf-sr" },
+  marquee: { tag: "div", className: "pf-marquee" },
+  "card-head": { tag: "div", className: "pf-card-head" },
+  caption: { tag: "p", className: "pf-caption" },
+  "project-body": { tag: "div", className: "pf-project-body" },
+  "work-logo": { tag: "span", className: "pf-work-logo" },
+  "work-body": { tag: "div", className: "pf-work-body" },
+  "work-head": { tag: "div", className: "pf-work-head" },
+  dates: { tag: "p", className: "pf-dates" },
+  "contact-layout": { tag: "div", className: "pf-contact-layout" },
+  "contact-details": { tag: "div", className: "pf-contact-details" },
   h1: { tag: "h1" },
   h2: { tag: "h2" },
   h3: { tag: "h3" },
@@ -105,15 +158,32 @@ export function PortfolioFrame({
       ...(definition.className ? { className: definition.className } : {}),
       ...(frame.name === "profile" ? { "data-component": "profile" } : {}),
       ...(frame.name === "section"
-        ? { "data-component": frame.component, "data-component-id": frame.id }
+        ? {
+            ...(frame.component && ANCHORED.has(frame.component)
+              ? { id: frame.component }
+              : {}),
+            "data-component": frame.component,
+            "data-component-id": frame.id,
+          }
         : {}),
       ...(frame.name === "ordered" && frame.start !== undefined
         ? { start: frame.start }
         : {}),
-      ...(frame.name === "link"
+      ...(frame.name === "link" ||
+      frame.name === "chip" ||
+      frame.name === "button"
         ? { href: frame.href, rel: "noopener noreferrer" }
         : {}),
-      ...(frame.name === "page-link" ? { href: frame.path ?? "/" } : {}),
+      ...(frame.name === "page-link" || frame.name === "page-button"
+        ? { href: frame.path ?? "/" }
+        : {}),
+      ...(frame.name === "talk" ? { href: "/#contact" } : {}),
+      ...(frame.name === "icon" || frame.name === "work-logo"
+        ? { "aria-hidden": "true" }
+        : {}),
+      ...(frame.name === "marquee"
+        ? { style: { "--pf-count": String(frame.count ?? 0) } }
+        : {}),
       ...(frame.name === "page-nav" ? { "aria-label": "Portfolio" } : {}),
       // Published placeholder. The visitor's browser asks the graph endpoint.
       ...(frame.name === "graph"
@@ -125,6 +195,9 @@ export function PortfolioFrame({
           }
         : {}),
     },
+    frame.name === "icon" && frame.icon
+      ? createElement(Icon, { name: frame.icon })
+      : null,
     children,
   );
 }

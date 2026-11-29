@@ -600,13 +600,13 @@ export async function checkDraftPreviewJourney({
       // Theme switching: light starts, the toggle works and follows the owner
       // to other preview pages like origin storage follows a visitor.
       const toggle = tab.locator("button[data-theme-toggle]");
-      assert.equal(await toggle.innerText(), "Dark mode");
+      assert.equal(await toggle.getAttribute("aria-label"), "Dark mode");
       await toggle.click();
       assert.equal(
         await tab.evaluate(() => document.documentElement.dataset.colorMode),
         "dark",
       );
-      assert.equal(await toggle.innerText(), "Light mode");
+      assert.equal(await toggle.getAttribute("aria-label"), "Light mode");
       const dark = await tab.evaluate(
         () => getComputedStyle(document.body).backgroundColor,
       );
@@ -634,7 +634,7 @@ export async function checkDraftPreviewJourney({
 
       // Case study: link, back link, body image and mode all work in preview.
       await tab
-        .getByRole("link", { name: "Read case study: Build pipeline" })
+        .getByRole("link", { name: "Case Study: Build pipeline" })
         .click();
       await tab.waitForURL(`${browserOrigin}/preview/projects/build-pipeline`);
       await ready(tab);

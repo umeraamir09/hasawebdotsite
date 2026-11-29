@@ -3,6 +3,7 @@ import {
   AssetImage,
   appearanceAttributes,
   ContactForm,
+  type LayoutModel,
   PortfolioAvatar,
   PortfolioLayout,
   PortfolioProfile,
@@ -240,10 +241,13 @@ export function documentShell({
     : "";
   return `<!doctype html><html lang="en"${attributes}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${context === "preview" ? '<meta name="robots" content="noindex,nofollow,noarchive">' : ""}<title>${escapeText(title)}</title>${metadata ? metadataTags(title, metadata) : ""}<link rel="stylesheet" href="${platformUrl(assets.cssUrl, assets.origin)}">${palette}<script src="${platformUrl(assets.scriptUrl, assets.origin)}"></script></head><body>${markup}</body></html>`;
 }
-export function portfolioDocumentFrame() {
+// The header and footer of one published page. Finalization reads the
+// layout fields from the sealed source; the preview derives the same fields
+// from its display model (`layoutModel`).
+export function portfolioDocumentFrame(layout: LayoutModel) {
   const marker = "HASA_CONTROLLED_PAGE_FRAME";
   const html = renderToStaticMarkup(
-    <PortfolioLayout>{marker}</PortfolioLayout>,
+    <PortfolioLayout layout={layout}>{marker}</PortfolioLayout>,
   );
   const [open, close] = html.split(marker);
   if (!open || !close) throw new Error("Portfolio frame missing");

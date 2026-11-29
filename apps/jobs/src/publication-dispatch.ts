@@ -97,6 +97,22 @@ export function preparationSource(
         };
       }
     }
+    // Whether the portfolio has a contact section, for the profile's Let's
+    // talk button.
+    if (path === "$.contactSection") {
+      const found = await env.DB.prepare(
+        "SELECT 1 AS found FROM publication_candidate c,json_each(c.source,'$.components') j WHERE c.id=? AND json_extract(j.value,'$.type')='contact' LIMIT 1",
+      )
+        .bind(row.id)
+        .first<{ found: number }>();
+      return {
+        type: found ? "true" : "false",
+        length: 0,
+        value: null,
+        wire: "",
+        count: 0,
+      };
+    }
     const link = /^\$\.profileLinks(?:\[(\d+)\]\.(label|href))?$/.exec(path);
     if (link) {
       const from = ` FROM publication_candidate c,json_each(c.source,'$.links') j WHERE c.id=? AND json_extract(j.value,'$.showInProfile')=1`;
@@ -264,7 +280,9 @@ export function preparationSource(
         )
           break;
         const parsed = componentContentSchema.safeParse(raw);
-        if (!parsed.success) break;
+        // A contact section shows the profile links, which this batch does
+        // not read, so the bounded commands render it.
+        if (!parsed.success || parsed.data.type === "contact") break;
         draft.components.push(parsed.data);
       }
       const model = projectPortfolio(draft, {

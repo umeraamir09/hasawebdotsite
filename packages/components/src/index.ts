@@ -26,6 +26,12 @@ export {
 export { AssetImage } from "./asset";
 export { PortfolioAvatar } from "./avatar";
 export {
+  type IconName,
+  iconSchema,
+  type LinkPlatform,
+  linkPlatform,
+} from "./icons";
+export {
   type ComponentModel,
   type DisplayAsset,
   type DisplayFile,
@@ -38,9 +44,15 @@ export {
   parsePreviewPageModel,
   projectPortfolio,
   projectPreviewPage,
+  type SiteModel,
 } from "./model";
 export {
   ContactForm,
+  codeLinkLabel,
+  footerCredit,
+  type LayoutModel,
+  layoutModel,
+  organizationInitial,
   Portfolio,
   PortfolioCaseStudy,
   PortfolioLayout,
@@ -50,4 +62,6 @@ export {
   PortfolioResume,
   PortfolioSection,
   RichText,
+  SECTION_TITLES,
+  siteLinks,
 } from "./portfolio";

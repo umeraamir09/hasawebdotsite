@@ -421,6 +421,7 @@ if (process.argv.includes("--serve")) {
                   const rect = image.getBoundingClientRect();
                   return {
                     decoration: frame.dataset.decoration,
+                    profile: frame.closest(".pf-profile") !== null,
                     state: slot.dataset.assetState,
                     width: rect.width,
                     height: rect.height,
@@ -437,8 +438,20 @@ if (process.argv.includes("--serve")) {
             for (const item of geometry) {
               const label = `${item.decoration} ${state} actual avatar image at ${width}px`;
               try {
-                const inset = item.decoration === "cat" ? 0 : 6;
-                const expectedSize = (width <= 760 ? 104 : 124) - inset * 2;
+                // The profile card follows Figma: 112 px on desktop and
+                // tablet, 72 px on phones, with a 6 px (phone 4 px) ring the
+                // cat replaces. Standalone specimens keep the source sizes.
+                const phone = width <= 640;
+                const inset =
+                  item.decoration === "cat" ? 0 : item.profile && phone ? 4 : 6;
+                const outer = item.profile
+                  ? phone
+                    ? 72
+                    : 112
+                  : width <= 760
+                    ? 104
+                    : 124;
+                const expectedSize = outer - inset * 2;
                 assert.equal(item.width, expectedSize, `${label}: width`);
                 assert.equal(item.height, expectedSize, `${label}: height`);
                 assert.equal(
@@ -680,9 +693,13 @@ if (process.argv.includes("--serve")) {
             ),
           );
           for (const [, href, rel] of preview.links) {
-            // Case-study cards link to a same-site generated page path.
+            // Case-study cards link to a same-site generated page path, and
+            // the profile's Let's talk button to the contact section.
             if (href.startsWith("/")) {
-              assert.match(href, /^\/projects\/[a-z0-9]+(?:-[a-z0-9]+)*$/);
+              assert.match(
+                href,
+                /^\/(?:#contact|resume|projects\/[a-z0-9]+(?:-[a-z0-9]+)*)$/,
+              );
               continue;
             }
             assert.match(href, /^(https?:|mailto:)/);
@@ -1150,7 +1167,7 @@ if (process.argv.includes("--serve")) {
             flipped,
           );
           assert.equal(
-            await button.textContent(),
+            await button.getAttribute("aria-label"),
             flipped === "dark" ? "Light mode" : "Dark mode",
           );
           await paintPage.reload();
@@ -1293,7 +1310,7 @@ if (process.argv.includes("--serve")) {
       { themeId: "violet", fontId: "lora", colorMode: "dark" },
       "Renamed owner",
     );
-    await previewFrame.getByText("Renamed owner").waitFor();
+    await previewFrame.getByText("Renamed owner", { exact: true }).waitFor();
     assert.equal(
       (await previewStyle()).mode,
       "light",

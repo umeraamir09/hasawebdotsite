@@ -123,7 +123,11 @@ export function EditorPreview({
         signal,
         cache: images.cache,
       });
-      return projectPortfolioCancellable(current, assets, signal);
+      return projectPortfolioCancellable(
+        current,
+        { ...assets, address: current.requestedSubdomain },
+        signal,
+      );
     });
     return () => {
       connection.current = null;
@@ -143,7 +147,11 @@ export function EditorPreview({
         signal,
         cache: images.cache,
       });
-      return projectPortfolioCancellable(draft, assets, signal);
+      return projectPortfolioCancellable(
+        draft,
+        { ...assets, address: draft.requestedSubdomain },
+        signal,
+      );
     });
   }, [draft, ownerId, images, graph]);
   useEffect(() => {

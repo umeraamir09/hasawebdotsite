@@ -122,7 +122,7 @@ export async function openFullPreview(
       const page: PreviewPageModel | undefined = projectPreviewPage(
         draft.data,
         path,
-        assets,
+        { ...assets, address: draft.data.requestedSubdomain },
       );
       if (!page) {
         message("Page unavailable", {

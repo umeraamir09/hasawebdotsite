@@ -222,9 +222,9 @@ function ProfileCard({
   const links = draft.links.filter((link) => link.showInProfile && link.value);
   const decoration = displayDecoration(decorationId);
   const worn = avatar && decoration !== "none" ? decoration : null;
-  // The decorated avatar sits beside the card button rather than inside it:
-  // the shared avatar carries its own hidden playback button, and a button
-  // cannot contain another one. Pointer events pass through to the card.
+  // The decorated avatar sits beside the card button rather than inside it,
+  // since a Face Reveal avatar is itself a button. Pointer events pass
+  // through to the card.
   return (
     <div className="page-outline-profile-card">
       <button

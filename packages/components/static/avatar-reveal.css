@@ -1,7 +1,7 @@
-/* Phase 38: Face Reveal and the visitor pause/play control. The imported
-   source CSS (avatar.css) owns the portrait geometry, the diagonal wipe and
-   the decoration choreography; these rules only adapt it to owner images and
-   add the platform controls. The shared script (site.ts) sets the state. */
+/* Face Reveal. The imported source CSS (avatar.css) owns the portrait
+   geometry, the diagonal wipe and the decoration choreography; these rules
+   only adapt it to owner images. The shared script (site.ts) sets the state.
+   Decorations have no pause control: reduced motion shows their stills. */
 
 /* Both owner images share the portrait box, so the wipe never moves them. */
 .pf-avatar-portraitButton .pf-avatar-portrait {
@@ -60,23 +60,9 @@ button.pf-avatar-portraitButton {
   }
 }
 
-.pf-avatar-playback {
-  position: absolute;
-  left: calc(100% + 16px);
-  bottom: 0;
-  z-index: 3;
-  font-size: 0.875rem;
-  white-space: nowrap;
-}
-
-.pf-avatar-frame[data-playback="paused"] .pf-avatar-whenPlaying,
-.pf-avatar-frame:not([data-playback="paused"]) .pf-avatar-whenPaused {
-  display: none;
-}
-
-/* Paused hands use the source reduced-motion still: no running animations
-   and the stationary manicure pose. The paused cat shows its cleaned still
-   because the script points the picture's still source at every medium. */
+/* A still decoration (the editor's gallery) uses the source reduced-motion
+   still: no running animations and the stationary manicure pose. The still
+   cat's picture source applies to every medium. */
 .pf-avatar-frame[data-playback="paused"] .pf-avatar-gesture,
 .pf-avatar-frame[data-playback="paused"] .pf-avatar-pose,
 .pf-avatar-frame[data-playback="paused"] .pf-avatar-heart,
@@ -91,13 +77,4 @@ button.pf-avatar-portraitButton {
 
 .pf-avatar-frame[data-playback="paused"] .pf-avatar-nails {
   opacity: 1;
-}
-
-/* Keep the control beside the larger cat envelope at phone widths. */
-@media (max-width: 760px) {
-  .pf-avatar-playback {
-    left: calc(100% + 8px);
-    padding: 9px 12px;
-    font-size: 0.8125rem;
-  }
 }

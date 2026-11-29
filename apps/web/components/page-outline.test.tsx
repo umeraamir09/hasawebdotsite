@@ -191,9 +191,8 @@ describe("page outline", () => {
       ".page-outline-avatar .pf-avatar-frame",
     );
     expect(frame?.dataset.decoration).toBe("cat");
-    expect(frame?.dataset.playback).toBe("playing");
-    // The shared avatar brings its own playback button, so it stays outside
-    // the card button.
+    expect(frame?.dataset.playback).toBeUndefined();
+    // The shared avatar stays outside the card button.
     expect(profileCard().querySelector(".pf-avatar-frame, button")).toBeNull();
 
     act(() =>

@@ -13,6 +13,7 @@ import {
   isSafeLink,
   isWebUrl,
   profileSchema,
+  requestedSubdomainSchema,
   richTextContentSchema,
   URL_MAX_BYTES,
 } from "@hasaweb/schema";
@@ -124,7 +125,11 @@ const schemas = {
     ...identity,
     type: z.literal("contact"),
     // `live` posts to the portfolio's `/_/contact`. `preview` never sends.
-    data: z.strictObject({ mode: z.enum(["live", "preview"]) }),
+    // `links` are the profile links, shown beside the form.
+    data: z.strictObject({
+      mode: z.enum(["live", "preview"]),
+      links: z.array(linkSchema),
+    }),
   }),
 } satisfies Record<ComponentType, z.ZodType>;
 export const componentModelSchema = z.discriminatedUnion("type", [
@@ -148,9 +153,19 @@ export const profileModelSchema = profileSchema
     links: z.array(linkSchema),
     // Present only when the profile has a resume; it also serves /resume.
     resume: fileSchema.optional(),
+    // Whether the portfolio has a contact section, for the Let's talk button.
+    contact: z.boolean().optional(),
   });
+// What the header shows: the address label as the wordmark and links to the
+// sections that exist. The resume link follows `profile.resume`.
+export const siteModelSchema = z.strictObject({
+  address: requestedSubdomainSchema.optional(),
+  projects: z.boolean(),
+});
+export type SiteModel = z.infer<typeof siteModelSchema>;
 export const portfolioModelSchema = z.strictObject({
   profile: profileModelSchema,
+  site: siteModelSchema.optional(),
   components: z.array(componentModelSchema),
   // Absent means the approved defaults (Leaf, DM Sans, system).
   appearance: appearanceModelSchema.optional(),
@@ -171,6 +186,9 @@ export type ProjectionOptions = {
   graph?: "live" | GraphPreview | null | undefined;
   // `live` only in published output. Absent renders the preview-only form.
   contact?: "live" | undefined;
+  // The address label for the header wordmark. Only the owner's own preview
+  // passes it; other projections leave the draft's address out.
+  address?: string | undefined;
 };
 export type GraphPreview = {
   username: string;
@@ -360,12 +378,15 @@ const adapters = {
       data: { username: component.data.username, graph },
     };
   },
-  *contact(component, _draft, options) {
+  *contact(component, draft, options) {
     yield;
     return {
       id: component.id,
       type: "contact",
-      data: { mode: options.contact === "live" ? "live" : "preview" },
+      data: {
+        mode: options.contact === "live" ? "live" : "preview",
+        links: yield* displayLinks(draft.links),
+      },
     };
   },
 } satisfies Adapters;
@@ -451,6 +472,14 @@ function* projectSteps(
       ...(draft.profile.resume
         ? { resume: resolveFile(draft.profile.resume, options) }
         : {}),
+      contact: components.some((component) => component.type === "contact"),
+    },
+    site: {
+      ...(options.address &&
+      requestedSubdomainSchema.safeParse(options.address).success
+        ? { address: options.address }
+        : {}),
+      projects: components.some((component) => component.type === "projects"),
     },
     components,
     appearance: displayAppearance(draft.appearance),

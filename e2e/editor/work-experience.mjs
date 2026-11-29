@@ -255,12 +255,15 @@ export async function assertPublishedWork(page, html) {
     return [
       ...doc.querySelectorAll('[data-component="work-experience"] .pf-entry'),
     ].map((entry) => ({
-      role: entry.querySelector("h3")?.textContent,
+      role: entry.querySelector(".pf-work-body > .pf-muted")?.textContent,
+      organization: entry.querySelector("h3")?.textContent,
+      initial: entry.querySelector(".pf-work-logo")?.textContent,
       text: entry.textContent,
       links: [...entry.querySelectorAll("a")].map((link) =>
         link.getAttribute("href"),
       ),
-      description: entry.querySelector("p:last-child")?.textContent,
+      description: entry.querySelector(".pf-work-body > p:last-child")
+        ?.textContent,
     }));
   }, html);
   assert.deepEqual(
@@ -268,10 +271,11 @@ export async function assertPublishedWork(page, html) {
     ["Intern", "Senior Engineer"],
   );
   assert.deepEqual(rows[0].links, []);
-  assert.match(rows[0].text, /Acme/);
-  assert.match(rows[0].text, /2018-06 · 2018-09/);
+  assert.equal(rows[0].organization, "Acme");
+  assert.equal(rows[0].initial, "A");
+  assert.match(rows[0].text, /2018-06 – 2018-09/);
   assert.deepEqual(rows[1].links, ["https://example.com/org"]);
-  assert.match(rows[1].text, /2020-01 · Present/);
+  assert.match(rows[1].text, /2020-01 – Present/);
   assert.equal(rows[1].description, "Built things.\nLed a team.");
   assert.doesNotMatch(html, /Education/);
   return rows;

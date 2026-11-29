@@ -8,6 +8,7 @@ import {
 } from "./contact";
 import {
   contributionLabel,
+  GRAPH_LEGEND_LEVELS,
   GRAPH_SOURCE_PATH,
   graphLayout,
   graphUpdated,
@@ -75,7 +76,7 @@ export function installSite(
       const mode = explicit ?? initialMode(document, system);
       document.documentElement.dataset.colorMode = mode;
       const dark = mode === "dark";
-      button.textContent = dark ? "Light mode" : "Dark mode";
+      button.setAttribute("aria-label", dark ? "Light mode" : "Dark mode");
     };
     const toggle = () => {
       explicit =
@@ -93,6 +94,10 @@ export function installSite(
     });
     sync();
   }
+  for (const button of root.querySelectorAll<HTMLButtonElement>(
+    "[data-menu-toggle]",
+  ))
+    cleanups.push(installMenu(button));
   for (const frame of root.querySelectorAll<HTMLElement>(".pf-avatar-frame"))
     cleanups.push(installAvatar(frame));
   for (const graph of root.querySelectorAll<HTMLElement>(
@@ -133,26 +138,53 @@ export function installSite(
   };
 }
 
+// The phone header's menu. The button only shows at phone widths; it opens
+// the nav as a panel and closes it again on Escape or when a link is chosen.
+function installMenu(button: HTMLButtonElement): () => void {
+  const header = button.closest<HTMLElement>(".pf-header");
+  const nav = header?.querySelector<HTMLElement>(".pf-nav");
+  if (!header || !nav) return () => {};
+  const document = button.ownerDocument;
+  const set = (open: boolean) => {
+    header.dataset.menuOpen = String(open);
+    button.setAttribute("aria-expanded", String(open));
+    button.setAttribute("aria-label", open ? "Close menu" : "Menu");
+  };
+  const toggle = () => set(header.dataset.menuOpen !== "true");
+  const chosen = (event: Event) => {
+    if ((event.target as Element | null)?.closest("a")) set(false);
+  };
+  const closeOnEscape = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || header.dataset.menuOpen !== "true") return;
+    set(false);
+    button.focus();
+  };
+  button.addEventListener("click", toggle);
+  nav.addEventListener("click", chosen);
+  document.addEventListener("keydown", closeOnEscape);
+  set(header.dataset.menuOpen === "true");
+  return () => {
+    button.removeEventListener("click", toggle);
+    nav.removeEventListener("click", chosen);
+    document.removeEventListener("keydown", closeOnEscape);
+  };
+}
+
 export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 // The source wipe lasts 620 ms. The guard releases shortly after it even if
 // no animationend arrives, as in the faithful source component.
 const ERASE_GUARD_MS = 660;
 
-// Face Reveal and the visitor pause/play control for one avatar. Every page
-// load starts from the server markup: the original avatar, playing. State
-// lives in the frame's data attributes, so a preview content update that
-// keeps the same elements keeps the visitor's current state.
+// Face Reveal for one avatar. Every page load starts from the server markup:
+// the original avatar. State lives in the frame's data attributes, so a
+// preview content update that keeps the same elements keeps the visitor's
+// current state. Decorations have no pause control; reduced motion shows
+// their stills through CSS.
 function installAvatar(frame: HTMLElement): () => void {
   const view = frame.ownerDocument.defaultView;
   const reduced = view?.matchMedia(REDUCED_MOTION_QUERY);
   const reveal = frame.querySelector<HTMLButtonElement>(
     ":scope > button[data-face-reveal]",
-  );
-  const playback = frame.querySelector<HTMLButtonElement>(
-    ":scope > [data-avatar-playback]",
-  );
-  const still = frame.querySelector<HTMLSourceElement>(
-    ":scope > .pf-avatar-catDecoration > source",
   );
   let guard: ReturnType<typeof setTimeout> | undefined;
   const settle = () => {
@@ -176,23 +208,8 @@ function installAvatar(frame: HTMLElement): () => void {
   const erased = (event: AnimationEvent) => {
     if (event.animationName === "portrait-erase") settle();
   };
-  // Pause shows the cleaned cat still or the stationary hands. Reduced
-  // motion shows the same stills and takes priority over play, so the
-  // control is hidden while it applies. Neither changes the portrait.
-  const syncPlayback = () => {
-    if (!frame.dataset.playback) return;
-    const paused = frame.dataset.playback === "paused";
-    if (still) still.media = paused ? "all" : REDUCED_MOTION_QUERY;
-    if (playback) playback.hidden = reduced?.matches === true;
-  };
-  const togglePlayback = () => {
-    frame.dataset.playback =
-      frame.dataset.playback === "paused" ? "playing" : "paused";
-    syncPlayback();
-  };
   const motionChanged = () => {
     if (reduced?.matches) settle();
-    syncPlayback();
   };
   // A page restored from the back/forward cache is a new visit: start again
   // from the original avatar.
@@ -203,18 +220,15 @@ function installAvatar(frame: HTMLElement): () => void {
   };
   reveal?.addEventListener("click", toggle);
   reveal?.addEventListener("animationend", erased);
-  playback?.addEventListener("click", togglePlayback);
   reduced?.addEventListener("change", motionChanged);
   view?.addEventListener("pageshow", restored);
   // A preview update can reinstall mid-wipe; release that wipe as usual.
   if (reveal?.dataset.erasing === "true")
     guard = setTimeout(settle, ERASE_GUARD_MS);
-  syncPlayback();
   return () => {
     if (guard !== undefined) clearTimeout(guard);
     reveal?.removeEventListener("click", toggle);
     reveal?.removeEventListener("animationend", erased);
-    playback?.removeEventListener("click", togglePlayback);
     reduced?.removeEventListener("change", motionChanged);
     view?.removeEventListener("pageshow", restored);
   };
@@ -267,9 +281,24 @@ export function drawGraph(graph: HTMLElement, body: unknown): boolean {
   const updated = document.createElement("p");
   updated.className = "pf-muted pf-graph-updated";
   updated.textContent = graphUpdated(data.fetchedAt);
+  const legend = document.createElement("p");
+  legend.className = "pf-graph-legend";
+  legend.setAttribute("aria-hidden", "true");
+  legend.appendChild(document.createTextNode("Less"));
+  for (const level of GRAPH_LEGEND_LEVELS) {
+    const key = document.createElement("span");
+    key.className = "pf-graph-day";
+    key.setAttribute("data-level", String(level));
+    legend.appendChild(key);
+  }
+  legend.appendChild(document.createTextNode("More"));
+  const foot = document.createElement("div");
+  foot.className = "pf-graph-foot";
+  foot.appendChild(updated);
+  foot.appendChild(legend);
   graph.dataset.state = "ready";
   graph.removeAttribute("aria-live");
-  graph.replaceChildren(chart, updated);
+  graph.replaceChildren(chart, foot);
   return true;
 }
 

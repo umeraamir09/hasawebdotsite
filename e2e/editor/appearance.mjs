@@ -375,7 +375,7 @@ export async function checkAppearanceJourney({
             mode,
           );
           assert.equal(
-            await tab.locator("[data-theme-toggle]").textContent(),
+            await tab.locator("[data-theme-toggle]").getAttribute("aria-label"),
             mode === "dark" ? "Light mode" : "Dark mode",
           );
           return frames.length;
@@ -386,9 +386,7 @@ export async function checkAppearanceJourney({
         navigation.push(await expectPainted("/", "strawberry", "dark", "Lora"));
         // Switch on the portfolio, then follow real links between page types.
         await toggle();
-        await tab
-          .getByRole("link", { name: "Read case study: Theme demo" })
-          .click();
+        await tab.getByRole("link", { name: "Case Study: Theme demo" }).click();
         navigation.push(
           await expectPainted(PAGES[1], "strawberry", "light", "Lora"),
         );

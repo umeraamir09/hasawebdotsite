@@ -82,10 +82,6 @@
   border-radius: 0;
 }
 
-.profile-editor-avatar .pf-avatar-playback {
-  display: none;
-}
-
 .profile-editor-card:has(.profile-editor-avatar)
   > [data-publication-field="avatar"] {
   margin-bottom: 12px;
