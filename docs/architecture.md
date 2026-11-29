@@ -105,7 +105,7 @@ Exact versions live in the manifests and lockfile. Dependency upgrades need thei
 
 ### Draft document
 
-The schema lives in `packages/schema`. Shape: `schemaVersion`, optional `requestedSubdomain` (private mirror; the namespace row is authoritative), fixed `profile` (name, bio, location, avatar, banner, `decorationId`, `faceReveal`), `links` (one list for both profile and social component placement), ordered `components` (`{ id, type, version, data }`), `appearance` (`themeId`, `customColor`, `fontId`, `colorMode`), `seo`, and `samples` (fields still holding untouched sample content).
+The schema lives in `packages/schema`. Shape: `schemaVersion`, optional `requestedSubdomain` (private mirror; the namespace row is authoritative), fixed `profile` (name, bio, `roles`, location, `timeZone`, `clock`, avatar, banner, `decorationId`, `faceReveal`, `resume`), `links` (one list; `showInProfile` places a link in the profile), ordered `components` (`{ id, type, version, data }`), `appearance` (`themeId`, `customColor`, `fontId`, `colorMode`), `seo`, and `samples` (fields still holding untouched sample content).
 
 - Draft validation allows unfinished content; publication checks are separate and also check authoritative asset/provider records.
 - URLs ≤ 2,048 UTF-8 bytes, email addresses ≤ 254 bytes, `seo.title` ≤ 70 and `seo.description` ≤ 160 characters, whole draft ≤ 1 MiB. Longer stored values need explicit correction, never truncation.
@@ -191,7 +191,7 @@ Implemented end to end locally; owner routes are `POST /api/owner/publication/*`
 3. **Commit.** One guarded D1 batch verifies the expected state, converts the hold to a claim on first Publish (or verifies the existing claim), moves `published_version`, marks the new version live and records a durable receipt. A retry of a committed publication returns the receipt; a delayed retry can never restore an older version.
 4. **Cleanup.** A checkpointed operation scans superseded manifests in batches of eight, deletes removed public uploads, verifies absence and keeps private assets and unchanged retained files.
 
-Failure before commit leaves the pointer and namespace row untouched. After commit, cleanup failure reports that the new version is live and offers Retry. Its final homepage check runs only while the portfolio is still published; after Unpublish that withdrawal verifies absence instead. `PUBLICATION_RENDERER_VERSION` is `publication-v8`; retain content-hashed platform files so old versions keep working.
+Failure before commit leaves the pointer and namespace row untouched. After commit, cleanup failure reports that the new version is live and offers Retry. Its final homepage check runs only while the portfolio is still published; after Unpublish that withdrawal verifies absence instead. `PUBLICATION_RENDERER_VERSION` is `publication-v9`; retain content-hashed platform files so old versions keep working.
 
 **Search and sharing metadata.** `resolveSeo` (`packages/schema`) is the one rule for the editor's sharing preview and Publish: an owner override wins, otherwise the title is the profile name, the description is the bio clipped to 160 characters on a word boundary, and the image is a generated profile card. Finalization reads bounded prefixes of the sealed source and writes each page's `<title>`, description, canonical URL, Open Graph tags and `twitter:card` into its immutable document. Case studies are titled `{project} · {name}` and `/resume` `Resume · {name}`. The sharing image is the version's published asset URL on the asset host, so it stops serving when a later version drops it.
 
@@ -256,7 +256,9 @@ The editor's contact form panel shows Send test message, its outcome, messages s
 
 ## 7. Components, rendering and appearance
 
-**Registry.** Data contracts live in `packages/schema`, one module per optional component; `packages/components` attaches the markup-only renderer through an exhaustive display projection. The registry is the only list of supported types: profile (fixed), projects (with case studies), skills, work experience, text sections (multiple), GitHub activity, contact form, social links, resume download.
+**Registry.** Data contracts live in `packages/schema`, one module per optional component; `packages/components` attaches the markup-only renderer through an exhaustive display projection. The registry is the only list of supported types: profile (fixed), projects (with case studies), skills, work experience, text sections (multiple), GitHub activity, contact form. The resume PDF belongs to the profile, which links to `/resume` while it is ready.
+
+Migration `0025` retired the social links and resume download sections. It moved the first resume section's PDF to `profile.resume` when the profile had none, kept social-only links by showing them in the profile, removed the sections and their sample markers, and advanced `draft_rev` so open editors and staged saves reload instead of overwriting the migrated draft.
 
 **One renderer, two hosts** ([`packages/render`](../packages/render/README.md), [`packages/components`](../packages/components/README.md)). Markup-only React renders both the client preview and static publication output. The display projection excludes private recipient configuration, raw asset IDs, setup/recovery data and disabled second photos; callers resolve authorized assets first. Published pages ship zero React: content-hashed platform CSS and one vanilla `site.js` for theme switching, image states, Face Reveal, decoration playback and the GitHub graph.
 
