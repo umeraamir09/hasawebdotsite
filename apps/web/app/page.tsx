@@ -345,7 +345,7 @@ export default function HomePage() {
             <h2 id="examples-title">
               a street full
               <br />
-              of portfolios.
+              of websites.
             </h2>
             <div className="section-aside">
               <p>
@@ -393,7 +393,7 @@ export default function HomePage() {
               </ul>
             </div>
           </div>
-          <ul className="neighbour-cards" aria-label="Sample portfolios">
+          <ul className="neighbour-cards" aria-label="Sample Websites">
             {neighbours.map((person, index) => (
               <li
                 key={person.id}
@@ -606,7 +606,7 @@ export default function HomePage() {
                 <p className="postcard-message">
                   hi!
                   <br />
-                  <br />i finally made a portfolio. it has my projects, my
+                  <br />i finally made a website. it has my projects, my
                   github graph and a small orange cat.
                   <br />
                   <br />
@@ -742,7 +742,7 @@ export default function HomePage() {
           </nav>
         </div>
         <p className="landing-footer-note">
-          made in a tiny pixel town by umer aamir. the people and portfolios on
+          made in a tiny pixel town by umer aamir. the people and websites on
           this page are samples.
         </p>
         <div className="landing-footer-street" aria-hidden="true" />
