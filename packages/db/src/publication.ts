@@ -88,13 +88,13 @@ const rules = [
     "required",
     `json_array('links',l.key,'label')`,
     "p,json_each(draft,'$.links') l",
-    `NOT (${field("l.value", "showInProfile")}=1 OR (${field("l.value", "showInSocialComponent")}=1 AND EXISTS(SELECT 1 FROM c WHERE type='social-links'))) OR ${present(field("l.value", "label"))}`,
+    `${field("l.value", "showInProfile")}!=1 OR ${present(field("l.value", "label"))}`,
   ),
   issue(
     "required",
     `json_array('links',l.key,'value')`,
     "p,json_each(draft,'$.links') l",
-    `NOT (${field("l.value", "showInProfile")}=1 OR (${field("l.value", "showInSocialComponent")}=1 AND EXISTS(SELECT 1 FROM c WHERE type='social-links'))) OR ${present(field("l.value", "value"))}`,
+    `${field("l.value", "showInProfile")}!=1 OR ${present(field("l.value", "value"))}`,
   ),
   ...["projects", "skills", "work-experience"].map((type) =>
     issue(
@@ -168,18 +168,6 @@ const rules = [
       OR (json_extract(k.value,'$.slug')=json_extract(e.value,'$.caseStudy.slug') AND json_extract(k.value,'$.id') IS NOT NULL AND json_extract(k.value,'$.id')!=json_extract(e.value,'$.id'))))`,
   ),
   issue(
-    "required",
-    cp("'file'"),
-    "c",
-    `c.type!='resume' OR ${field("c.value", "data.file.assetId")} IS NOT NULL`,
-  ),
-  issue(
-    "required",
-    `json_array('links')`,
-    "c,p",
-    `c.type!='social-links' OR EXISTS(SELECT 1 FROM json_each(p.draft,'$.links') l WHERE ${field("l.value", "showInSocialComponent")}=1 AND ${present(field("l.value", "value"))} AND ${present(field("l.value", "label"))})`,
-  ),
-  issue(
     "recipient",
     cp("'recipientId'"),
     "c,p",
@@ -207,43 +195,45 @@ const componentCoverage = {
   text: true,
   github: true,
   contact: true,
-  "social-links": true,
-  resume: true,
 } satisfies Record<ComponentType, true>;
 const includedTypes = Object.keys(componentCoverage)
   .map((type) => `'${type}'`)
   .join(",");
-const assetQueries = [
-  ...[
-    {
-      kind: "avatar",
-      jsonPath: "$.profile.avatar.assetId",
-      target: path("profile", "avatar", "assetId"),
-    },
-    {
-      kind: "banner",
-      jsonPath: "$.profile.banner.assetId",
-      target: path("profile", "banner", "assetId"),
-    },
-    {
-      kind: "face",
-      jsonPath: "$.profile.faceReveal.image.assetId",
-      target: path("profile", "faceReveal", "image", "assetId"),
-    },
-    {
-      kind: "og",
-      jsonPath: "$.seo.ogImage.assetId",
-      target: path("seo", "ogImage", "assetId"),
-    },
-  ].map(
-    ({ kind, jsonPath, target }) =>
-      `SELECT json_extract(draft,'${jsonPath}') AS assetId,'${kind}' AS kind,${target} AS path FROM p WHERE json_extract(draft,'${jsonPath}') IS NOT NULL ${kind === "face" ? "AND json_extract(draft,'$.profile.faceReveal.enabled')=1" : ""}`,
-  ),
-  `SELECT ${field("c.value", "data.file.assetId")},'resume',${cp("'file'")} FROM c WHERE type='resume' AND ${field("c.value", "data.file.assetId")} IS NOT NULL`,
+const profileAssetQueries = [
+  {
+    kind: "avatar",
+    jsonPath: "$.profile.avatar.assetId",
+    target: path("profile", "avatar", "assetId"),
+  },
+  {
+    kind: "banner",
+    jsonPath: "$.profile.banner.assetId",
+    target: path("profile", "banner", "assetId"),
+  },
+  {
+    kind: "face",
+    jsonPath: "$.profile.faceReveal.image.assetId",
+    target: path("profile", "faceReveal", "image", "assetId"),
+  },
+  {
+    kind: "resume",
+    jsonPath: "$.profile.resume.assetId",
+    target: path("profile", "resume", "assetId"),
+  },
+  {
+    kind: "og",
+    jsonPath: "$.seo.ogImage.assetId",
+    target: path("seo", "ogImage", "assetId"),
+  },
+].map(
+  ({ kind, jsonPath, target }) =>
+    `SELECT json_extract(draft,'${jsonPath}') AS assetId,'${kind}' AS kind,${target} AS path FROM p WHERE json_extract(draft,'${jsonPath}') IS NOT NULL ${kind === "face" ? "AND json_extract(draft,'$.profile.faceReveal.enabled')=1" : ""}`,
+);
+const componentAssetQueries = [
   `SELECT ${field("e.value", "image.assetId")},'project',${ep("image")} FROM ${componentRows} WHERE c.type='projects' AND ${field("e.value", "image.assetId")} IS NOT NULL`,
   `SELECT ${field("n.value", "attrs.assetId")},'case_study',json_array('components',c.idx,'data','entries',e.key,'caseStudy','body','content',n.key) FROM ${componentRows},json_each(e.value,'$.caseStudy.body.content') n WHERE c.type='projects' AND ${field("n.value", "type")}='image'`,
 ];
-const assets = [assetQueries.slice(0, 4), assetQueries.slice(4)]
+const assets = [profileAssetQueries, componentAssetQueries]
   .map((group) => `SELECT * FROM (${group.join(" UNION ALL ")})`)
   .join(" UNION ALL ");
 

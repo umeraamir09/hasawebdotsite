@@ -23,11 +23,10 @@ import { accountEmailSuggestion } from "../lib/editor/provider-suggestions";
 import {
   addLinkTo,
   editLinkDestination,
-  type LinkPlacement,
   linkDisplay,
   linkFromText,
   moveSocialLinkTo,
-  readSocialPlacement,
+  readProfilePlacement,
   removeSocialLink,
   validLinkDestination,
 } from "../lib/editor/social-links";
@@ -63,15 +62,12 @@ type Suggestion =
   | { kind: "ready"; email: string }
   | { kind: "unavailable" };
 
-// The owner's links (Figma 409:2175): one list shared by the profile and the
-// Social links section. Each editor shows every link, and the eye shows or
-// hides it in that editor's placement. Rows move by their grip or with Alt
-// and an arrow key; selecting a row edits its label and destination. A
-// pasted address becomes a new link.
+// The owner's links (Figma 409:2175). The eye shows or hides a link in the
+// profile. Rows move by their grip or with Alt and an arrow key; selecting a
+// row edits its label and destination. A pasted address becomes a new link.
 export function LinksEditor(props: {
   controller: DraftController;
   disabled: boolean;
-  placement: LinkPlacement;
 }) {
   return <Editor key={props.controller.scopeKey} {...props} />;
 }
@@ -79,11 +75,9 @@ export function LinksEditor(props: {
 function Editor({
   controller,
   disabled,
-  placement,
 }: {
   controller: DraftController;
   disabled: boolean;
-  placement: LinkPlacement;
 }) {
   const state = useStore(controller.store);
   const [text, setText] = useState("");
@@ -103,7 +97,6 @@ function Editor({
   const inactive =
     disabled || state.suspended || state.error === "owner_changed";
   const ids = draft.links.map((link) => link.id);
-  const where = placement === "showInProfile" ? "profile" : "social links";
 
   function focusRow(id: string) {
     requestAnimationFrame(() =>
@@ -141,7 +134,7 @@ function Editor({
       setProblem("Enter a web address or an email address.");
       return;
     }
-    const id = addLinkTo(controller, pasted, placement);
+    const id = addLinkTo(controller, pasted);
     if (!id) {
       setProblem(NO_ROOM);
       return;
@@ -190,8 +183,6 @@ function Editor({
                   key={link.id}
                   link={link}
                   state={state}
-                  placement={placement}
-                  where={where}
                   disabled={inactive}
                   open={editing === link.id}
                   controller={controller}
@@ -293,8 +284,6 @@ function Editor({
 function LinkRow({
   link,
   state,
-  placement,
-  where,
   disabled,
   open,
   controller,
@@ -304,8 +293,6 @@ function LinkRow({
 }: {
   link: SocialLink;
   state: DraftState;
-  placement: LinkPlacement;
-  where: string;
   disabled: boolean;
   open: boolean;
   controller: DraftController;
@@ -322,7 +309,7 @@ function LinkRow({
   const kind = readEditorField(state, [...path, "kind"]);
   const value = readEditorField(state, [...path, "value"]);
   const label = readEditorField(state, [...path, "label"]);
-  const shown = readSocialPlacement(state, link, placement);
+  const shown = readProfilePlacement(state, link);
   const local = (field: string) =>
     Boolean(state.inputs[JSON.stringify([...path, field])]);
   const invalid = !validLinkDestination(kind, value);
@@ -426,11 +413,11 @@ function LinkRow({
       </Popover>
       <IconButton
         icon={shown ? "eye" : "eye-off"}
-        label={`Show ${name} in ${where}`}
+        label={`Show ${name} in profile`}
         aria-pressed={shown}
         className="links-editor-eye"
         disabled={disabled}
-        onClick={() => controller.edit([...path, placement], !shown)}
+        onClick={() => controller.edit([...path, "showInProfile"], !shown)}
       />
     </li>
   );

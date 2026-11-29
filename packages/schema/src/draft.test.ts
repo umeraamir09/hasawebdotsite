@@ -15,6 +15,8 @@ import {
   markSample,
   profileDefinition,
   profileSampleKey,
+  ROLE_MAX,
+  ROLES_MAX,
   readDraft,
 } from "./index";
 
@@ -43,7 +45,6 @@ describe("draft round trips and registry", () => {
       kind: "email",
       value: "",
       showInProfile: true,
-      showInSocialComponent: false,
     });
     draft.components = definitions.map((definition) =>
       createComponent(definition.type, definition.type),
@@ -59,8 +60,6 @@ describe("draft round trips and registry", () => {
       "text",
       "github",
       "contact",
-      "social-links",
-      "resume",
     ]);
     expect(DRAFT_SCHEMA_VERSION).toBe(2);
     expect(profileDefinition.fixed).toBe(true);
@@ -97,7 +96,9 @@ describe("draft round trips and registry", () => {
       if (!result.success)
         expect(
           result.error.issues.some(
-            (issue) => issue.path.join(".") === "components.9.type",
+            (issue) =>
+              issue.path.join(".") ===
+              `components.${draft.components.length - 1}.type`,
           ),
         ).toBe(true);
     },
@@ -317,8 +318,78 @@ describe("entry structure", () => {
         verified: true,
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("profile roles, clock and skill logos", () => {
+  it("limits roles to five of at most 40 characters", () => {
+    const draft = completeDraft();
+    const withRoles = (roles: string[]) =>
+      draftSchema.safeParse({ ...draft, profile: { ...draft.profile, roles } })
+        .success;
+    expect(withRoles([])).toBe(true);
+    expect(withRoles(["", "x".repeat(ROLE_MAX)])).toBe(true);
+    expect(withRoles(Array(ROLES_MAX).fill("Developer"))).toBe(true);
+    expect(withRoles(Array(ROLES_MAX + 1).fill("Developer"))).toBe(false);
+    expect(withRoles(["x".repeat(ROLE_MAX + 1)])).toBe(false);
+  });
+
+  it.each([
+    ["Asia/Karachi", true],
+    ["UTC", true],
+    ["America/Argentina/Buenos_Aires", true],
+    ["Etc/GMT+5", true],
+    ["", false],
+    ["Asia/", false],
+    ["../etc/passwd", false],
+    ["Asia/Karachi;", false],
+    ["A/B/C/D", false],
+    [`Asia/${"x".repeat(64)}`, false],
+  ])("checks the time zone name %s", (timeZone, valid) => {
+    const draft = completeDraft();
     expect(
-      componentRegistry["social-links"].schema.safeParse({ links: [] }).success,
+      draftSchema.safeParse({
+        ...draft,
+        profile: { ...draft.profile, timeZone },
+      }).success,
+    ).toBe(valid);
+  });
+
+  it.each([
+    ["none", true],
+    ["logos:react", true],
+    ["devicon:nextjs-wordmark", true],
+    ["skill-icons:figma-dark", true],
+    ["simple-icons:dotnet", true],
+    ["mdi:account", false],
+    ["logos:React", false],
+    ["logos:", false],
+    ["logos:-react", false],
+    ["https://api.iconify.design/logos/react.svg", false],
+    ["", false],
+  ])("accepts only brand-set icon IDs or none: %s", (iconId, valid) => {
+    expect(
+      componentRegistry.skills.schema.safeParse({
+        categories: [],
+        entries: [{ id: "skill", name: "Skill", iconId }],
+      }).success,
+    ).toBe(valid);
+  });
+
+  it("no longer accepts the removed Social links and Resume sections", () => {
+    const draft = completeDraft();
+    for (const type of ["social-links", "resume"])
+      expect(
+        draftSchema.safeParse({
+          ...draft,
+          components: [{ id: type, type, version: 1, data: {} }],
+        }).success,
+      ).toBe(false);
+    expect(
+      draftSchema.safeParse({
+        ...draft,
+        links: [{ ...draft.links[0], showInSocialComponent: true }],
+      }).success,
     ).toBe(false);
   });
 });
@@ -366,10 +437,10 @@ describe("sample identity and asset references", () => {
       ["avatar-1", "avatar"],
       ["banner-1", "banner"],
       ["face-1", "face"],
+      ["resume-pdf", "resume"],
       ["sharing-image", "og"],
       ["project-image", "project"],
       ["case-image", "case_study"],
-      ["resume-pdf", "resume"],
     ]);
     for (const reference of references) {
       let value: unknown = draft;
@@ -380,9 +451,17 @@ describe("sample identity and asset references", () => {
     draft.components.reverse();
     expect(
       collectDraftAssetReferences(draft).find(
-        (reference) => reference.kind === "resume",
+        (reference) => reference.kind === "project",
       )?.path,
-    ).toEqual(["components", 0, "data", "file", "assetId"]);
+    ).toEqual([
+      "components",
+      draft.components.length - 1,
+      "data",
+      "entries",
+      0,
+      "image",
+      "assetId",
+    ]);
   });
 
   it.each([

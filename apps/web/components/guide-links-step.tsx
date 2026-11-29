@@ -111,7 +111,7 @@ function Links({
       setProblem("Enter a web address or an email address.");
       return;
     }
-    const added = addLinkTo(controller, pasted, "showInProfile");
+    const added = addLinkTo(controller, pasted);
     if (!added) {
       setProblem(
         "This draft cannot fit another link. Shorten text or remove unused content, then add it again.",

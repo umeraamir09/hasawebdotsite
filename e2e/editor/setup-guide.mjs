@@ -715,10 +715,6 @@ export async function checkSetupGuide({
     const draft = await stored();
     assert.equal(draft.links.length, 1);
     assert.equal(draft.links[0].value, "https://example.com");
-    assert.equal(
-      draft.components.some((item) => item.type === "social-links"),
-      false,
-    );
     // Back and Continue again never duplicate the link.
     await page.getByRole("button", { name: "Back" }).click();
     await waitStep(page, "links");

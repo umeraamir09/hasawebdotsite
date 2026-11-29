@@ -26,14 +26,13 @@ export function hasQualifyingProfileLink(
   );
 }
 
-export function readSocialPlacement(
+export function readProfilePlacement(
   state: DraftState,
   link: SocialLink,
-  placement: "showInProfile" | "showInSocialComponent",
 ): boolean {
   const input =
-    state.inputs[JSON.stringify(["links", { id: link.id }, placement])];
-  return typeof input?.value === "boolean" ? input.value : link[placement];
+    state.inputs[JSON.stringify(["links", { id: link.id }, "showInProfile"])];
+  return typeof input?.value === "boolean" ? input.value : link.showInProfile;
 }
 
 export function addSocialLink(
@@ -55,7 +54,6 @@ export function addSocialLink(
     kind: email ? "email" : "website",
     value: email ?? "",
     showInProfile: true,
-    showInSocialComponent: false,
   };
   const next = draftSchema.safeParse({
     ...draft,
@@ -129,7 +127,6 @@ export function removeSocialLink(controller: DraftController, id: string) {
   }
 }
 
-export type LinkPlacement = "showInProfile" | "showInSocialComponent";
 export type PastedLink = Pick<SocialLink, "kind" | "value" | "label">;
 
 // Known profile hosts. Any other address is a website.
@@ -177,13 +174,12 @@ export function linkDisplay(kind: string, value: string): string {
     .replace(/\/$/, "");
 }
 
-// Adds a link shown in one placement. A link already in the draft with the
+// Adds a link shown in the profile. A link already in the draft with the
 // same destination is shown there instead of being added twice. Returns the
 // link's id, or null when the draft cannot fit it.
 export function addLinkTo(
   controller: DraftController,
   pasted: PastedLink,
-  placement: LinkPlacement,
 ): string | null {
   const draft = controller.store.getState().working;
   if (!draft) return null;
@@ -191,15 +187,14 @@ export function addLinkTo(
     (link) => link.kind === pasted.kind && link.value === pasted.value,
   );
   if (existing) {
-    if (!existing[placement])
-      controller.edit(["links", { id: existing.id }, placement], true);
+    if (!existing.showInProfile)
+      controller.edit(["links", { id: existing.id }, "showInProfile"], true);
     return existing.id;
   }
   const link: SocialLink = {
     id: crypto.randomUUID(),
     ...pasted,
-    showInProfile: placement === "showInProfile",
-    showInSocialComponent: placement === "showInSocialComponent",
+    showInProfile: true,
   };
   const next = draftSchema.safeParse({
     ...draft,

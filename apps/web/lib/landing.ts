@@ -71,12 +71,6 @@ export const landingComponents = {
     color: "#c4f25c",
     description: "roles, places and dates",
   },
-  "social-links": {
-    name: "links",
-    sprite: "s_globe",
-    color: "#fff8e7",
-    description: "every profile you have, in one row",
-  },
   github: {
     name: "github graph",
     sprite: "s_github",
@@ -88,12 +82,6 @@ export const landingComponents = {
     sprite: "s_envelope",
     color: "#cdbbff",
     description: "messages reach your inbox, your email stays hidden",
-  },
-  resume: {
-    name: "resume page",
-    sprite: "s_resume",
-    color: "#ffb36b",
-    description: "a pdf at /resume to read or download",
   },
   text: {
     name: "your words",

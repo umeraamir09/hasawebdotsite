@@ -24,9 +24,9 @@ Version 2 adds optional `requestedSubdomain` with the existing 3–30 lowercase 
 
 ## Document and component rules
 
-The fixed `profile` contains name, bio, optional location, optional avatar/banner references, a decoration catalog ID and Face Reveal settings. Avatar acceptance is an explicit boolean. `BIO_MAX` (160) is the bio limit for setup and Publish; the schema itself accepts a longer bio so older drafts still load. `faceReveal.image` remains in the private draft when `enabled` is false. Images refer to an opaque `assetId` and optional `alt`; crops are represented by the uploaded cropped asset. No storage URL or upload body is stored here.
+The fixed `profile` contains name, bio, optional `roles` (at most 5, each at most 40 characters), optional location, an optional IANA `timeZone` and `clock` setting, an optional `resume` PDF reference, optional avatar/banner references, a decoration catalog ID and Face Reveal settings. Avatar acceptance is an explicit boolean. `BIO_MAX` (160) is the bio limit for setup and Publish; the schema itself accepts a longer bio so older drafts still load. `faceReveal.image` remains in the private draft when `enabled` is false. Images refer to an opaque `assetId` and optional `alt`; crops are represented by the uploaded cropped asset. No storage URL or upload body is stored here.
 
-`links` is the single ordered list of social/contact entries. Each has an ID, label, kind, value, `showInProfile` and `showInSocialComponent`. Email values are plain addresses. Other values are HTTP(S) URLs. The social-links component has no duplicate entry collection. Its order follows `links`.
+`links` is the single ordered list of social/contact entries. Each has an ID, label, kind, value and `showInProfile`. Email values are plain addresses. Other values are HTTP(S) URLs.
 
 URLs are limited to 2,048 UTF-8 bytes and email addresses to 254 UTF-8 bytes, explicitly approved October 16, 2026. These rules also apply to rich-text destinations and component URLs. Existing longer values must be corrected explicitly, never silently truncated. Free text and the complete draft retain the 1 MiB ceiling. The bounded-save protocol explains how server validation preserves large text without loading a complete document in one Worker request.
 
@@ -35,13 +35,11 @@ URLs are limited to 2,048 UTF-8 bytes and email addresses to 254 UTF-8 bytes, ex
 | Type | Data | Instances |
 | --- | --- | --- |
 | `projects` | Ordered entries with title, summary, technologies, contribution, optional image/code/demo and case study | One |
-| `skills` | Ordered categories and entries, with optional category references | One |
+| `skills` | Ordered categories and entries, with optional category references and an optional Iconify `iconId` (`logos`, `devicon`, `skill-icons` or `simple-icons`, or `none`) | One |
 | `work-experience` | Ordered roles, organizations, month dates, current-role flag, description and optional organization URL | One |
 | `text` | Title and rich-text body | Multiple |
 | `github` | Username and explicit private-activity preference | One |
 | `contact` | Optional reference to a private recipient record | One |
-| `social-links` | Empty data, using the shared links collection | One |
-| `resume` | Optional PDF asset reference | One |
 
 Project case studies store an at-most-80-character lowercase ASCII slug and rich-text body. Duplicate slugs fail. `case-study.ts` implements the architecture section 8.3.1 generation rules (`caseStudySlugBase`, numeric suffixes, `assignCaseStudySlug`, `reconcileCaseStudySlugs`) against the live publication's frozen slugs. Freezing is enforced by the publication check, not the draft schema. Skill category references must resolve. Entry IDs are unique within each collection. Work dates use `YYYY-MM`, permit unfinished dates and reject an end date before the start date.
 

@@ -38,7 +38,6 @@ export async function checkSharingJourney({
             label: "My website",
             value: "https://example.com",
             showInProfile: true,
-            showInSocialComponent: false,
           },
         ],
       });

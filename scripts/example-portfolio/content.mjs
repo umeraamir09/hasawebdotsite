@@ -51,7 +51,6 @@ export function exampleContent(assets) {
         kind: "github",
         value: "https://github.com/umeraamir09",
         showInProfile: true,
-        showInSocialComponent: false,
       },
       {
         id: "x",
@@ -59,7 +58,6 @@ export function exampleContent(assets) {
         kind: "other",
         value: "https://x.com/umrooGRR",
         showInProfile: true,
-        showInSocialComponent: false,
       },
     ],
     components: [

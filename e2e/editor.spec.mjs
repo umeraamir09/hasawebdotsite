@@ -19,7 +19,6 @@ import { checkSetupGuide } from "./editor/setup-guide.mjs";
 import { checkSharingJourney } from "./editor/sharing.mjs";
 import { checkSkillsControls } from "./editor/skills-controls.mjs";
 import { checkSocialLinks } from "./editor/social-links.mjs";
-import { checkSocialLinksJourney } from "./editor/social-links-publish.mjs";
 import { checkTextControls } from "./editor/text-controls.mjs";
 import { checkUnpublishJourney } from "./editor/unpublish-restore.mjs";
 import { checkWorkExperienceControls } from "./editor/work-experience.mjs";
@@ -52,7 +51,6 @@ const journeys = {
   "unpublish and restore": (editor) => checkUnpublishJourney(editor.controls),
   "crop controls": (editor) => checkCropControls(editor.controls),
   "avatar extras": (editor) => checkAvatarExtrasJourney(editor.controls),
-  "social links publish": (editor) => checkSocialLinksJourney(editor.controls),
   "publication controls": (editor) => checkPublicationControls(editor.controls),
   "publish journey": (editor) => checkPublishJourney(editor.controls),
   "case studies": (editor) => checkCaseStudyJourney(editor.controls),

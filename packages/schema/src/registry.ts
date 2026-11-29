@@ -2,9 +2,7 @@ import { z } from "zod";
 import { contactSchema } from "./components/contact";
 import { githubSchema } from "./components/github";
 import { projectsContentSchema, projectsSchema } from "./components/projects";
-import { resumeSchema } from "./components/resume";
 import { skillsSchema } from "./components/skills";
-import { socialLinksSchema } from "./components/social-links";
 import { textContentSchema, textSchema } from "./components/text";
 import { workExperienceSchema } from "./components/work-experience";
 import type { MigrationStep } from "./migration-contract";
@@ -159,32 +157,6 @@ export const componentRegistry = {
       title: "Contact form",
       description: "Let visitors send you a message.",
       requirements: ["A verified recipient in contact settings."],
-    },
-  }),
-  "social-links": defineComponent({
-    type: "social-links",
-    version: 1,
-    singleton: true,
-    schema: socialLinksSchema,
-    defaults: () => ({}),
-    sample: () => ({}),
-    picker: {
-      title: "Social links",
-      description: "Display links from your shared social and contact list.",
-      requirements: ["Valid labeled links selected for this component."],
-    },
-  }),
-  resume: defineComponent({
-    type: "resume",
-    version: 1,
-    singleton: true,
-    schema: resumeSchema,
-    defaults: () => ({}),
-    sample: () => ({}),
-    picker: {
-      title: "Resume download",
-      description: "A PDF download and public resume page.",
-      requirements: ["A successfully uploaded PDF resume, up to 10 MiB."],
     },
   }),
 } as const;

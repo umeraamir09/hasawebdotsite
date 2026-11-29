@@ -9,7 +9,7 @@ import {
   resolvedMode,
   rgb,
 } from "../support/first-paint.mjs";
-import { addSection, openChecklist, openPanel, outline } from "./shell.mjs";
+import { addSection, openChecklist, openPanel, openSection } from "./shell.mjs";
 
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const PDF = Buffer.from(
@@ -55,7 +55,6 @@ export async function checkAppearanceJourney({
             label: "My website",
             value: "https://example.com",
             showInProfile: true,
-            showInSocialComponent: false,
           },
         ],
         appearance: { themeId: "leaf", fontId: "dm-sans", colorMode: "system" },
@@ -138,7 +137,7 @@ export async function checkAppearanceJourney({
           .waitFor({ timeout: 120000 });
       }
 
-      // One project with a case study and the resume component give all
+      // One project with a case study and the profile's resume give all
       // three public page types.
       await addSection(page, "Projects");
       await page
@@ -158,12 +157,9 @@ export async function checkAppearanceJourney({
         .getByRole("textbox", { name: "Case study body", exact: true })
         .focus();
       await page.keyboard.type("The same words in every theme.");
-      await addSection(page, "Resume download");
-      await (await outline(page))
-        .getByRole("button", { name: "Resume download", exact: true })
-        .click();
+      await openSection(page, "Profile");
       const resume = page.getByRole("region", {
-        name: "Resume download controls",
+        name: "Resume PDF",
         exact: true,
       });
       await resume.getByLabel("Upload resume PDF").setInputFiles({
@@ -399,9 +395,7 @@ export async function checkAppearanceJourney({
         await toggle();
         await tab.getByRole("link", { name: "Back to portfolio" }).click();
         navigation.push(await expectPainted("/", "strawberry", "dark", "Lora"));
-        await tab
-          .getByRole("link", { name: "View resume", exact: true })
-          .click();
+        await tab.getByRole("link", { name: "Resume", exact: true }).click();
         navigation.push(
           await expectPainted("/resume", "strawberry", "dark", "Lora"),
         );

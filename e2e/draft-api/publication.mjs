@@ -56,6 +56,7 @@ export async function checkPublicationApi({
   draft.components = [];
   draft.samples = {};
   delete draft.profile.decorationId;
+  delete draft.profile.resume;
   draft.profile.faceReveal = {
     enabled: false,
     image: { assetId: "retained-missing-face" },
@@ -68,7 +69,6 @@ export async function checkPublicationApi({
       kind: "website",
       value: "https://example.com",
       showInProfile: true,
-      showInSocialComponent: false,
     },
   ];
   async function save(value = draft) {
@@ -117,7 +117,12 @@ export async function checkPublicationApi({
     ]);
   }
   draft.components = [
-    { id: "sample", type: "resume", version: 1, data: {} },
+    {
+      id: "sample",
+      type: "skills",
+      version: 1,
+      data: { categories: [], entries: [] },
+    },
     {
       id: "edited",
       type: "projects",
@@ -159,7 +164,7 @@ export async function checkPublicationApi({
   draft.samples = {};
   assert.ok(
     (await issues()).some(
-      (issue) => issue.path.join(".") === "components.0.data.file",
+      (issue) => issue.path.join(".") === "components.0.data.entries",
     ),
   );
   await sql(

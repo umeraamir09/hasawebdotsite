@@ -15,11 +15,7 @@ import {
   type Wake,
 } from "@hasaweb/db";
 import { renderFragment } from "@hasaweb/render";
-import {
-  componentContentSchema,
-  createEmptyDraft,
-  idSchema,
-} from "@hasaweb/schema";
+import { componentContentSchema, createEmptyDraft } from "@hasaweb/schema";
 import { z } from "zod";
 import { finalizePublication } from "./publication-finalization";
 import {
@@ -101,13 +97,10 @@ export function preparationSource(
         };
       }
     }
-    const link =
-      /^\$\.(profileLinks|socialLinks)(?:\[(\d+)\]\.(label|href))?$/.exec(path);
+    const link = /^\$\.profileLinks(?:\[(\d+)\]\.(label|href))?$/.exec(path);
     if (link) {
-      const flag =
-        link[1] === "profileLinks" ? "showInProfile" : "showInSocialComponent";
-      const from = ` FROM publication_candidate c,json_each(c.source,'$.links') j WHERE c.id=? AND json_extract(j.value,'$.${flag}')=1`;
-      if (link[2] === undefined) {
+      const from = ` FROM publication_candidate c,json_each(c.source,'$.links') j WHERE c.id=? AND json_extract(j.value,'$.showInProfile')=1`;
+      if (link[1] === undefined) {
         const result = await env.DB.prepare(`SELECT count(*) AS count${from}`)
           .bind(row.id)
           .first<{ count: number }>();
@@ -120,7 +113,7 @@ export function preparationSource(
         };
       }
       const value =
-        link[3] === "label"
+        link[2] === "label"
           ? "json_extract(j.value,'$.label')"
           : "CASE WHEN json_extract(j.value,'$.kind')='email' THEN 'mailto:' ELSE '' END || json_extract(j.value,'$.value')";
       const result = await env.DB.prepare(
@@ -128,7 +121,7 @@ export function preparationSource(
       )
         .bind(
           row.id,
-          Number(link[2]),
+          Number(link[1]),
           offset ?? 0,
           offset === undefined ? 8192 : 32768,
           offset ?? 0,
@@ -271,7 +264,7 @@ export function preparationSource(
         )
           break;
         const parsed = componentContentSchema.safeParse(raw);
-        if (!parsed.success || parsed.data.type === "social-links") break;
+        if (!parsed.success) break;
         draft.components.push(parsed.data);
       }
       const model = projectPortfolio(draft, {
@@ -327,9 +320,8 @@ export function preparationSource(
         .bind(row.id)
         .first<{ path: string; ordinal: number }>();
     },
-    async resume(path, variant) {
-      const id = idSchema.parse((await read(`${path}.id`)).value);
-      const assetId = (await read(`${path}.data.file.assetId`)).value;
+    async resume(path) {
+      const assetId = (await read(`${path}.assetId`)).value;
       const url =
         typeof assetId === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(assetId)
           ? `${row.asset_origin}/${root(row.id)}assets/${assetId}`
@@ -338,12 +330,7 @@ export function preparationSource(
         ? { state: "ready" as const, url, viewUrl: `${url}/view` }
         : { state: "missing" as const };
       const rendered = renderFragment(
-        variant === "page"
-          ? { kind: "resume-page", file }
-          : {
-              kind: "component",
-              component: { id, type: "resume", data: { file } },
-            },
+        { kind: "resume-page", file },
         { assetOrigins: [row.asset_origin] },
       );
       if (rendered.status !== "ready")

@@ -668,10 +668,8 @@ if (process.argv.includes("--serve")) {
               "skills",
               "work-experience",
               "text",
-              "social-links",
               "github",
               "contact",
-              "resume",
             ],
           );
           assert.ok(preview.text.includes("🧑🏽‍💻 اردو café"));

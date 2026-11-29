@@ -5,10 +5,8 @@ import { useStore } from "zustand";
 import type { DraftController } from "../lib/draft/controller";
 import { ContactControls } from "./contact-controls";
 import { GitHubControls } from "./github-controls";
-import { LinksEditor } from "./links-editor";
 import { ProfileEditor } from "./profile-editor";
 import { ProjectControls } from "./project-controls";
-import { ResumeControls } from "./resume-controls";
 import { SkillsControls } from "./skills-controls";
 import { TextControls } from "./text-controls";
 import { WorkExperienceControls } from "./work-experience-controls";
@@ -28,9 +26,7 @@ export function EditorFields(props: Parameters<typeof SectionFields>[0]) {
     props.controller.store
       .getState()
       .working?.components.some(
-        (item) =>
-          item.id === selected.id &&
-          (item.type === "social-links" || item.type === "github"),
+        (item) => item.id === selected.id && item.type === "github",
       );
   if (modern) return <SectionFields {...props} />;
   return (
@@ -60,14 +56,6 @@ function SectionFields({
   if (selection.kind === "profile") return null;
   const component = draft.components.find((item) => item.id === selection.id);
   if (!component) return null;
-  if (component.type === "social-links")
-    return (
-      <LinksEditor
-        controller={controller}
-        disabled={disabled}
-        placement="showInSocialComponent"
-      />
-    );
   if (component.type === "projects")
     return (
       <ProjectControls
@@ -75,14 +63,6 @@ function SectionFields({
         componentId={component.id}
         disabled={disabled}
         publicationKey={publicationKey}
-      />
-    );
-  if (component.type === "resume")
-    return (
-      <ResumeControls
-        controller={controller}
-        componentId={component.id}
-        disabled={disabled}
       />
     );
   if (component.type === "github")

@@ -292,6 +292,13 @@ export function PortfolioProfile({ profile }: { profile: ProfileModel }) {
         <p className="pf-bio">{profile.bio || "Bio not added."}</p>
         {profile.location && <p className="pf-muted">{profile.location}</p>}
         <Links links={profile.links} />
+        {profile.resume?.state === "ready" && (
+          <PortfolioFrame frame={{ name: "link-row" }}>
+            <PortfolioFrame frame={{ name: "page-link", path: "/resume" }}>
+              Resume
+            </PortfolioFrame>
+          </PortfolioFrame>
+        )}
       </div>
     </PortfolioFrame>
   );
@@ -473,13 +480,6 @@ function SectionContent({
           )}
         </>
       );
-    case "social-links":
-      return (
-        <>
-          <h2>Social links</h2>
-          <Links links={component.data.links} />
-        </>
-      );
     case "github":
       return (
         <>
@@ -499,22 +499,6 @@ function SectionContent({
         <>
           <h2>Contact</h2>
           <ContactForm id={component.id} mode={component.data.mode} />
-        </>
-      );
-    case "resume":
-      return (
-        <>
-          <h2>Resume</h2>
-          {component.data.file.state === "ready" ? (
-            <div className="pf-links">
-              <ResumeDownload file={component.data.file} />
-              <PortfolioFrame frame={{ name: "page-link", path: "/resume" }}>
-                View resume
-              </PortfolioFrame>
-            </div>
-          ) : (
-            <Empty>Resume unavailable.</Empty>
-          )}
         </>
       );
     default: {

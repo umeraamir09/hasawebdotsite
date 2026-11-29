@@ -30,7 +30,6 @@ export function publicationFieldLabel(
     description: "description",
     body: "text",
     caseStudy: "case study",
-    file: "resume PDF",
     recipientId: "contact recipient",
     username: "GitHub account",
     image: "image",
@@ -51,7 +50,9 @@ export function publicationFieldLabel(
       ? "avatar decoration"
       : index === "faceReveal"
         ? "Face Reveal image"
-        : String(index);
+        : index === "resume"
+          ? "resume PDF"
+          : String(index);
   const component =
     root === "components" && typeof index === "number"
       ? draft?.components[index]

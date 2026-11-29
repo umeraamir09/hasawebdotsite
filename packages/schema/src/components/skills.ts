@@ -1,6 +1,23 @@
 import { z } from "zod";
 import { checkUniqueIds, idSchema } from "../primitives";
 
+export const SKILL_ICON_SETS = [
+  "logos",
+  "devicon",
+  "skill-icons",
+  "simple-icons",
+] as const;
+// An Iconify ID from one of SKILL_ICON_SETS, or "none" for the name alone.
+// A missing ID means the logo matched automatically from the skill name.
+export const skillIconIdSchema = z
+  .string()
+  .max(128)
+  .regex(
+    new RegExp(
+      `^(?:none|(?:${SKILL_ICON_SETS.join("|")}):[a-z0-9]+(?:-[a-z0-9]+)*)$`,
+    ),
+  );
+
 export const skillsSchema = z
   .strictObject({
     categories: z.array(z.strictObject({ id: idSchema, name: z.string() })),
@@ -9,6 +26,7 @@ export const skillsSchema = z
         id: idSchema,
         name: z.string(),
         categoryId: idSchema.optional(),
+        iconId: skillIconIdSchema.optional(),
       }),
     ),
   })

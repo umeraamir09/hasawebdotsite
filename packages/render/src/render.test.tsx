@@ -11,6 +11,7 @@ import {
   PortfolioCaseStudy,
   PortfolioProfile,
   PortfolioSection,
+  type ProjectionOptions,
   projectPortfolio,
   THEME_IDS,
 } from "@hasaweb/components";
@@ -182,10 +183,8 @@ describe("display projection", () => {
       createComponent("skills", "s"),
       createComponent("work-experience", "w"),
       createComponent("text", "t"),
-      createComponent("social-links", "l"),
       createComponent("github", "g"),
       createComponent("contact", "c"),
-      createComponent("resume", "r"),
     ];
     const html = renderToStaticMarkup(
       <Portfolio model={projectPortfolio(source, options)} />,
@@ -767,33 +766,28 @@ describe("case-study pages", () => {
   });
 });
 
-describe("resume download and page", () => {
+describe("profile resume and page", () => {
   const url = "https://assets.example/candidate/c/assets/resume-pdf";
   const file = { state: "ready", url, viewUrl: `${url}/view` } as const;
   function resumeDraft(withFile = true) {
     const value = draft();
-    const resume = createComponent("resume", "resume-1");
-    if (withFile) resume.data = { file: { assetId: "resume-pdf" } };
-    value.components = [resume];
+    if (withFile) value.profile.resume = { assetId: "resume-pdf" };
     return value;
   }
+  const resolve: ProjectionOptions = {
+    assetOrigins: ["https://assets.example"],
+    resolveAsset: ({ purpose }) =>
+      purpose === "resume"
+        ? { state: "ready", url, viewUrl: `${url}/view` }
+        : { state: "unavailable" },
+  };
   it("projects the one PDF to both download and embedded URLs", () => {
-    const model = projectPortfolio(resumeDraft(), {
-      assetOrigins: ["https://assets.example"],
-      resolveAsset: ({ purpose }) =>
-        purpose === "resume"
-          ? { state: "ready", url, viewUrl: `${url}/view` }
-          : { state: "unavailable" },
-    });
-    expect(model.components[0]).toEqual({
-      id: "resume-1",
-      type: "resume",
-      data: { file },
-    });
-    const missing = projectPortfolio(resumeDraft(false), options);
-    expect(missing.components[0]).toMatchObject({
-      data: { file: { state: "missing" } },
-    });
+    expect(projectPortfolio(resumeDraft(), resolve).profile.resume).toEqual(
+      file,
+    );
+    expect(
+      projectPortfolio(resumeDraft(false), options).profile,
+    ).not.toHaveProperty("resume");
     const foreign = projectPortfolio(resumeDraft(), {
       assetOrigins: ["https://assets.example"],
       resolveAsset: () => ({
@@ -802,38 +796,24 @@ describe("resume download and page", () => {
         viewUrl: "https://evil.example/resume.pdf",
       }),
     });
-    expect(foreign.components[0]).toMatchObject({
-      data: { file: { state: "unavailable" } },
-    });
+    expect(foreign.profile.resume).toEqual({ state: "unavailable" });
   });
-  it("renders the ordered download control and a link to /resume", () => {
+  it("links the profile to /resume only while the PDF is ready", () => {
+    const { profile } = projectPortfolio(resumeDraft(), resolve);
     const result = renderFragment(
-      {
-        kind: "component",
-        component: { id: "resume-1", type: "resume", data: { file } },
-      },
+      { kind: "profile", profile },
       { assetOrigins: ["https://assets.example"] },
     );
     expect(result.status).toBe("ready");
-    const html = result.status === "ready" ? result.html : "";
-    expect(html).toContain(
-      `<a class="pf-button" href="${url}" download="resume.pdf" type="application/pdf" data-resume-download="">Download resume (PDF)</a>`,
+    expect(result.status === "ready" && result.html).toContain(
+      '<div class="pf-links"><a class="pf-page-link" href="/resume">Resume</a></div>',
     );
-    expect(html).toContain(
-      '<a class="pf-page-link" href="/resume">View resume</a>',
+    const unavailable = renderToStaticMarkup(
+      <PortfolioProfile
+        profile={{ ...profile, resume: { state: "unavailable" } }}
+      />,
     );
-    expect(html).toContain('data-component="resume"');
-    const empty = renderFragment({
-      kind: "component",
-      component: {
-        id: "resume-1",
-        type: "resume",
-        data: { file: { state: "missing" } },
-      },
-    });
-    expect(empty.status === "ready" && empty.html).toContain(
-      "Resume unavailable.",
-    );
+    expect(unavailable).not.toContain('href="/resume"');
   });
   it("renders the page with embed, download fallback and Back to portfolio", () => {
     const result = renderFragment(
@@ -856,8 +836,8 @@ describe("resume download and page", () => {
     for (const fragment of [
       { kind: "resume-page", file },
       {
-        kind: "component",
-        component: { id: "resume-1", type: "resume", data: { file } },
+        kind: "profile",
+        profile: projectPortfolio(resumeDraft(), resolve).profile,
       },
     ])
       expect(

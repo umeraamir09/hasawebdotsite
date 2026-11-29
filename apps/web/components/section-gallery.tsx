@@ -27,8 +27,6 @@ const ORDER: readonly ComponentType[] = [
   "text",
   "github",
   "contact",
-  "social-links",
-  "resume",
 ];
 
 // Add section (Figma 411:4431): one tile per component type, each a scaled

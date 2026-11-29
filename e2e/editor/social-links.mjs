@@ -27,7 +27,7 @@ export async function checkSocialLinks({
     getPage().evaluate(() =>
       window.editorFixture.recovery.store.getState().controller.flushValid(),
     );
-  async function clean({ social = false } = {}) {
+  async function clean() {
     await boot();
     const draft = await getPage().evaluate(() =>
       structuredClone(
@@ -37,10 +37,6 @@ export async function checkSocialLinks({
       ),
     );
     draft.links = [];
-    if (!social)
-      draft.components = draft.components.filter(
-        (component) => component.type !== "social-links",
-      );
     await boot(draft);
     return getPage();
   }
@@ -104,9 +100,9 @@ export async function checkSocialLinks({
     },
   );
   await run(
-    "social links shared placements, stable ordering and raw recovery",
+    "social links profile placement, stable ordering and raw recovery",
     async () => {
-      const page = await clean({ social: true });
+      const page = await clean();
       // A pasted address becomes a profile link with a default label.
       await pasteLink(page, "example.com/work");
       await entries().first().waitFor();
@@ -120,29 +116,13 @@ export async function checkSocialLinks({
           label: "Website",
           value: "https://example.com/work",
           showInProfile: true,
-          showInSocialComponent: false,
         },
       );
       await displayed();
       await frame()
         .locator('.pf-profile a[href="https://example.com/work"]')
         .waitFor();
-      // The Social links section shows the same link with its own eye.
-      await openSection(page, "Social links");
-      assert.equal(await entries().count(), 1);
-      assert.equal(
-        await linkRow(page, work.id)
-          .locator(".links-editor-eye")
-          .getAttribute("aria-pressed"),
-        "false",
-      );
-      await setLinkShown(page, work.id, true);
-      await frame().waitForFunction(
-        () =>
-          document.querySelectorAll('a[href="https://example.com/work"]')
-            .length === 2,
-      );
-      // One edit of the shared link updates both placements.
+      // Editing the link updates the profile.
       const fields = await linkFields(page, work.id);
       await fields.getByLabel("Label", { exact: true }).fill("My work");
       await fields
@@ -150,23 +130,21 @@ export async function checkSocialLinks({
         .fill("https://example.com/updated");
       await frame().waitForFunction(() => {
         const links = [
-          ...document.querySelectorAll('a[href="https://example.com/updated"]'),
+          ...document.querySelectorAll(
+            '.pf-profile a[href="https://example.com/updated"]',
+          ),
         ];
-        return (
-          links.length === 2 &&
-          links.every((link) => link.textContent === "My work")
-        );
+        return links.length === 1 && links[0]?.textContent === "My work";
       });
       await page.keyboard.press("Escape");
-      // A link pasted here starts in this placement only.
+      // A second pasted address also starts in the profile.
       await pasteLink(page, "mailto:hello@example.com");
       await entries().nth(1).waitFor();
       await flush();
       const [, hello] = await storedLinks();
       assert.equal(hello.kind, "email");
       assert.equal(hello.label, "Email");
-      assert.equal(hello.showInProfile, false);
-      assert.equal(hello.showInSocialComponent, true);
+      assert.equal(hello.showInProfile, true);
       // Alt with an arrow key moves a row and keeps its focus.
       const helloButton = linkRow(page, hello.id).locator(".links-editor-open");
       await helloButton.press("Alt+ArrowUp");
@@ -226,13 +204,12 @@ export async function checkSocialLinks({
         .first()
         .waitFor();
       // Hiding a link in the profile leaves the stored link alone.
-      await openSection(page, "Profile");
       await setLinkShown(page, work.id, false);
       await flush();
       await frame().waitForFunction(
         () =>
           document.querySelectorAll('a[href="https://example.com/updated"]')
-            .length === 1,
+            .length === 0,
       );
       assert.equal((await storedLinks()).length, 2);
       assert.doesNotMatch(
@@ -337,7 +314,6 @@ export async function checkSocialLinks({
             label: "My website",
             value: "https://example.com",
             showInProfile: true,
-            showInSocialComponent: true,
           },
         ];
         draft.profile.bio = "";

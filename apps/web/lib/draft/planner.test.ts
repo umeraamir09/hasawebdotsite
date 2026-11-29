@@ -202,7 +202,6 @@ describe("bounded browser save planner", () => {
       value: "owner@example.test",
       label: "Mail",
       showInProfile: true,
-      showInSocialComponent: false,
     };
     simulate(from, target);
     expect(resolveField(target, ["links", { id: "email" }, "label"])).toEqual([

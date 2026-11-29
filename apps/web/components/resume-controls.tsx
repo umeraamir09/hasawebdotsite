@@ -1,6 +1,5 @@
 "use client";
 
-import { clearSample } from "@hasaweb/schema";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import {
@@ -17,33 +16,30 @@ type UploadState =
   | { kind: "error"; message: string }
   | { kind: "complete" };
 
-// Sets or removes the one resume PDF on the singleton resume component.
-// A failed or cancelled upload never changes the current reference.
+// The pending-upload key that holds Publish while the PDF uploads.
+const PENDING_KEY = "resume";
+
+// Sets or removes the profile's one resume PDF, which the profile's Resume
+// link and /resume page use. A failed or cancelled upload never changes the
+// current reference.
 export function setResumeFile(
   controller: DraftController,
-  componentId: string,
   assetId: string | null,
 ): void {
   const draft = controller.store.getState().working;
   if (!draft) throw new Error("Open your draft before changing the resume.");
-  const next = {
+  const { resume: _previous, ...profile } = draft.profile;
+  controller.update({
     ...draft,
-    components: draft.components.map((item) => {
-      if (item.id !== componentId || item.type !== "resume") return item;
-      const { file: _previous, ...data } = item.data;
-      return { ...item, data: assetId ? { ...data, file: { assetId } } : data };
-    }),
-  };
-  controller.update(clearSample(next, `components.${componentId}`));
+    profile: assetId ? { ...profile, resume: { assetId } } : profile,
+  });
 }
 
 export function ResumeUpload({
   controller,
-  componentId,
   disabled: blocked,
 }: {
   controller: DraftController;
-  componentId: string;
   disabled: boolean;
 }) {
   const id = useId();
@@ -57,18 +53,17 @@ export function ResumeUpload({
   const generation = useRef(0);
   const [upload, setUpload] = useState<UploadState>({ kind: "idle" });
   const pending = upload.kind === "uploading" || upload.kind === "failed";
-  const pendingKey = `resume:${componentId}`;
   useLayoutEffect(() => {
     controller.store.setState((current) => ({
-      pendingImages: { ...current.pendingImages, [pendingKey]: pending },
+      pendingImages: { ...current.pendingImages, [PENDING_KEY]: pending },
     }));
-  }, [controller, pendingKey, pending]);
+  }, [controller, pending]);
   useLayoutEffect(
     () => () =>
       controller.store.setState((current) => ({
-        pendingImages: { ...current.pendingImages, [pendingKey]: false },
+        pendingImages: { ...current.pendingImages, [PENDING_KEY]: false },
       })),
-    [controller, pendingKey],
+    [controller],
   );
   useEffect(
     () => () => {
@@ -83,11 +78,8 @@ export function ResumeUpload({
     attempt.current?.abort();
     setUpload({ kind: "idle" });
   }, [disabled]);
-  const component = state.working?.components.find(
-    (item) => item.id === componentId,
-  );
-  if (component?.type !== "resume") return null;
-  const file = component.data.file;
+  if (!state.working) return null;
+  const file = state.working.profile.resume;
   function cancel() {
     generation.current++;
     attempt.current?.abort();
@@ -111,7 +103,7 @@ export function ResumeUpload({
       });
       if (expected !== generation.current || live.current) return;
       try {
-        setResumeFile(controller, componentId, assetId);
+        setResumeFile(controller, assetId);
       } catch {
         throw new Error(
           "The PDF is ready but could not be added to your draft. Retry the upload.",
@@ -145,13 +137,13 @@ export function ResumeUpload({
     <section
       className="resume-upload"
       aria-label="Resume PDF"
-      data-publication-field="file"
+      data-publication-field="resume"
     >
       <h3>Resume PDF</h3>
       <p className="editor-muted" data-resume-state={file ? "ready" : "empty"}>
         {file
           ? "A PDF is attached to your draft. Visitors see it after Publish."
-          : "No PDF attached. Upload one before you Publish this section."}
+          : "No PDF attached."}
       </p>
       <div className="profile-image-actions">
         <label className="profile-image-file" htmlFor={`${id}-file`}>
@@ -184,7 +176,7 @@ export function ResumeUpload({
               onClick={() => {
                 cancel();
                 try {
-                  setResumeFile(controller, componentId, null);
+                  setResumeFile(controller, null);
                 } catch {
                   setUpload({
                     kind: "error",
@@ -200,8 +192,7 @@ export function ResumeUpload({
         )}
       </div>
       <p id={`${id}-formats`} className="profile-image-note">
-        One PDF, up to 10 MiB. The download controls and your /resume page use
-        this file. Changes stay private until Publish.
+        One PDF, up to 10 MiB.
       </p>
       <div aria-live="polite" role="status">
         {upload.kind === "uploading" && (
@@ -240,33 +231,6 @@ export function ResumeUpload({
           )}
         </div>
       )}
-    </section>
-  );
-}
-
-export function ResumeControls({
-  controller,
-  componentId,
-  disabled,
-}: {
-  controller: DraftController;
-  componentId: string;
-  disabled: boolean;
-}) {
-  return (
-    <section aria-label="Resume download controls">
-      <h2>Resume download</h2>
-      <p className="editor-muted">
-        Adds a download button to your portfolio and a public /resume page that
-        shows the same PDF. Move this section to choose where the button
-        appears.
-      </p>
-      <ResumeUpload
-        key={`${controller.scopeKey}:${componentId}`}
-        controller={controller}
-        componentId={componentId}
-        disabled={disabled}
-      />
     </section>
   );
 }

@@ -101,7 +101,6 @@ export async function checkCaseStudyJourney({
             label: "My website",
             value: "https://example.com",
             showInProfile: true,
-            showInSocialComponent: false,
           },
         ],
         appearance: { themeId: "leaf", fontId: "dm-sans", colorMode: "system" },

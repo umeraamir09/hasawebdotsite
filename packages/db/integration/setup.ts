@@ -163,7 +163,6 @@ export async function runSetupChecks(
           kind: "website",
           value: `https://example.test/${"x".repeat(2048)}`,
           showInProfile: true,
-          showInSocialComponent: false,
         },
       ];
       await db

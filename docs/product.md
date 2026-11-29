@@ -87,7 +87,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 
 - The builder has a content and customization panel alongside a live portfolio preview. Selecting a component opens its relevant content fields and settings.
 - Owners add optional components from the Add section gallery, which shows a render of each component type. A single-instance type shows as added once it is on the page.
-- Owners can add one instance of each optional component type, except general text sections, which can have multiple instances. Projects, skills, work experience, and social links support multiple entries within their component.
+- Owners can add one instance of each optional component type, except general text sections, which can have multiple instances. Projects, skills, and work experience support multiple entries within their component.
 - The profile stays at the top. Owners reorder the optional components through drag and drop or Move up and Move down controls. Entry-based components also provide ordering controls for their entries.
 - Owners can remove optional components. Deleting entered content requires confirmation. There is no separate hide/show setting; removal affects the draft until Publish. Removing a GitHub graph also immediately withdraws its separate private-activity access after confirmation, as described in section 9.
 - Desktop and mobile editing are supported. Desktop and mobile preview modes help owners inspect how the same content adapts to different screen sizes.
@@ -103,7 +103,10 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 | Avatar | Required owner-selected profile image. Owners can upload and crop an image or explicitly accept an imported provider photo. |
 | Banner | Required owner-selected banner image with upload and cropping controls. |
 | Social or contact link | At least one valid link or contact method is required. An email address, GitHub profile, another supported social profile, or website URL qualifies. A contact form alone does not replace this requirement. |
+| Roles | Optional list of up to 5 roles, each at most 40 characters, shown on one line under the name. With more than one role the line types each role in and erases it in turn. A single role stays still. Visitors who prefer reduced motion see the first role without motion. |
 | Location | Optional location text displayed with the profile. |
+| Local clock | Optional profile setting that shows the owner's current local time beside the location. Its IANA time zone is suggested from the location and can be changed. The clock shows even when the location is empty. |
+| Resume PDF | Optional PDF. When it is ready the profile links to the public `/resume` page. |
 | Avatar decoration | Optional Ginger cat (`cat`) or Hands (`hands`) animation from the curated gallery. Owners can change or remove it. The profile editor's avatar and the page outline's profile card play the selected decoration. Both retain the imported artwork and choreography. Custom decoration uploads are deferred. |
 | Face Reveal | Optional avatar add-on. An editor toggle shows a second image upload input for a real-face photo, such as a selfie. Visitors toggle between the original avatar and that photo. |
 
@@ -116,7 +119,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 
 - Owners add, edit, remove, and order social or contact links. Each link has an understandable label and a valid destination or email address.
 - Each URL supports up to 2,048 UTF-8 bytes; each email address supports up to 254 UTF-8 bytes. Free-text content retains the overall 1 MiB draft limit.
-- Owners choose which links appear in the profile and which also appear in the separate social links component. They do not need to re-enter the same link to display it in both places.
+- Owners choose which links appear in the profile. A hidden link stays in the draft for later use.
 - Visitors can follow social links or open their email application through an email contact link. Displaying an email link makes that address public; contact-form recipient addresses stay private unless separately displayed.
 
 ### 5. Projects and case studies
@@ -177,11 +180,11 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 
 ### 11. Resume download and public resume page
 
-- Owners can upload one PDF resume and replace or remove it. The same file supplies resume download buttons and the public `/resume` page.
-- Owners can add the optional resume download control and choose its position among the portfolio components. It must have a valid uploaded PDF before publication.
+- Owners can upload one PDF resume from the profile editor and replace or remove it. While a ready PDF is attached, the profile shows a Resume link to the public `/resume` page. There is no separate resume section.
+- A resume PDF that is missing or unavailable blocks publication until the owner replaces or removes it.
 - Visitors can view the PDF on `/resume`, download it, and use Back to portfolio navigation. The page provides a download fallback if embedded viewing is unavailable.
 - The resume page uses the portfolio's shared appearance. It does not provide a structured resume authoring tool.
-- Uploading, replacing, or removing a resume changes the draft. Publish updates the file available to visitors and any associated download controls. When no resume is published, `/resume` shows a clear unavailable-page state.
+- Uploading, replacing, or removing a resume changes the draft. Publish updates the file available to visitors and the profile's Resume link. When no resume is published, `/resume` shows a clear unavailable-page state.
 
 ### 12. Themes, custom color, fonts, and light/dark mode
 
@@ -224,7 +227,7 @@ Animated decorations autoplay unless the visitor requests reduced motion. A sepa
 - The public address follows `username.hasaweb.site`. The address is fixed after first publication for the MVP.
 - A publication checklist identifies missing required profile content, invalid links, incomplete uploads, and included components that lack their required setup. Each issue links to the relevant editor control.
 - The minimum publishable portfolio has a real name and bio, accepted avatar and banner, at least one valid social or contact link, and a valid reserved subdomain. Optional projects, case studies, and personalization are not required.
-- Untouched optional samples are omitted. Owner-edited optional components must be complete enough to function: a GitHub graph needs a successful fetch, a contact form needs a verified recipient, and resume controls need a valid PDF.
+- Untouched optional samples are omitted. Owner-edited optional components must be complete enough to function: a GitHub graph needs a successful fetch, and a contact form needs a verified recipient. An attached resume needs a valid PDF.
 - Publish saves and validates the current draft, then updates the complete portfolio and its additional pages as one operation. Visitors must not see a mixture of old and new page content.
 - A failed publication leaves the previous public version intact and offers Retry. A failed first publication must not report a live website or a successfully claimed address.
 - A reservation is held for the life of the account. Account deletion releases an address that was never published; a published address remains permanently reserved.

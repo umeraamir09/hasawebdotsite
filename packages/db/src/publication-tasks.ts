@@ -14,7 +14,7 @@ export type Wake = z.infer<typeof wakeSchema>;
 export const LEASE_MS = 60_000;
 export const DEADLINE_MS = 3_600_000;
 export const MAX_ATTEMPTS = 4;
-export const PUBLICATION_RENDERER_VERSION = "publication-v8";
+export const PUBLICATION_RENDERER_VERSION = "publication-v9";
 export const candidateSchema = z.object({
   id: candidateIdSchema,
   portfolio_id: z.string(),
@@ -60,7 +60,7 @@ const sourceSql = `WITH p AS (SELECT draft FROM portfolio WHERE id=?),
  links AS (SELECT j.value FROM p,json_each(p.draft,'$.links') j)
  SELECT json_object('schemaVersion',json_extract(draft,'$.schemaVersion'),'profile',json(json_remove(json_extract(draft,'$.profile'),
  CASE WHEN json_extract(draft,'$.profile.faceReveal.enabled')=1 THEN '$.unused' ELSE '$.faceReveal.image' END)),
- 'links',json((SELECT json_group_array(json(value)) FROM links WHERE json_extract(value,'$.showInProfile')=1 OR (json_extract(value,'$.showInSocialComponent')=1 AND EXISTS(SELECT 1 FROM c WHERE json_extract(value,'$.type')='social-links')))),
+ 'links',json((SELECT json_group_array(json(value)) FROM links WHERE json_extract(value,'$.showInProfile')=1)),
  'components',json((SELECT json_group_array(json(CASE WHEN json_extract(value,'$.type')='contact' THEN json_remove(value,'$.data.recipientId') ELSE value END)) FROM c)),
  'appearance',json(json_extract(draft,'$.appearance')),'seo',json(json_extract(draft,'$.seo'))) FROM p`;
 export function publicationTasks(db: D1Database) {

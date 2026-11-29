@@ -66,7 +66,6 @@ describe("link allowlist", () => {
           kind: "website",
           value: href,
           showInProfile: true,
-          showInSocialComponent: false,
         }).success,
       ).toBe(false);
   });
@@ -78,7 +77,6 @@ describe("link allowlist", () => {
       kind: "email",
       value: "owner@example.test",
       showInProfile: true,
-      showInSocialComponent: true,
     };
     expect(linkSchema.parse(link)).toEqual(link);
     for (const value of [

@@ -92,7 +92,7 @@ export async function checkComponentControls({
       );
       // Each tile is a render of the real renderer's markup.
       const tiles = gallery.locator(".section-gallery-thumb iframe");
-      assert.equal(await tiles.count(), 8);
+      assert.equal(await tiles.count(), 6);
       await gallery
         .locator('iframe[title="Projects"]')
         .contentFrame()

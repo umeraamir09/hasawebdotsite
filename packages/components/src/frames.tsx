@@ -52,9 +52,9 @@ export const frameInputSchema = z.strictObject({
       "skills",
       "work-experience",
       "text",
-      "social-links",
       "github",
       "contact",
+      // The /resume page's section.
       "resume",
     ])
     .optional(),
