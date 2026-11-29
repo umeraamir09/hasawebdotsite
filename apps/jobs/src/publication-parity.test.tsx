@@ -298,4 +298,67 @@ describe("bounded publication markup", () => {
       ).toBe(expected);
     }
   });
+
+  it.each([
+    {
+      name: "several roles and a clock beside the location",
+      profile: {
+        roles: ["Developer", " ", "Web <Designer> & co"],
+        location: "Lahore",
+        timeZone: "Asia/Karachi",
+        clock: true,
+      },
+      roles: 2,
+      clock: true,
+      zone: false,
+    },
+    {
+      name: "one role and a clock with no location",
+      profile: { roles: ["Developer"], timeZone: "Asia/Karachi", clock: true },
+      roles: 1,
+      clock: true,
+      zone: true,
+    },
+    {
+      name: "blank roles and a clock with no zone",
+      profile: { roles: ["", "  "], location: "Lahore", clock: true },
+      roles: 0,
+      clock: false,
+      zone: false,
+    },
+    {
+      name: "a zone with the clock off",
+      profile: { timeZone: "Asia/Karachi", clock: false, location: "" },
+      roles: 0,
+      clock: false,
+      zone: false,
+    },
+  ])("matches the React role line and clock: $name", async (example) => {
+    const draft = sampleDraft();
+    const { location: _location, ...profile } = draft.profile;
+    draft.profile = { ...profile, ...example.profile };
+    const model = projectPortfolio(draft, {
+      assetOrigins: [],
+      resolveAsset: () => ({ state: "unavailable" }),
+      graph: "live",
+      contact: "live",
+    });
+    const expected = renderToStaticMarkup(
+      <PortfolioProfile profile={model.profile} />,
+    );
+    expect(expected.match(/class="pf-role"/g) ?? []).toHaveLength(
+      example.roles,
+    );
+    expect(expected.includes("pf-role-typed")).toBe(example.roles > 1);
+    expect(expected.includes('data-time-zone="Asia/Karachi"')).toBe(
+      example.clock,
+    );
+    expect(expected.includes("data-zone")).toBe(example.zone);
+    expect(
+      await prepare(
+        [{ kind: "view", view: "profile", path: "$.profile" }],
+        memorySource(draft),
+      ),
+    ).toBe(expected);
+  });
 });

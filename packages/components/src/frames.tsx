@@ -1,4 +1,4 @@
-import { isSafeLink } from "@hasaweb/schema";
+import { isSafeLink, timeZoneSchema } from "@hasaweb/schema";
 import { createElement, type ReactNode } from "react";
 import { z } from "zod";
 import { GRAPH_SOURCE_PATH } from "./graph";
@@ -47,6 +47,11 @@ export const frameSchema = z.enum([
   "icon",
   "notes",
   "note",
+  "roles",
+  "role",
+  "role-typed",
+  "clock",
+  "clock-time",
   "actions",
   "button",
   "page-button",
@@ -94,6 +99,9 @@ export const frameInputSchema = z.strictObject({
   icon: iconSchema.optional(),
   // A skills row's entry count, which sets its marquee speed.
   count: z.number().int().nonnegative().max(1_000_000).optional(),
+  // The clock's IANA zone, and whether it names the zone (no location shown).
+  timeZone: timeZoneSchema.optional(),
+  zone: z.boolean().optional(),
 });
 export type FrameInput = z.infer<typeof frameInputSchema>;
 const definitions: Record<FrameName, { tag: string; className?: string }> = {
@@ -122,6 +130,15 @@ const definitions: Record<FrameName, { tag: string; className?: string }> = {
   icon: { tag: "span", className: "pf-icon" },
   notes: { tag: "div", className: "pf-notes" },
   note: { tag: "p", className: "pf-note" },
+  // The role line (Figma 512:792). The platform script types the roles into
+  // the empty typed span; without it the first role shows.
+  roles: { tag: "p", className: "pf-roles" },
+  role: { tag: "span", className: "pf-role" },
+  "role-typed": { tag: "span", className: "pf-role-typed" },
+  // The local clock (Figma 512:843). Hidden until the platform script fills
+  // the empty time span, so a page without the script shows no stale time.
+  clock: { tag: "p", className: "pf-note pf-clock" },
+  "clock-time": { tag: "span", className: "pf-clock-time" },
   actions: { tag: "div", className: "pf-actions" },
   button: { tag: "a", className: "pf-button" },
   "page-button": { tag: "a", className: "pf-page-link pf-button" },
@@ -178,8 +195,17 @@ export function PortfolioFrame({
         ? { href: frame.path ?? "/" }
         : {}),
       ...(frame.name === "talk" ? { href: "/#contact" } : {}),
-      ...(frame.name === "icon" || frame.name === "work-logo"
+      ...(frame.name === "icon" ||
+      frame.name === "work-logo" ||
+      frame.name === "role-typed"
         ? { "aria-hidden": "true" }
+        : {}),
+      ...(frame.name === "clock"
+        ? {
+            "data-clock": "",
+            "data-time-zone": frame.timeZone,
+            ...(frame.zone ? { "data-zone": "" } : {}),
+          }
         : {}),
       ...(frame.name === "marquee"
         ? { style: { "--pf-count": String(frame.count ?? 0) } }

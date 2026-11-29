@@ -13,8 +13,11 @@ import {
   isSafeLink,
   isWebUrl,
   profileSchema,
+  ROLE_MAX,
+  ROLES_MAX,
   requestedSubdomainSchema,
   richTextContentSchema,
+  timeZoneSchema,
   URL_MAX_BYTES,
 } from "@hasaweb/schema";
 import { z } from "zod";
@@ -143,6 +146,14 @@ export const componentModelSchema = z.discriminatedUnion("type", [
 export const profileModelSchema = profileSchema
   .pick({ name: true, bio: true, location: true })
   .extend({
+    // The roles with text, in order. Absent when there are none.
+    roles: z
+      .array(z.string().min(1).max(ROLE_MAX))
+      .min(1)
+      .max(ROLES_MAX)
+      .optional(),
+    // Present only when the clock is on and a time zone is set.
+    clock: z.strictObject({ timeZone: timeZoneSchema }).optional(),
     avatar: assetSchema,
     banner: assetSchema,
     // Absent means no decoration, the draft default.
@@ -231,6 +242,19 @@ export function modelAssetUrls(
   );
 }
 
+// Blank roles are drafts in progress and never show. Publication applies the
+// same rules when it reads the candidate (publication-preparation.ts).
+export function displayRoleAndClock(
+  profile: DraftDoc["profile"],
+): Pick<ProfileModel, "roles" | "clock"> {
+  const roles = (profile.roles ?? []).filter((role) => role.trim());
+  return {
+    ...(roles.length ? { roles } : {}),
+    ...(profile.clock && profile.timeZone
+      ? { clock: { timeZone: profile.timeZone } }
+      : {}),
+  };
+}
 // Every ready profile asset URL: the images, including the enabled Face
 // Reveal photo, and the resume's download and viewing URLs.
 export function profileAssetUrls(profile: ProfileModel): string[] {
@@ -446,6 +470,7 @@ function* projectSteps(
       ...(draft.profile.location !== undefined
         ? { location: draft.profile.location }
         : {}),
+      ...displayRoleAndClock(draft.profile),
       avatar: resolveImage(
         draft.samples["profile.avatar"] ? undefined : draft.profile.avatar,
         "avatar",

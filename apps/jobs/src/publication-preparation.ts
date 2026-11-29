@@ -467,6 +467,22 @@ export async function advancePreparation(
   switch (command.view) {
     case "profile": {
       const location = await value(".location");
+      // The same rules as `displayRoleAndClock`: blank roles never show, and
+      // the clock needs both the setting and a zone. The candidate passed the
+      // draft schema, so there are at most five short roles.
+      const roles: string[] = [];
+      const roleCount = await count(".roles");
+      for (let index = 0; index < roleCount; index++) {
+        const role = await value(`.roles[${index}]`);
+        if (typeof role === "string" && role.trim()) roles.push(role);
+      }
+      const zone = await value(".timeZone");
+      const clock =
+        (await source.read(`${p}.clock`)).type === "true" &&
+        typeof zone === "string" &&
+        zone
+          ? zone
+          : null;
       const links = await source.read("$.profileLinks");
       const resume = (await source.read(`${p}.resume`)).type === "object";
       const contact = (await source.read("$.contactSection")).type === "true";
@@ -486,15 +502,32 @@ export async function advancePreparation(
           },
           ...wrap("profile-copy", [
             ...field("h1", `${p}.name`, "Name not added"),
+            ...(roles.length
+              ? wrap("roles", [
+                  ...roles.flatMap((role) => wrap("role", [literal(role)])),
+                  ...(roles.length > 1 ? wrap("role-typed", []) : []),
+                ])
+              : []),
             ...(links.count
               ? wrap("links", [each("link", "$.profileLinks")])
               : []),
             ...field("bio", `${p}.bio`, "Bio not added."),
-            ...(location
-              ? wrap(
-                  "notes",
-                  wrap("note", [...icon("location"), text(`${p}.location`)]),
-                )
+            ...(location || clock
+              ? wrap("notes", [
+                  ...(location
+                    ? wrap("note", [...icon("location"), text(`${p}.location`)])
+                    : []),
+                  ...(clock
+                    ? wrap(
+                        "clock",
+                        [...icon("clock"), ...wrap("clock-time", [])],
+                        {
+                          timeZone: clock,
+                          ...(location ? {} : { zone: true }),
+                        },
+                      )
+                    : []),
+                ])
               : []),
           ]),
           // Publication checks that the resume is a ready PDF.

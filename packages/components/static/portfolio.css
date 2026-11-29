@@ -355,6 +355,93 @@ main:focus {
   height: 16px;
 }
 
+/* Role line (Figma 512:792). Without the platform script, with one role or
+   with reduced motion, the first role shows still. While typing, the role
+   spans stay for screen readers and the typed span shows with its cursor. */
+.pf-roles {
+  display: flex;
+  align-items: center;
+  min-height: 37.5px;
+  color: var(--pf-link);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 37.5px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pf-role ~ .pf-role,
+.pf-role-typed {
+  display: none;
+}
+.pf-roles[data-typing] .pf-role {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pf-roles[data-typing] .pf-role-typed {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.pf-roles[data-typing] .pf-role-typed::after {
+  content: "";
+  flex: none;
+  width: 2px;
+  height: 24px;
+  border-radius: 1px;
+  background: currentColor;
+}
+/* Local clock (Figma 512:843): hidden until the platform script shows the
+   time. Each changed character rolls up 18 px. */
+.pf-clock:not([data-ready]) {
+  display: none;
+}
+.pf-clock .pf-icon {
+  width: 16px;
+  height: 16px;
+}
+.pf-clock-time,
+.pf-clock-digits {
+  display: inline-flex;
+}
+.pf-clock-slot {
+  display: inline-flex;
+  flex-direction: column;
+  height: 18px;
+  overflow: hidden;
+  white-space: pre;
+}
+.pf-clock-slot > span {
+  display: block;
+  height: 18px;
+}
+.pf-clock-slot[data-rolling] > span {
+  animation: pf-clock-roll 300ms ease-out both;
+}
+.pf-clock-slot[data-rolling] > span:first-child {
+  opacity: 0.5;
+}
+@keyframes pf-clock-roll {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-18px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-clock-slot[data-rolling] > span {
+    animation: none;
+  }
+  .pf-clock-slot[data-rolling] > span:first-child {
+    display: none;
+  }
+}
+
 /* Sections */
 .pf-section {
   display: grid;

@@ -100,6 +100,10 @@ export function installSite(
     cleanups.push(installMenu(button));
   for (const frame of root.querySelectorAll<HTMLElement>(".pf-avatar-frame"))
     cleanups.push(installAvatar(frame));
+  for (const line of root.querySelectorAll<HTMLElement>(".pf-roles"))
+    cleanups.push(installRoleLine(line));
+  for (const clock of root.querySelectorAll<HTMLElement>("[data-clock]"))
+    cleanups.push(installClock(clock));
   for (const graph of root.querySelectorAll<HTMLElement>(
     "[data-github-graph][data-graph-source]",
   ))
@@ -231,6 +235,169 @@ function installAvatar(frame: HTMLElement): () => void {
     reveal?.removeEventListener("animationend", erased);
     reduced?.removeEventListener("change", motionChanged);
     view?.removeEventListener("pageshow", restored);
+  };
+}
+
+// Role line timing (Figma 512:792): 100 ms per letter typed, a 4.6 s hold,
+// 50 ms per letter erased, then a short gap before the next role.
+export const ROLE_TYPE_MS = 100;
+export const ROLE_HOLD_MS = 4600;
+export const ROLE_ERASE_MS = 50;
+export const ROLE_GAP_MS = 400;
+
+// Types each role into the empty typed span and erases it, in turn. The role
+// spans stay in the page for screen readers. One role, reduced motion or no
+// script leaves the first role still, through CSS. There is no pause control.
+function installRoleLine(line: HTMLElement): () => void {
+  const typed = line.querySelector<HTMLElement>(":scope > .pf-role-typed");
+  const roles = [
+    ...line.querySelectorAll<HTMLElement>(":scope > .pf-role"),
+  ].map((role) => Array.from(role.textContent ?? ""));
+  if (!typed || roles.length < 2) return () => {};
+  const reduced =
+    line.ownerDocument.defaultView?.matchMedia(REDUCED_MOTION_QUERY);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let role = 0;
+  let shown = 0;
+  let erasing = false;
+  const show = () => {
+    typed.textContent = (roles[role] ?? []).slice(0, shown).join("");
+  };
+  const step = () => {
+    const letters = roles[role]?.length ?? 0;
+    if (!erasing && shown < letters) {
+      shown++;
+      show();
+      timer = setTimeout(step, ROLE_TYPE_MS);
+    } else if (!erasing) {
+      erasing = true;
+      timer = setTimeout(step, ROLE_HOLD_MS);
+    } else if (shown > 0) {
+      shown--;
+      show();
+      timer = setTimeout(step, ROLE_ERASE_MS);
+    } else {
+      erasing = false;
+      role = (role + 1) % roles.length;
+      timer = setTimeout(step, ROLE_GAP_MS);
+    }
+  };
+  const stop = () => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+    delete line.dataset.typing;
+    typed.textContent = "";
+  };
+  // Starts on the first role, fully typed, so the line is never blank on load.
+  const start = () => {
+    stop();
+    if (reduced?.matches) return;
+    role = 0;
+    shown = roles[0]?.length ?? 0;
+    erasing = false;
+    show();
+    line.dataset.typing = "";
+    step();
+  };
+  reduced?.addEventListener("change", start);
+  start();
+  return () => {
+    reduced?.removeEventListener("change", start);
+    stop();
+  };
+}
+
+// The local clock (Figma 512:843). Each changed character rolls up; reduced
+// motion swaps it in place. The time comes from the visitor's own clock and
+// Intl, so the page makes no request. A zone this browser does not know
+// leaves the clock hidden.
+function installClock(clock: HTMLElement): () => void {
+  const time = clock.querySelector<HTMLElement>(":scope > .pf-clock-time");
+  if (!time) return () => {};
+  const document = clock.ownerDocument;
+  const reduced = document.defaultView?.matchMedia(REDUCED_MOTION_QUERY);
+  const options: Intl.DateTimeFormatOptions = {
+    timeZone: clock.dataset.timeZone,
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    ...("zone" in clock.dataset ? { timeZoneName: "short" } : {}),
+  };
+  let visible: Intl.DateTimeFormat;
+  let spoken: Intl.DateTimeFormat;
+  try {
+    visible = new Intl.DateTimeFormat("en-US", {
+      ...options,
+      second: "2-digit",
+    });
+    spoken = new Intl.DateTimeFormat("en-US", options);
+  } catch {
+    return () => {};
+  }
+  const label = document.createElement("span");
+  label.className = "pf-sr";
+  const digits = document.createElement("span");
+  digits.className = "pf-clock-digits";
+  digits.setAttribute("aria-hidden", "true");
+  time.replaceChildren(label, digits);
+  let shown: string[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const character = (value: string) => {
+    const span = document.createElement("span");
+    span.textContent = value;
+    return span;
+  };
+  const settle = (slot: HTMLElement) => {
+    const next = slot.lastElementChild;
+    if (next) slot.replaceChildren(next);
+    delete slot.dataset.rolling;
+  };
+  const render = () => {
+    const now = new Date();
+    const next = Array.from(visible.format(now));
+    const spokenText = spoken.format(now);
+    if (label.textContent !== spokenText) label.textContent = spokenText;
+    if (next.length !== shown.length) {
+      digits.replaceChildren(
+        ...next.map((value) => {
+          const slot = document.createElement("span");
+          slot.className = "pf-clock-slot";
+          slot.appendChild(character(value));
+          return slot;
+        }),
+      );
+    } else
+      next.forEach((value, index) => {
+        if (value === shown[index]) return;
+        const slot = digits.children[index] as HTMLElement | undefined;
+        if (!slot) return;
+        if (reduced?.matches) {
+          slot.replaceChildren(character(value));
+          delete slot.dataset.rolling;
+          return;
+        }
+        settle(slot);
+        slot.appendChild(character(value));
+        slot.dataset.rolling = "";
+      });
+    shown = next;
+    timer = setTimeout(render, 1000 - (Date.now() % 1000));
+  };
+  const rolled = (event: AnimationEvent) => {
+    const slot = (event.target as Element | null)?.closest<HTMLElement>(
+      ".pf-clock-slot",
+    );
+    if (event.animationName === "pf-clock-roll" && slot?.dataset.rolling === "")
+      settle(slot);
+  };
+  digits.addEventListener("animationend", rolled);
+  render();
+  clock.dataset.ready = "";
+  return () => {
+    if (timer !== undefined) clearTimeout(timer);
+    digits.removeEventListener("animationend", rolled);
+    delete clock.dataset.ready;
+    time.replaceChildren();
   };
 }
 

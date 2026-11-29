@@ -324,16 +324,42 @@ export function PortfolioProfile({ profile }: { profile: ProfileModel }) {
       />
       <PortfolioFrame frame={{ name: "profile-copy" }}>
         <h1>{profile.name || "Name not added"}</h1>
+        {profile.roles && (
+          <PortfolioFrame frame={{ name: "roles" }}>
+            {profile.roles.map((role, index) => (
+              <PortfolioFrame key={index} frame={{ name: "role" }}>
+                {role}
+              </PortfolioFrame>
+            ))}
+            {profile.roles.length > 1 && (
+              <PortfolioFrame frame={{ name: "role-typed" }} />
+            )}
+          </PortfolioFrame>
+        )}
         {profile.links.length > 0 && <Links links={profile.links} />}
         <PortfolioFrame frame={{ name: "bio" }}>
           {profile.bio || "Bio not added."}
         </PortfolioFrame>
-        {profile.location && (
+        {(profile.location || profile.clock) && (
           <PortfolioFrame frame={{ name: "notes" }}>
-            <PortfolioFrame frame={{ name: "note" }}>
-              <PortfolioFrame frame={{ name: "icon", icon: "location" }} />
-              {profile.location}
-            </PortfolioFrame>
+            {profile.location && (
+              <PortfolioFrame frame={{ name: "note" }}>
+                <PortfolioFrame frame={{ name: "icon", icon: "location" }} />
+                {profile.location}
+              </PortfolioFrame>
+            )}
+            {profile.clock && (
+              <PortfolioFrame
+                frame={{
+                  name: "clock",
+                  timeZone: profile.clock.timeZone,
+                  ...(profile.location ? {} : { zone: true }),
+                }}
+              >
+                <PortfolioFrame frame={{ name: "icon", icon: "clock" }} />
+                <PortfolioFrame frame={{ name: "clock-time" }} />
+              </PortfolioFrame>
+            )}
           </PortfolioFrame>
         )}
       </PortfolioFrame>

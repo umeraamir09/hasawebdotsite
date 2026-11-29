@@ -756,7 +756,7 @@ try {
     assert.equal(manifest.format, "hasaweb-candidate-v1");
     assert.equal(manifest.candidateId, id);
     assert.equal(manifest.sourceRevision, revision);
-    assert.equal(manifest.rendererVersion, "publication-v10");
+    assert.equal(manifest.rendererVersion, "publication-v11");
     const seal = (
       await sql(
         "SELECT json_extract(value,'$.manifest') AS seal,json_extract(value,'$.contact') AS contact FROM publication_candidate_index WHERE candidate_id=?",
