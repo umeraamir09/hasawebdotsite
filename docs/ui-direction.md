@@ -4,7 +4,7 @@ The visual reference is the [hasaweb.site Direction A Figma file](https://www.fi
 
 ## Useful nodes
 
-File key `rjvDSCHPajF3Lpe8qNxX5U`. The editor and the setup guide follow page "Editor / Workbench" (`392:2`) and the "Setup v2" sections of page "Onboarding / A little space to begin" (`325:2`). The setup guide wears the look of page "Marketing / Pixel town landing" (`553:2`). The hidden older frames on `325:2` are not the target. Do not use page "Editor / Made for your work" (`192:694`) or the older `A /` and `Hero /` styles.
+File key `rjvDSCHPajF3Lpe8qNxX5U`. The editor and the setup guide follow page "Editor / Workbench" (`392:2`) and the "Setup v2" sections of page "Onboarding / A little space to begin" (`325:2`). The entry page is page "Marketing / Pixel town landing" (`553:2`), built with the pieces on "UI library / Pixel town" (`605:104`) and the tokens on "Foundations / Pixel town" (`613:6`). The setup guide wears the same look. The hidden older frames on `325:2` are not the target. Do not use page "Editor / Made for your work" (`192:694`) or the older `A /` and `Hero /` styles.
 
 | Node | What |
 | --- | --- |
@@ -14,7 +14,8 @@ File key `rjvDSCHPajF3Lpe8qNxX5U`. The editor and the setup guide follow page "E
 | `406:1147` | Editor shell: top bar, rail, panel and canvas |
 | `404:226` | Portfolio kit used inside editor previews |
 | `325:2` | Onboarding page; the setup guide is its Setup v2 sections |
-| `553:2` | Pixel town landing: Host Grotesk, ink outlines with stepped corners, lime selection and pixel sprites. The setup guide takes its look from here |
+| `553:2` | Pixel town landing: Host Grotesk, ink outlines with stepped corners, lime selection and pixel sprites. The entry page is built from its desktop (`555:2`), phone (`573:2`) and open-menu (`579:2`) frames; the pixel art is frame `559:2`. The setup guide takes its look from here |
+| `605:104`, `613:6` | Pixel town UI library and foundations: pixel buttons, tags, address field, FAQ item, step card, panels, browser window; colors, type, stepped corners, hard shadows |
 | `471:11455` | Setup v2 kit |
 | `471:11501`, `477:13531` | Setup v2 desktop frames, light and dark |
 | `476:12712`, `477:14158` | Setup v2 phone frames, light and dark |
@@ -52,3 +53,12 @@ See [onboarding.md](onboarding.md) for the guide's behavior and layout. The guid
 Use the connected Figma MCP to read design context, screenshots and assets. If it is unavailable or cannot open the file, say so and ask the user to connect it. Never claim to have inspected a design you could not open.
 
 **The file is read-only.** Do not create, edit or delete anything in it unless the user asks for that change. If a change seems necessary, explain what and why and ask first. MCP access does not authorize writes.
+
+## Entry page
+
+`apps/web/app/page.tsx` and `landing.css` follow the pixel town landing at 1440 and 390 px. The Figma copy, colors and stepped corners carry over; where a frame would mislead a visitor the page differs: sample portfolios are not links (their addresses do not exist), the share bar copies and opens the real `example.hasaweb.site`, the footer has no legal column (there are no terms or privacy pages yet), the receipt's rows line up, and the hero headline is set at about 100 px, the size the Figma text box shows. The blocks section shows every optional component plus case studies.
+
+The people and pixel art are samples in `public/landing/town`. Everything that describes the product reads the catalog: the theme cards and style stage use each theme's tokens, the three approved fonts, the custom-color palette generator and the real `PortfolioAvatar` for decorations, so the hero's Maya and the stage's Leo wear the same cat and hands a published portfolio does. A name typed in either address field appears on the tapes, the street sign, the receipt and the postcard as it is typed, and Start building stores it as the setup guide's Address suggestion.
+
+Motion: `LandingMotion` reveals sections as they enter and gives scroll-linked elements a `--p` progress (the browser mockup scrolls Maya's page, the statement fills in word by word, Maya walks the road through the four steps to LIVE). The github block drops into the stack and visitors can then drag blocks, or move a focused block with the arrow keys, to swap them. A cursor tours the style controls until the visitor touches one. Without JavaScript or with reduced motion every section shows in its finished state and the ambient loops stop.
+

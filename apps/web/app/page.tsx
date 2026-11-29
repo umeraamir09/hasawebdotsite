@@ -1,409 +1,751 @@
-// biome-ignore-all lint/performance/noImgElement: Static Figma exports; Cloudflare image optimization is disabled.
 import Link from "next/link";
-import { Brand } from "../components/brand";
+import type { CSSProperties } from "react";
 import { AddressStart } from "../components/landing/address-start";
-import { AppearancePreview } from "../components/landing/appearance-preview";
+import { BlockStack } from "../components/landing/block-stack";
+import { HeroDemo } from "../components/landing/hero-demo";
+import { LandingNav } from "../components/landing/landing-nav";
+import { LandingMotion } from "../components/landing/motion";
+import { Receipt } from "../components/landing/receipt";
+import { ShareBar } from "../components/landing/share-bar";
+import { Sprite } from "../components/landing/sprite";
+import { StyleStudio } from "../components/landing/style-studio";
+import { YourName } from "../components/landing/your-name";
 import {
   EXAMPLE_URL,
-  landingComponents,
-  landingDecorations,
   previewFontFaces,
+  previewTokens,
+  type SpriteName,
+  spriteUrl,
 } from "../lib/landing";
 import "./landing.css";
 
-// Phase 50: the public entry page (Figma "Landing page", 17:2). The example
-// is the real published portfolio at example.hasaweb.site, owned by an
-// internal account and published with `pnpm example:publish`.
+// The public entry page (Figma page 553:2, "pixel town": desktop 555:2,
+// phone 573:2 and its open menu 579:2). The people on it are samples; the
+// live example at example.hasaweb.site is a real published portfolio.
 
-const featured = ["projects", "skills", "github"] as const;
-const others = (
-  Object.keys(landingComponents) as (keyof typeof landingComponents)[]
-).filter((type) => !(featured as readonly string[]).includes(type));
+const tapeNames = [
+  "maya",
+  "leo",
+  "aisha",
+  "sam",
+  "jun",
+  "priya",
+  "tomas",
+  "nour",
+  "kofi",
+  "ines",
+];
+const tapeSprites: SpriteName[] = [
+  "s_star",
+  "s_house",
+  "s_sparkles",
+  "s_mailbox",
+  "s_key",
+];
 
-const graph = Array.from({ length: 7 * 36 }, (_, index) => {
-  const value = (index * 37 + (index % 7) * 11) % 9;
-  return value < 2 ? 0 : value < 5 ? 1 : value < 7 ? 2 : value < 8 ? 3 : 4;
-});
+const statement: (string | SpriteName)[] = [
+  "claim",
+  "an",
+  "address",
+  "s_key",
+  "fill",
+  "in",
+  "your",
+  "work",
+  "s_box",
+  "dress",
+  "it",
+  "up",
+  "s_palette",
+  "and",
+  "press",
+  "publish.",
+  "s_rocket",
+  "then",
+  "send",
+  "the",
+  "link",
+  "to",
+  "anyone",
+  "s_postcard",
+  "and",
+  "watch",
+  "them",
+  "open",
+  "it.",
+];
 
-const setupSteps = [
+const street = [
+  { name: "maya", theme: "leaf" },
+  { name: "leo", theme: "violet" },
+  { name: null, theme: null },
+  { name: "jun", theme: "matcha" },
+  { name: "aisha", theme: "strawberry" },
+  { name: "sam", theme: "coffee" },
+] as const;
+
+const neighbours = [
   {
-    name: "Address",
+    id: "maya",
+    name: "Maya Okafor",
+    role: "frontend developer",
+    theme: "leaf",
+    banner: "b_meadow",
+    avatar: "a_maya",
+  },
+  {
+    id: "leo",
+    name: "Leo Brandt",
+    role: "game dev student",
+    theme: "violet",
+    banner: "b_night",
+    avatar: "a_leo",
+  },
+  {
+    id: "aisha",
+    name: "Aisha Rahman",
+    role: "data science grad",
+    theme: "strawberry",
+    banner: "b_beach",
+    avatar: "a_aisha",
+  },
+  {
+    id: "sam",
+    name: "Sam Mensah",
+    role: "backend engineer",
+    theme: "coffee",
+    banner: "b_mountains",
+    avatar: "a_sam",
+  },
+] as const;
+
+const steps = [
+  {
+    title: "claim an address",
     required: true,
-    text: "Pick yourname.hasaweb.site. Continuing reserves it for you; it doesn't create a public site.",
+    body: (
+      <>
+        <span className="step-address">
+          <strong>maya</strong>.hasaweb.site
+        </span>
+        <span className="step-available">✓ available</span>
+      </>
+    ),
   },
   {
-    name: "Profile",
+    title: "add a face and a bio",
     required: true,
-    text: "Your name, a short bio, an avatar and a banner, cropped to fit.",
+    body: (
+      <span className="step-profile">
+        <Sprite name="a_maya" />
+        <span className="step-profile-lines">
+          <span />
+          <span />
+          <span />
+        </span>
+      </span>
+    ),
   },
   {
-    name: "Links",
+    title: "add one link",
     required: true,
-    text: "At least one link or email visitors can use to reach you.",
+    body: (
+      <>
+        <span className="step-links">
+          <span data-on="">github ✓</span>
+          <span>email</span>
+          <span>+</span>
+        </span>
+        <span className="step-link-url">github.com/mayaokafor</span>
+      </>
+    ),
   },
   {
-    name: "Skills",
+    title: "press publish",
     required: false,
-    text: "The technologies you use. Skip it if you like.",
-  },
-  {
-    name: "Projects",
-    required: false,
-    text: "What you built and your part in it. Skip it if you like.",
-  },
-  {
-    name: "GitHub",
-    required: false,
-    text: "A contribution graph, with private activity only if you allow it.",
+    body: (
+      <>
+        <span className="step-publish">publish</span>
+        <span className="step-live">
+          <span className="live-dot" />
+          you&rsquo;re live
+        </span>
+      </>
+    ),
   },
 ];
 
 const questions = [
   {
-    question: "Is hasaweb.site free?",
+    question: "is it really free?",
     answer:
-      "Yes. Create one portfolio with a public subdomain. No subscription or payment details.",
+      "yes. building, publishing and hosting cost nothing, and there is no card to enter.",
   },
   {
-    question: "Can I make more than one portfolio?",
+    question: "do i need to know how to code?",
     answer:
-      "No. Each account has one portfolio, built on one template, at one address.",
+      "no. you fill in your details and pick a look. the layout, the hosting and the address are handled for you.",
   },
   {
-    question: "Do I need to know design or code?",
+    question: "who can see my portfolio while i work on it?",
     answer:
-      "No. The template handles the layout. You add your profile and any optional sections. There is no hosting to set up and no domain to buy.",
+      "only you. choosing an address during setup reserves it for you but creates no public site. visitors see your portfolio once you press publish.",
   },
   {
-    question: "Can I use my own domain?",
-    answer:
-      "The first release uses yourname.hasaweb.site. Custom domains are outside this release.",
+    question: "how do i sign in?",
+    answer: "with github or google. there are no passwords to remember.",
   },
   {
-    question: "How do I update my website?",
+    question: "can i change things after publishing?",
     answer:
-      "Return to your saved draft, edit your content, preview, and publish. Your public address stays the same.",
+      "yes. edit your draft, preview it, and publish again. your address stays the same.",
+  },
+  {
+    question: "is my email address shown?",
+    answer:
+      "only if you add it as a link yourself. the contact form delivers messages to your inbox without showing your address.",
+  },
+  {
+    question: "can i have more than one portfolio?",
+    answer: "no. each account has one portfolio, at one address.",
+  },
+  {
+    question: "can i use my own domain?",
+    answer:
+      "not in this release. every portfolio lives at yourname.hasaweb.site, so there is no domain to buy.",
   },
 ];
 
+/** A ragged pixel skyline for the top of the closing scene. */
+function skyline(seed: number, columns: number) {
+  let value = seed;
+  const random = () => {
+    value = (value * 9301 + 49297) % 233280;
+    return value / 233280;
+  };
+  const points: string[] = ["0% 100%", "0% 0%"];
+  let x = 0;
+  while (x < columns) {
+    const width = 1 + Math.floor(random() * 4);
+    const depth = Math.floor(random() * 6) * 8;
+    const left = ((x / columns) * 100).toFixed(3);
+    const right = ((Math.min(columns, x + width) / columns) * 100).toFixed(3);
+    points.push(`${left}% ${depth}px`, `${right}% ${depth}px`);
+    x += width;
+  }
+  points.push("100% 0%", "100% 100%");
+  return `polygon(${points.join(",")})`;
+}
+
+const crowd = ["a_maya", "a_leo", "a_aisha", "a_sam"] as const;
+
 export default function HomePage() {
   return (
-    <div className="landing">
+    <div className="landing" id="top">
       <style>{previewFontFaces()}</style>
-      <header className="landing-nav">
-        <Brand />
-        <nav aria-label="Main">
-          <a href="#example">Example</a>
-          <a href="#components">Components</a>
-          <a href="#how-it-works">How it works</a>
-          <Link className="ghost-button" href="/sign-in">
-            Sign in
-          </Link>
-          <Link className="primary-button" href="/sign-in">
-            Start building
-          </Link>
-        </nav>
-      </header>
+      <LandingMotion />
+      <LandingNav />
 
       <main>
-        <section className="landing-hero" aria-labelledby="hero-title">
-          <img
-            className="hero-background"
-            src="/landing/hero-background.webp"
-            alt=""
-          />
-          <h1 id="hero-title">
-            <span>Your profile.</span>
-            <strong>Now a website.</strong>
+        <section className="hero" aria-labelledby="hero-title">
+          <h1 id="hero-title" className="hero-title">
+            <span className="hero-word">everyone</span>
+            <Sprite name="s_house" eager className="hero-house" />
+            <span className="hero-word">hasaweb.site</span>
           </h1>
-          <picture className="hero-fan">
-            <source
-              media="(max-width: 760px)"
-              srcSet="/landing/profile-fan-mobile.webp"
-              width="339"
-              height="324"
-            />
-            <img
-              src="/landing/profile-fan.webp"
-              alt="Seven example profiles in different colors and fonts: an illustrator, a developer, a designer, a photographer, a writer, an animator and an architect."
-              width="1174"
-              height="402"
-            />
-          </picture>
           <p className="hero-lead">
-            Turn your profile and projects into a personal website. No code or
-            hosting setup.
+            a portfolio at yourname.hasaweb.site with your projects, skills and
+            links. pick a look, press publish, send the link. no code, no
+            hosting, no bill.
           </p>
-          <AddressStart />
+          <AddressStart variant="hero" />
+          <div className="hero-stage" data-progress="">
+            <Sprite name="s_cat" eager className="hero-cat-sticker" />
+            <div className="hero-stage-frame">
+              <Sprite name="x_hero" eager className="hero-stage-art" />
+              <div className="hero-neighbours" aria-hidden="true">
+                <Sprite name="a_leo" eager />
+                <Sprite name="a_aisha" eager />
+                <Sprite name="a_sam" eager />
+              </div>
+              <HeroDemo />
+              <p className="hero-toast" aria-hidden="true">
+                <span className="live-dot" />
+                you&rsquo;re live at <strong>maya.hasaweb.site</strong>
+              </p>
+            </div>
+          </div>
         </section>
 
-        <p className="landing-offer">
-          Free to start. One portfolio. Your own subdomain.
-        </p>
-
-        <section
-          id="example"
-          className="landing-section"
-          aria-labelledby="example-title"
-        >
-          <h2 id="example-title">
-            Your work.
-            <br />
-            Your own place.
-          </h2>
-          <p className="section-lead">
-            A familiar profile, with space for projects, skills, and the person
-            behind them.
-          </p>
-          <div className="example-frame">
-            <div className="example-profile">
-              <img
-                className="example-banner"
-                src="/landing/example/banner.webp"
-                alt=""
-              />
-              <div className="example-identity">
-                <img
-                  className="example-avatar"
-                  src="/landing/example/avatar.webp"
-                  alt="Illustrated portrait of Umer Aamir"
-                  width="212"
-                  height="220"
-                />
-                <p className="example-name">Umer Aamir</p>
-                <ul className="example-chips" aria-label="Profile links">
-                  <li>@umeraamir09</li>
-                  <li>@umrooGRR</li>
-                </ul>
-                <p className="example-bio">
-                  I build thoughtful web experiences, draw playful things, and
-                  make technology feel a little more human. Usually exploring
-                  the space between design, code, and self-hosting.
-                </p>
-                <p className="example-location">Pakistan</p>
+        <div className="tapes" aria-hidden="true" data-progress="">
+          {[0, 1].map((tape) => (
+            <div className="tape" data-tape={tape} key={tape}>
+              <div className="tape-track">
+                {[0, 1].map((copy) => (
+                  <span className="tape-run" key={copy}>
+                    {(tape ? [...tapeNames].reverse() : tapeNames).map(
+                      (name, index) => (
+                        <span className="tape-item" key={name}>
+                          <strong>{name}</strong>.hasaweb.site
+                          <Sprite
+                            name={
+                              tapeSprites[
+                                (index + tape) % tapeSprites.length
+                              ] ?? "s_star"
+                            }
+                          />
+                        </span>
+                      ),
+                    )}
+                    <span className="tape-item" data-you="">
+                      <strong>
+                        <YourName />
+                      </strong>
+                      .hasaweb.site
+                      <Sprite name="s_sparkles" />
+                    </span>
+                  </span>
+                ))}
               </div>
             </div>
-            <h3 className="example-heading">Selected projects</h3>
-            {[
-              {
-                title: "UmrFlix",
-                summary:
-                  "A movie discovery interface with project and demo links.",
-                image: "/landing/example/umrflix.webp",
-              },
-              {
-                title: "Umroo’s Music Mixer",
-                summary: "A music playlist builder with a personal touch.",
-                image: "/landing/example/music-mixer.webp",
-              },
-            ].map((project) => (
-              <article className="example-project" key={project.title}>
-                <img src={project.image} alt="" width="1600" height="830" />
-                <div>
-                  <h4>{project.title}</h4>
-                  <p>{project.summary}</p>
-                  <ul className="example-chips" aria-label="Technologies">
-                    <li>Next.js</li>
-                    <li>Automation</li>
-                  </ul>
-                </div>
-              </article>
-            ))}
-          </div>
-          <div className="example-footer">
-            <p className="caption">
-              Example portfolio by Umer Aamir, published with hasaweb.site.
-            </p>
-            <a className="secondary-button" href={EXAMPLE_URL}>
-              Open the live example
-            </a>
-          </div>
+          ))}
+        </div>
+
+        <section className="statement" aria-label="How it goes">
+          <p data-progress="enter">
+            {statement.map((word, index) =>
+              word.startsWith("s_") ? (
+                <Sprite
+                  // biome-ignore lint/suspicious/noArrayIndexKey: Fixed text.
+                  key={index}
+                  name={word as SpriteName}
+                  className="statement-sprite"
+                  style={{ "--i": index } as CSSProperties}
+                />
+              ) : (
+                <span
+                  // biome-ignore lint/suspicious/noArrayIndexKey: Fixed text.
+                  key={index}
+                  className="statement-word"
+                  style={{ "--i": index } as CSSProperties}
+                >
+                  {word}{" "}
+                </span>
+              ),
+            )}
+          </p>
         </section>
 
         <section
-          id="components"
-          className="landing-section landing-surface"
-          aria-labelledby="components-title"
+          id="examples"
+          className="section examples"
+          aria-labelledby="examples-title"
         >
-          <h2 id="components-title">
-            Add the parts that
-            <br />
-            tell your story.
-          </h2>
-          <p className="section-lead">
-            Start with your profile. Add the sections you need and put them in
-            your order.
-          </p>
-          <div className="component-preview">
-            <ul className="component-rows">
-              {featured.map((type) => (
-                <li key={type}>
-                  <span className="component-name">
-                    {landingComponents[type].name}
-                  </span>
-                  <span>{landingComponents[type].description}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="component-sample" aria-hidden="true">
-              <div className="graph-card">
-                <p>Building, bit by bit</p>
-                <div className="graph">
-                  {graph.map((level, index) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: A fixed decorative grid.
-                    <span key={index} data-level={level} />
-                  ))}
-                </div>
-              </div>
-              <ul className="skill-chips">
-                {[
-                  "JavaScript",
-                  "TypeScript",
-                  "React.js",
-                  "Next.js",
-                  "Node.js",
-                  "Tailwind CSS",
-                  "Python",
-                  "PostgreSQL",
-                ].map((skill) => (
-                  <li key={skill}>{skill}</li>
+          <header className="section-heading" data-reveal="">
+            <h2 id="examples-title">
+              a street full
+              <br />
+              of websites.
+            </h2>
+            <div className="section-aside">
+              <p>
+                same template, six themes, a different person behind every door.
+                here are four, and a real one.
+              </p>
+              <a className="px-tag" data-color="lime" href={EXAMPLE_URL}>
+                open the live example ↗
+              </a>
+            </div>
+          </header>
+          <div className="street" data-reveal="">
+            <div className="street-scene">
+              <Sprite name="x_street" className="street-art" />
+              <ul className="street-signs">
+                {street.map((house, index) => (
+                  <li
+                    key={house.name ?? "you"}
+                    style={{ "--i": index } as CSSProperties}
+                  >
+                    {house.name === "jun" ? (
+                      <span className="street-sign">
+                        <strong>jun.hasaweb.site</strong>
+                        <span>{house.theme}</span>
+                      </span>
+                    ) : house.name ? (
+                      <a
+                        href={`#neighbour-${house.name}`}
+                        className="street-sign"
+                      >
+                        <strong>{house.name}.hasaweb.site</strong>
+                        <span>{house.theme}</span>
+                      </a>
+                    ) : (
+                      <a href="#top" className="street-sign" data-you="">
+                        <strong>this one?</strong>
+                        <span>
+                          <YourName />
+                          .hasaweb.site
+                        </span>
+                      </a>
+                    )}
+                  </li>
                 ))}
               </ul>
             </div>
           </div>
-          <h3 className="component-more-title">Also included</h3>
-          <ul className="component-more">
-            {others.map((type) => (
-              <li key={type}>
-                <span className="component-name">
-                  {landingComponents[type].name}
-                </span>
-                <span>{landingComponents[type].description}</span>
+          <ul className="neighbour-cards" aria-label="Sample Websites">
+            {neighbours.map((person, index) => (
+              <li
+                key={person.id}
+                id={`neighbour-${person.id}`}
+                className="neighbour-card"
+                data-reveal=""
+                style={
+                  {
+                    ...previewTokens(person.theme, "light"),
+                    "--i": index,
+                  } as CSSProperties
+                }
+              >
+                <span
+                  className="neighbour-banner"
+                  style={{
+                    backgroundImage: `url(${spriteUrl(person.banner)})`,
+                  }}
+                />
+                <Sprite name={person.avatar} className="neighbour-avatar" />
+                <h3>{person.name}</h3>
+                <p>{person.role}</p>
+                <p className="neighbour-meta">
+                  <span>
+                    <span className="neighbour-swatch" />
+                    {person.theme}
+                  </span>
+                  <span>{person.id}.hasaweb.site</span>
+                </p>
               </li>
             ))}
           </ul>
         </section>
 
+        <section id="blocks" className="blocks" aria-labelledby="blocks-title">
+          <div className="blocks-panel" data-progress="">
+            <span className="blocks-bits" aria-hidden="true">
+              {Array.from({ length: 28 }, (_, index) => (
+                <span
+                  // biome-ignore lint/suspicious/noArrayIndexKey: Fixed decoration.
+                  key={index}
+                  style={
+                    {
+                      "--x": `${(index * 37) % 100}%`,
+                      "--y": `${(index * 61) % 100}%`,
+                      "--s": `${6 + ((index * 7) % 4) * 4}px`,
+                      "--d": `${0.4 + ((index * 13) % 10) / 10}`,
+                    } as CSSProperties
+                  }
+                />
+              ))}
+            </span>
+            <header className="blocks-heading" data-reveal="">
+              <h2 id="blocks-title">stack the blocks you need.</h2>
+              <p>your profile sits on top. drag the rest into any order.</p>
+            </header>
+            <BlockStack />
+          </div>
+        </section>
+
         <section
-          id="appearance"
-          className="landing-section"
-          aria-labelledby="appearance-title"
+          id="themes"
+          className="section themes"
+          aria-labelledby="themes-title"
         >
-          <h2 id="appearance-title">Make it feel like you.</h2>
-          <p className="section-lead">
-            Choose a theme, font, and starting mode. Add a banner, an avatar, an
-            avatar decoration (
-            {landingDecorations
-              .map((decoration) => decoration.name)
-              .join(" or ")}
-            ) and an optional Face Reveal photo.
-          </p>
-          <AppearancePreview />
-          <p className="caption">
-            One template. Your content stays in place when you change its
-            appearance.
-          </p>
+          <header className="section-heading" data-reveal="">
+            <h2 id="themes-title">
+              customize
+              <br />
+              to your liking.
+              <Sprite name="s_palette" className="themes-palette" />
+            </h2>
+            <div className="section-aside">
+              <p>
+                pick a theme, or one color of your own. light and dark versions
+                come with it.
+              </p>
+            </div>
+          </header>
+          <StyleStudio />
+        </section>
+
+        <section className="section cost" aria-labelledby="cost-title">
+          <header className="section-heading" data-reveal="">
+            <h2 id="cost-title">what it costs.</h2>
+            <div className="section-aside">
+              <p>
+                no card, no trial, no catch at checkout because there is no
+                checkout.
+              </p>
+            </div>
+          </header>
+          <div className="cost-stage">
+            <div className="cost-zero" data-reveal="">
+              <p
+                className="cost-amount"
+                data-progress=""
+                style={
+                  { "--art": `url(${spriteUrl("x_hero")})` } as CSSProperties
+                }
+              >
+                <span className="cost-amount-shadow" aria-hidden="true">
+                  $0
+                </span>
+                <span className="cost-amount-fill">$0</span>
+              </p>
+              <ul className="cost-facts">
+                <li data-color="green">free to build and publish</li>
+                <li data-color="sky">no card to sign up</li>
+                <li data-color="pink">one portfolio per person</li>
+              </ul>
+            </div>
+            <Receipt />
+          </div>
         </section>
 
         <section
           id="how-it-works"
-          className="landing-section landing-surface"
-          aria-labelledby="setup-title"
+          className="section how"
+          aria-labelledby="how-title"
         >
-          <h2 id="setup-title">
-            A few steps,
-            <br />
-            then it&rsquo;s yours.
-          </h2>
-          <p className="section-lead">
-            Sign in with GitHub or Google. A short setup prepares your private
-            portfolio before you open the editor. Address, Profile and Links are
-            required; there is no way around them. Skills, Projects and GitHub
-            are optional and you can skip them.
-          </p>
-          <ol className="setup-steps">
-            {setupSteps.map((step) => (
-              <li key={step.name}>
-                <span className="setup-badge" data-required={step.required}>
-                  {step.required ? "Required" : "Optional"}
+          <header className="section-heading" data-reveal="">
+            <h2 id="how-title">
+              from sign-in to live
+              <br />
+              in about 15 minutes.
+            </h2>
+            <div className="section-aside">
+              <p>
+                sign in with github or google. an address, a profile and one
+                link come first, every time. the rest can wait.
+              </p>
+            </div>
+          </header>
+          <div className="how-track" data-progress="enter" data-stages="5">
+            <div className="road" aria-hidden="true">
+              <Sprite name="x_road" className="road-art" />
+              {[1, 2, 3, 4].map((step) => (
+                <span key={step} className="road-sign" data-step={step}>
+                  {step}
                 </span>
-                <h3>{step.name}</h3>
-                <p>{step.text}</p>
-              </li>
-            ))}
-          </ol>
-          <p className="section-note">
-            Then review your private portfolio, open the editor, and publish
-            when you&rsquo;re ready. Nothing is public until you do.
+              ))}
+              <span className="road-live">
+                <span className="live-dot" />
+                live
+              </span>
+              <Sprite name="a_maya" className="road-walker" />
+            </div>
+            <ol className="how-steps">
+              {steps.map((step, index) => (
+                <li
+                  key={step.title}
+                  className="how-step"
+                  data-step={index + 1}
+                  style={{ "--i": index } as CSSProperties}
+                >
+                  <span className="how-step-number" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <h3>{step.title}</h3>
+                  {step.required && (
+                    <span className="how-step-must">required</span>
+                  )}
+                  <span className="how-step-body" aria-hidden="true">
+                    {step.body}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <p className="how-optional" data-reveal="">
+            <span className="how-optional-lead">later, if you like:</span>
+            <span>
+              <Sprite name="s_tools" /> skills
+            </span>
+            <span>
+              <Sprite name="s_box" /> projects
+            </span>
+            <span>
+              <Sprite name="s_github" /> github graph
+            </span>
           </p>
+        </section>
+
+        <section className="share" aria-labelledby="share-title">
+          <div className="share-panel" data-progress="">
+            <span className="share-sky" aria-hidden="true">
+              <Sprite name="s_cloud" className="share-cloud share-cloud-1" />
+              <Sprite name="s_cloud" className="share-cloud share-cloud-2" />
+              <Sprite name="s_cloud" className="share-cloud share-cloud-3" />
+              <Sprite name="s_cloud" className="share-cloud share-cloud-4" />
+              <Sprite name="s_cloud" className="share-cloud share-cloud-5" />
+              <Sprite name="s_rocket" className="share-rocket" />
+              <Sprite name="s_envelope" className="share-envelope" />
+              <Sprite name="s_mailbox" className="share-mailbox" />
+            </span>
+            <header className="share-heading" data-reveal="">
+              <h2 id="share-title">send it to anyone.</h2>
+              <p>one link, with your name in it.</p>
+            </header>
+            <div className="share-postcard-wrap" data-reveal="">
+              <ul className="share-tags" aria-label="Where it goes">
+                <li>recruiter inbox</li>
+                <li>linkedin bio</li>
+                <li>the group chat</li>
+                <li>github readme</li>
+                <li>email signature</li>
+              </ul>
+              <div className="postcard">
+                <p className="postcard-message">
+                  hi!
+                  <br />
+                  <br />i finally made a website. it has my projects, my github
+                  graph and a small orange cat.
+                  <br />
+                  <br />
+                  have a look →
+                  <br />
+                  <br />
+                  <span className="postcard-sign">
+                    <YourName fallback="maya" />
+                  </span>
+                </p>
+                <div className="postcard-address">
+                  <span className="postcard-postmark" aria-hidden="true">
+                    hasaweb
+                    <br />
+                    open
+                  </span>
+                  <span className="postcard-stamp" aria-hidden="true">
+                    <Sprite name="s_house" />
+                    <span>$0</span>
+                  </span>
+                  <span className="postcard-rules" aria-hidden="true" />
+                  <p>
+                    <span>to</span> anyone with the link
+                  </p>
+                  <p>
+                    <span>at</span>{" "}
+                    <strong>
+                      <YourName fallback="maya" />
+                      .hasaweb.site
+                    </strong>
+                  </p>
+                </div>
+              </div>
+            </div>
+            <ShareBar />
+          </div>
         </section>
 
         <section
-          className="landing-section landing-address"
-          aria-labelledby="address-title"
+          id="questions"
+          className="section questions"
+          aria-labelledby="questions-title"
         >
-          <h2 id="address-title">
-            A name. A link.
-            <br />A website.
-          </h2>
-          <p className="section-lead">
-            Publish at yourname.hasaweb.site. Share it with employers,
-            collaborators, or anyone you want to meet.
-          </p>
-          <p className="address-sample">
-            <strong className="address-name">umer</strong>.hasaweb.site
-          </p>
-          <p className="caption">
-            Choosing an address during setup reserves it for you but creates no
-            public site. It becomes yours for good on your first successful
-            publication. Hosting is included; there is no domain to buy.
-          </p>
-        </section>
-
-        <section className="landing-section" aria-labelledby="faq-title">
-          <h2 id="faq-title">
-            A few things
-            <br />
-            you might ask.
-          </h2>
+          <div className="questions-side" data-reveal="">
+            <h2 id="questions-title">questions.</h2>
+            <p>
+              nothing goes public until you press publish, so signing in to look
+              around is safe.
+            </p>
+            <Sprite name="s_cat" className="questions-cat" />
+          </div>
           <div className="faq">
-            {questions.map((item) => (
-              <details key={item.question}>
-                <summary>{item.question}</summary>
-                <p>{item.answer}</p>
+            {questions.map((item, index) => (
+              <details
+                key={item.question}
+                name="faq"
+                open={index === 0}
+                data-reveal=""
+                style={{ "--i": index } as CSSProperties}
+              >
+                <summary>
+                  {item.question}
+                  <span className="faq-mark" aria-hidden="true" />
+                </summary>
+                <p className="faq-answer">{item.answer}</p>
               </details>
             ))}
           </div>
         </section>
 
         <section
-          className="landing-section landing-closing"
-          aria-labelledby="closing-title"
+          className="move-in"
+          aria-labelledby="move-in-title"
+          style={{ "--skyline": skyline(7, 60) } as CSSProperties}
+          data-progress=""
         >
-          <h2 id="closing-title">
-            Your next introduction
-            <br />
-            starts here.
-          </h2>
-          <Link className="primary-button" href="/sign-in">
-            Start building
-          </Link>
+          <Sprite name="x_sunset" className="move-in-art" />
+          <div className="move-in-content" data-reveal="">
+            <h2 id="move-in-title">move in.</h2>
+            <p>
+              your address is waiting. it takes one name and about 15 minutes.
+            </p>
+            <AddressStart
+              variant="closing"
+              hint="free, and nothing goes public until you publish"
+            />
+          </div>
+          <div className="move-in-crowd" aria-hidden="true">
+            {crowd.map((name, index) => (
+              <Sprite
+                key={name}
+                name={name}
+                style={{ "--i": index } as CSSProperties}
+              />
+            ))}
+            <Sprite
+              name="s_cat"
+              className="move-in-cat"
+              style={{ "--i": 4 } as CSSProperties}
+            />
+          </div>
         </section>
       </main>
 
       <footer className="landing-footer">
-        <div>
-          <p className="caption">A project by Umer Aamir.</p>
-          <Link className="ghost-button" href="/sign-in">
-            Sign in
-          </Link>
+        <div className="landing-footer-top">
+          <div>
+            <Link
+              className="landing-logo"
+              href="/"
+              aria-label="hasaweb.site home"
+            >
+              <Sprite name="s_house" className="landing-logo-mark" />
+              <span>hasaweb.site</span>
+            </Link>
+            <p>a little website for everyone.</p>
+          </div>
+          <nav aria-label="Footer">
+            <div>
+              <p>product</p>
+              <a href="#examples">examples</a>
+              <a href="#blocks">blocks</a>
+              <a href="#themes">themes</a>
+              <a href="#how-it-works">how it works</a>
+              <a href="#questions">questions</a>
+            </div>
+            <div>
+              <p>account</p>
+              <Link href="/sign-in">start building</Link>
+              <Link href="/sign-in">sign in</Link>
+              <a href={EXAMPLE_URL}>live example</a>
+            </div>
+          </nav>
         </div>
-        <p className="footer-lockup" aria-hidden="true">
-          <span className="brand-mark">
-            <span />
-          </span>
-          hasaweb.site
+        <p className="landing-footer-note">
+          made in a tiny pixel town by umer aamir. the people and websites on
+          this page are samples.
         </p>
+        <div className="landing-footer-street" aria-hidden="true" />
       </footer>
     </div>
   );

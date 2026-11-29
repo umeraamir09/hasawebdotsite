@@ -1,8 +1,11 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { componentRegistry } from "@hasaweb/schema";
 import { appearanceCatalog } from "@hasaweb/theme";
+import { generatePalette } from "@hasaweb/theme/palette";
 import { describe, expect, it } from "vitest";
 import {
+  customPreviewTokens,
+  hueSeed,
   landingComponents,
   landingDecorations,
   landingFonts,
@@ -10,6 +13,7 @@ import {
   previewFontFaces,
   previewFontFamily,
   previewTokens,
+  sprites,
 } from "./landing";
 
 describe("entry page content", () => {
@@ -62,5 +66,31 @@ describe("entry page content", () => {
       );
       expect(previewFontFamily(font.id)).toContain(font.fallback);
     }
+  });
+
+  it("previews a custom color with the editor's generated palette", () => {
+    for (const hue of [0, 95, 205, 280, 359]) {
+      const seed = hueSeed(hue);
+      expect(seed).toMatch(/^#[0-9a-f]{6}$/);
+      for (const mode of ["light", "dark"] as const) {
+        const palette = generatePalette(seed)[mode];
+        const tokens = customPreviewTokens(seed, mode);
+        expect(tokens["--pv-page"]).toBe(palette.page);
+        expect(tokens["--pv-accent"]).toBe(palette.accent);
+        expect(tokens["--pv-on-accent"]).toBe(palette.onAccent);
+      }
+    }
+  });
+
+  it("lists exactly the pixel-town files it serves", async () => {
+    const files = await readdir(
+      new URL("../public/landing/town/", import.meta.url),
+    );
+    expect(
+      files
+        .filter((file) => file.endsWith(".webp"))
+        .map((file) => file.slice(0, -5))
+        .sort(),
+    ).toEqual(Object.keys(sprites).sort());
   });
 });
