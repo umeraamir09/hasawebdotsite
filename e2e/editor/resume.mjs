@@ -216,13 +216,13 @@ export async function checkResumeJourney({
 
       mark("rejected files");
       // Non-PDF and oversized files are rejected before upload.
-      await upload.getByLabel("Upload resume PDF").setInputFiles({
+      await upload.getByLabel(/^(Upload|Replace) resume PDF$/).setInputFiles({
         name: "resume.png",
         mimeType: "image/png",
         buffer: image,
       });
       await upload.getByRole("alert").getByText("Choose a PDF file.").waitFor();
-      await upload.getByLabel("Upload resume PDF").setInputFiles({
+      await upload.getByLabel(/^(Upload|Replace) resume PDF$/).setInputFiles({
         name: "large.pdf",
         mimeType: "application/pdf",
         buffer: pdf("too large", RESUME_BYTES + 1),
@@ -239,7 +239,7 @@ export async function checkResumeJourney({
       mark("upload at the limit");
       // A file at exactly the limit uploads and attaches to the draft.
       const first = pdf("first resume", RESUME_BYTES);
-      await upload.getByLabel("Upload resume PDF").setInputFiles({
+      await upload.getByLabel(/^(Upload|Replace) resume PDF$/).setInputFiles({
         name: "resume.pdf",
         mimeType: "application/pdf",
         buffer: first,
