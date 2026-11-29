@@ -26,14 +26,14 @@ How hasaweb.site is built and the contracts new work must keep. [product.md](pro
     platform CSS/JS)                     | Cron (sweeps, cleanup)              |
                                          +-----------------+-------------------+
                                                            |
-                                            GitHub API, Resend, cache purge
+                              GitHub API, Resend, Open-Meteo, cache purge
 ```
 
 | Worker | Responsibility |
 | --- | --- |
 | `web` | Next.js app and Better Auth. Handlers that run **before OpenNext**: private uploads and asset reads (`/api/assets/*`), setup check/handoff, full-page draft preview (`/preview*`), the editor preview iframe (`/editor/preview`), and forwarding of `/api/owner/*` to jobs. Never serves portfolios. |
 | `site` | Resolves claimed `*.hasaweb.site` hosts and the public asset host through the active version's manifest, streams R2 files, denies unknown/unpublished hosts. Serves `/_/github.json` and `/_/contact`. Imports no React. |
-| `jobs` | Named Hono `OwnerApi` for every hot owner route (provisioning, drafts, progress, recovery, address, publication, GitHub), the bounded publication dispatcher, Queue consumers and cron. Its default HTTP entry exposes no owner routes. |
+| `jobs` | Named Hono `OwnerApi` for every hot owner route (provisioning, drafts, progress, recovery, address, publication, GitHub, time zone lookup), the bounded publication dispatcher, Queue consumers and cron. Its default HTTP entry exposes no owner routes. |
 
 Keeping hot owner APIs out of OpenNext is deliberate: measured OpenNext handlers and whole-document 1 MiB saves exceeded the CPU budget. Do not add whole-draft parsing, validation or serialization to a hot path.
 
@@ -175,6 +175,10 @@ The client lives in [`apps/web/lib/draft`](../apps/web/lib/draft/README.md); the
 
 [Protocol](../apps/web/lib/assets/README.md). JPEG/PNG/WebP up to 5,242,880 bytes, PDF up to 10,485,760 bytes. The client validates, crops, resizes and re-encodes images on a canvas (stripping EXIF). `PUT /api/assets` streams to the draft bucket after purpose, signature and actual-byte checks; the asset becomes `ready` only after complete validated bytes and a repeated persisted authorization check. The draft references an asset only once it is ready, so a failed replacement leaves the previous asset in use. Abandoned and unreferenced uploads are collected later (Phase 51, see [Operations](#9-operations)). Only finished crops are stored; no source images or crop metadata. Provider photos are fetched server-side from the approved GitHub/Google hosts (`GET /api/assets/provider-photo`), then cropped and uploaded like any file.
 
+### Time zone lookup
+
+`POST /api/owner/time-zone` takes `{ location }` from a signed-in owner and returns `{ timeZone }`, an IANA name or null, without changing the draft. The jobs Worker asks Open-Meteo's geocoding search (`https://geocoding-api.open-meteo.com/v1/search`, no key) for one result, first with the whole location (at most 100 characters) and then with the text before the first comma. Each request has a 3-second timeout, follows no redirects and reads at most 32 KiB. Zod checks the response, and the zone must match `timeZoneSchema` and be known to the runtime's `Intl`. A failed lookup returns 503 `unavailable`. `GEOCODING_ORIGIN` points it at a stand-in, honoured only in `local`/`test`. The editor sends the location here, never to Open-Meteo, and visitors' browsers compute the clock with `Intl.DateTimeFormat`.
+
 ### Address reservation and claim
 
 - Availability checks reserve nothing. A confirmed Address save inserts an exclusive `held` row for the portfolio and updates the `requestedSubdomain` mirror in the same D1 batch as the revision CAS, with a durable `address_confirmation` receipt.
@@ -191,7 +195,7 @@ Implemented end to end locally; owner routes are `POST /api/owner/publication/*`
 3. **Commit.** One guarded D1 batch verifies the expected state, converts the hold to a claim on first Publish (or verifies the existing claim), moves `published_version`, marks the new version live and records a durable receipt. A retry of a committed publication returns the receipt; a delayed retry can never restore an older version.
 4. **Cleanup.** A checkpointed operation scans superseded manifests in batches of eight, deletes removed public uploads, verifies absence and keeps private assets and unchanged retained files.
 
-Failure before commit leaves the pointer and namespace row untouched. After commit, cleanup failure reports that the new version is live and offers Retry. Its final homepage check runs only while the portfolio is still published; after Unpublish that withdrawal verifies absence instead. `PUBLICATION_RENDERER_VERSION` is `publication-v10`; retain content-hashed platform files so old versions keep working.
+Failure before commit leaves the pointer and namespace row untouched. After commit, cleanup failure reports that the new version is live and offers Retry. Its final homepage check runs only while the portfolio is still published; after Unpublish that withdrawal verifies absence instead. `PUBLICATION_RENDERER_VERSION` is `publication-v11`; retain content-hashed platform files so old versions keep working.
 
 **Search and sharing metadata.** `resolveSeo` (`packages/schema`) is the one rule for the editor's sharing preview and Publish: an owner override wins, otherwise the title is the profile name, the description is the bio clipped to 160 characters on a word boundary, and the image is a generated profile card. Finalization reads bounded prefixes of the sealed source and writes each page's `<title>`, description, canonical URL, Open Graph tags and `twitter:card` into its immutable document. Case studies are titled `{project} · {name}` and `/resume` `Resume · {name}`. The sharing image is the version's published asset URL on the asset host, so it stops serving when a later version drops it.
 
