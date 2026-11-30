@@ -297,6 +297,54 @@ describe("entry structure", () => {
       ).toBe(false);
   });
 
+  it("accepts a work logo and favicon, rejects other fields, and collects both references", () => {
+    const schema = componentRegistry["work-experience"].schema;
+    const entry = {
+      id: "work",
+      role: "Lead",
+      organization: "Acme",
+      organizationUrl: "https://acme.example/",
+      startDate: "2024-01",
+      current: true,
+      description: "",
+      logo: { assetId: "logo-upload" },
+      favicon: { assetId: "logo-icon", sourceUrl: "https://acme.example/" },
+    };
+    expect(schema.safeParse({ entries: [entry] }).success).toBe(true);
+    for (const bad of [
+      { logo: { assetId: "../logo" } },
+      { logo: { assetId: "logo-upload", url: "https://elsewhere.example/x" } },
+      { favicon: { assetId: "logo-icon" } },
+      { favicon: { assetId: "logo-icon", sourceUrl: "javascript:alert(1)" } },
+      {
+        favicon: { assetId: "logo-icon", sourceUrl: "https://a.example", x: 1 },
+      },
+    ])
+      expect(
+        schema.safeParse({ entries: [{ ...entry, ...bad }] }).success,
+      ).toBe(false);
+    const draft = draftSchema.parse(completeDraft());
+    draft.components.push({
+      id: "work-section",
+      type: "work-experience",
+      version: 1,
+      data: { entries: [entry] },
+    });
+    const logos = collectDraftAssetReferences(draft).filter(
+      (reference) => reference.kind === "logo",
+    );
+    expect(logos.map(({ assetId }) => assetId)).toEqual([
+      "logo-upload",
+      "logo-icon",
+    ]);
+    for (const reference of logos) {
+      let value: unknown = draft;
+      for (const key of reference.path)
+        value = (value as Record<string | number, unknown>)[key];
+      expect(value).toBe(reference.assetId);
+    }
+  });
+
   it("keeps credentials, fetched data and private recipient details out of component contracts", () => {
     expect(
       componentRegistry.github.schema.safeParse({

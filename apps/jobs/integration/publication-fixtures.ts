@@ -89,6 +89,39 @@ export function makeDraft(kind: string): DraftDoc {
         current: true,
         description: "Built useful things",
         organizationUrl: "https://example.test",
+        logo: { assetId: "work-logo" },
+        favicon: {
+          assetId: "work-stale-favicon",
+          sourceUrl: "https://example.test",
+        },
+      },
+      {
+        id: "role-icon",
+        role: "Intern",
+        organization: "Icon studio",
+        startDate: "2018-06",
+        endDate: "2018-09",
+        current: false,
+        description: "Showed the site icon",
+        organizationUrl: "https://icon.example.test",
+        favicon: {
+          assetId: "work-favicon",
+          sourceUrl: "https://icon.example.test",
+        },
+      },
+      {
+        id: "role-moved",
+        role: "Analyst",
+        organization: "Moved studio",
+        startDate: "2016-06",
+        endDate: "2016-09",
+        current: false,
+        description: "Its icon belongs to an older link",
+        organizationUrl: "https://moved.example.test",
+        favicon: {
+          assetId: "work-old-favicon",
+          sourceUrl: "https://old.example.test",
+        },
       },
     ];
     draft.profile.resume = { assetId: "resume" };
@@ -233,7 +266,10 @@ export function makeDraft(kind: string): DraftDoc {
   return serializeDraft(draft).draft;
 }
 export function assetReferences(draft: DraftDoc) {
-  const found = new Map<string, { id: string; purpose: string }>();
+  const found = new Map<
+    string,
+    { id: string; purpose: string; svg?: boolean }
+  >();
   function visit(value: unknown, path: string) {
     if (!value || typeof value !== "object") return;
     if ("assetId" in value && typeof value.assetId === "string") {
@@ -250,8 +286,15 @@ export function assetReferences(draft: DraftDoc) {
                   ? "resume"
                   : path.endsWith(".image")
                     ? "project"
-                    : "case_study";
-      found.set(value.assetId, { id: value.assetId, purpose });
+                    : path.endsWith(".logo") || path.endsWith(".favicon")
+                      ? "logo"
+                      : "case_study";
+      // Fetched favicons are stored as cleaned SVG, uploaded logos as PNG.
+      found.set(value.assetId, {
+        id: value.assetId,
+        purpose,
+        ...(path.endsWith(".favicon") ? { svg: true } : {}),
+      });
     }
     for (const [key, child] of Object.entries(value))
       visit(child, `${path ? `${path}.` : ""}${key}`);

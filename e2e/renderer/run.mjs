@@ -116,6 +116,9 @@ const media = {
     "apps/web/public/assets/ed716e56-02ad-4f30-a9e8-803c79346a83.png",
   "banner.png": "apps/web/public/auth/assembly-desktop.png",
   "face.png": "apps/web/public/auth/assembly-mobile.png",
+  "work-logo.png":
+    "apps/web/public/assets/ed716e56-02ad-4f30-a9e8-803c79346a83.png",
+  "work-icon.png": "apps/web/public/auth/assembly-mobile.png",
 };
 function authorized(request) {
   return request.headers.cookie
@@ -618,6 +621,19 @@ if (process.argv.includes("--serve")) {
           element.clientWidth,
           element.clientHeight,
         ]),
+        logos: [...content.querySelectorAll(".pf-work-logo")].map((element) => {
+          const style = getComputedStyle(element);
+          const image = element.querySelector("img");
+          return [
+            element.textContent,
+            image?.src.split("/").at(-1) ?? "",
+            element.clientWidth,
+            image?.clientWidth ?? 0,
+            style.borderTopColor,
+            style.backgroundColor,
+            style.borderRadius,
+          ];
+        }),
         boxes: [...content.querySelectorAll("[data-component]")].map(
           (element) => {
             const rect = element.getBoundingClientRect();
@@ -672,6 +688,44 @@ if (process.argv.includes("--serve")) {
         );
         assert.equal(preview.xss, false);
         if (name === "complete") {
+          // The uploaded logo wins over its favicon, a fetched icon fills the
+          // circle, and an icon fetched for another link falls back to the
+          // initial.
+          assert.deepEqual(
+            preview.logos.map(([text, file]) => [text, file]),
+            [
+              ["", "work-logo.png"],
+              ["", "work-icon.png"],
+              ["M", ""],
+            ],
+          );
+          for (const [, file, circle, image] of preview.logos)
+            if (file) assert.equal(image, circle, "the logo fills the circle");
+          if (width === 1280) {
+            await previewPage.emulateMedia({ colorScheme: "dark" });
+            await publicPage.emulateMedia({ colorScheme: "dark" });
+            for (const target of [frame, publicPage])
+              await target.waitForFunction(
+                () => document.documentElement.dataset.colorMode === "dark",
+              );
+            const dark = await frame.evaluate(semantic);
+            assert.deepEqual(
+              dark.logos,
+              (await publicPage.evaluate(semantic)).logos,
+              "work logos match in dark mode",
+            );
+            assert.notDeepEqual(
+              dark.logos[2]?.slice(4),
+              preview.logos[2]?.slice(4),
+              "the initial circle follows the color scheme",
+            );
+            await previewPage.emulateMedia({ colorScheme: "light" });
+            await publicPage.emulateMedia({ colorScheme: "light" });
+            for (const target of [frame, publicPage])
+              await target.waitForFunction(
+                () => document.documentElement.dataset.colorMode === "light",
+              );
+          }
           assert.deepEqual(
             preview.sections.map((entry) => entry[0]),
             [

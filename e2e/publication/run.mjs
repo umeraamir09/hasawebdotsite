@@ -641,14 +641,22 @@ try {
             ? 10485760
             : 5242880
           : 128;
-      const data = new Uint8Array(size).fill(42);
-      data.set(
-        ref.purpose === "resume"
-          ? Buffer.from("%PDF-1.7\n")
-          : [137, 80, 78, 71, 13, 10, 26, 10],
-      );
-      const contentType =
-        ref.purpose === "resume" ? "application/pdf" : "image/png";
+      const data = ref.svg
+        ? Buffer.from(
+            `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#1f8a70"/></svg>`,
+          )
+        : new Uint8Array(size).fill(42);
+      if (!ref.svg)
+        data.set(
+          ref.purpose === "resume"
+            ? Buffer.from("%PDF-1.7\n")
+            : [137, 80, 78, 71, 13, 10, 26, 10],
+        );
+      const contentType = ref.svg
+        ? "image/svg+xml"
+        : ref.purpose === "resume"
+          ? "application/pdf"
+          : "image/png";
       await sql(
         "INSERT INTO asset(id,portfolio_id,kind,content_type,bytes,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
         [
@@ -656,7 +664,7 @@ try {
           "s8-portfolio",
           ref.purpose,
           contentType,
-          size,
+          data.byteLength,
           "ready",
           now,
           now,
@@ -667,7 +675,7 @@ try {
         { method: "PUT", body: data },
       );
       assert.equal(result.status, 200, await result.text());
-      assets.set(ref.id, { hash: hash(data), size });
+      assets.set(ref.id, { hash: hash(data), size: data.byteLength });
     }
     await sql(
       "UPDATE portfolio SET draft=?,draft_rev=draft_rev+1 WHERE id='s8-portfolio'",
@@ -878,6 +886,22 @@ try {
       copied.some((asset) => asset.asset_id === "private-face"),
       draft.profile.faceReveal.enabled,
     );
+    // A logo wins over a favicon, and a favicon for another link is not shown,
+    // so neither the shadowed nor the stale one is published.
+    if (
+      draft.components.some((item) => item.id === "work") &&
+      !draft.samples["components.work"]
+    ) {
+      const copiedIds = new Set(copied.map((asset) => asset.asset_id));
+      assert.deepEqual(
+        ["work-logo", "work-favicon", "work-stale-favicon", "work-old-favicon"]
+          .filter((name) => copiedIds.has(name))
+          .sort(),
+        ["work-favicon", "work-logo"],
+      );
+      const icon = await request(`/asset?id=${id}&asset=work-favicon`);
+      assert.match(await icon.text(), /^<svg xmlns=/);
+    }
     for (const asset of copied) {
       const response = await request(`/asset?id=${id}&asset=${asset.asset_id}`),
         bytes = new Uint8Array(await response.arrayBuffer());
