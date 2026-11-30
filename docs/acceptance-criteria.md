@@ -186,10 +186,10 @@ Source: [Themes, custom color, fonts, and light/dark mode](product.md#12-themes-
 
 1. Exactly six preset themes are selectable: Leaf, Violet, Clay, Matcha, Strawberry and Coffee, each with light and dark palettes matching the approved catalog. Switching among them preserves profile content, component entries, component order, and the single template.
 2. Selecting any curated font applies it consistently to the portfolio, case studies, and resume page in preview and after Publish.
-3. Selecting one custom color generates light and dark values for page backgrounds, raised surfaces, text, borders, links, buttons, and interactive states. Both modes update in preview without a refresh.
-4. The interface explains automatic color adjustments. Measure generated text/background pairs and control indicators in both modes against the recorded contrast standard in the verification prerequisites below. Every supported preset and generated palette passes.
+3. Selecting one custom color makes it the page background of the mode it belongs to and selects that mode. It generates light and dark values for page backgrounds, raised surfaces, text, borders, links, buttons, and interactive states. Both modes update in preview without a refresh.
+4. Measure generated text/background pairs and control indicators in both modes against the recorded contrast standard in the verification prerequisites below. Every supported preset and generated palette passes. The Style panel shows no adjustment notes.
 5. Resetting custom colors restores the selected preset's palette. There are no controls to edit individual generated colors.
-6. Owners can select initial light, dark, or system mode. A fresh visitor session opens in the selected mode; system mode follows the visitor's light/dark preference. Visitors can switch modes on all public page types.
+6. Owners can select initial light, dark, or system mode. A fresh visitor session opens in the selected mode; system mode follows the visitor's light/dark preference. Visitors can switch modes on all public page types unless the owner turned the visitor switch off. With it off, the public pages have no light/dark button, a stored visitor choice is ignored, the Style panel disables System, and the editor's preview scheme button is disabled.
 7. Appearance settings apply across components and additional pages after Publish. Arbitrary positioning, custom CSS, per-component fonts, and alternative layouts are unavailable.
 
 ## 13. Upload handling

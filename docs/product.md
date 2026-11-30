@@ -196,10 +196,11 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 
 - Owners can choose among six preset visual themes: Leaf, Violet, Clay, Matcha, Strawberry and Coffee. Each has light and dark palettes. All use the single template; switching themes preserves content and component order. The [appearance catalog](appearance-catalog.md) records the approved IDs, colors, assets and defaults.
 - Owners can select a font from a curated list. Typography applies consistently to the portfolio, case studies, and resume page.
-- Custom color control accepts one owner-selected color. The builder automatically generates the other colors needed for both light and dark themes, including page backgrounds, raised surfaces, text, borders, links, buttons, and interactive states.
-- Generated palettes adjust colors for readable contrast. The builder explains automatic adjustments and previews both light and dark results immediately.
+- Custom color control accepts one owner-selected color, which becomes the page background. A light color is the light mode's page and a dark color is the dark mode's page; choosing it selects that mode. The builder generates every other color for both modes, including raised surfaces, text, borders, links, buttons, and interactive states, with dark text on a light page and light text on a dark page. In the other mode the chosen color is the link and button color on a deep or pale page of the same hue.
+- The owner can take the color from their banner or avatar, from a color field, or from anywhere on screen where the browser offers a screen color picker.
+- Generated palettes keep readable contrast without notes in the interface. The builder previews both light and dark results immediately.
 - Owners can reset custom colors to a preset. Editing every generated color individually is deferred.
-- Owners choose light, dark, or the visitor's system preference as the initial mode. Visitors can switch between light and dark on public pages.
+- Owners choose light, dark, or the visitor's system preference as the initial mode. By default visitors can switch between light and dark on public pages. An owner can turn that switch off; visitors then always see the owner's light or dark mode, and System is unavailable.
 - Shared settings apply across components and additional pages. Arbitrary positioning, custom CSS, per-component fonts, and extensive layout customization are deferred.
 
 Animated decorations autoplay unless the visitor requests reduced motion. Portfolio animations have no pause or play control. A reduced-motion cat uses the cleaned still; hands remain stationary with their original art. Changing motion preference takes effect immediately. Decoration selection works with Face Reveal off and remains above both images when it is on. These are trusted platform assets, not additional owner upload formats.

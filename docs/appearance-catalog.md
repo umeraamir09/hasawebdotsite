@@ -11,6 +11,7 @@ The approved themes, fonts, decorations and defaults. The source of truth is [`p
 | Font | DM Sans | `appearance.fontId = "dm-sans"` |
 | Initial mode | System | `appearance.colorMode = "system"` |
 | Custom color | None | `appearance.customColor` omitted |
+| Visitor light/dark switch | On | `appearance.modeToggle` omitted; `false` turns it off |
 | Decoration | None | `profile.decorationId` omitted (there is no `none` ID) |
 | Face Reveal | Off | `profile.faceReveal.enabled = false`, no second photo |
 
@@ -36,9 +37,9 @@ Each mode defines `page`, `surface`, `raised`, `text`, `muted`, `accent`, `onAcc
 
 Matcha, Strawberry and Coffee copy their semantic values exactly from the Figma variable collections. `packages/theme/src/figma-palettes.json` freezes those values and `catalog.test.ts` fails on drift.
 
-System mode follows the visitor's preference. An explicit visitor choice (stored in localStorage) overrides the owner's initial mode on every page of that portfolio.
+System mode follows the visitor's preference. An explicit visitor choice (stored in localStorage) overrides the owner's initial mode on every page of that portfolio. With `modeToggle: false` the page has `data-mode-toggle="off"`: the button is hidden, the stored choice is ignored and System is unavailable in the Style panel. Turning the switch off while System is selected picks the custom color's own mode, or Light for a preset.
 
-**Custom colors.** The [OKLCH generator](../packages/theme/README.md#custom-palette-contract) builds paired palettes from a seed, adjusts them to WCAG 2.2 AA and explains each adjustment; without a seed the resolver returns the exact preset. The Style panel's Custom tile starts from the selected preset's accent, shows the generated light and dark pair and lists each adjustment in one line. Choosing a preset, or Reset, removes the seed. The [architecture](architecture.md#7-components-rendering-and-appearance) describes how the generated palette reaches the preview and published pages.
+**Custom colors.** The [OKLCH generator](../packages/theme/README.md#custom-palette-contract) treats the seed as a page background and builds both modes to WCAG 2.2 AA; without a seed the resolver returns the exact preset. The Style panel's Custom tile starts from the selected preset's accent. Choosing a color also selects its own mode, so the preview shows it as the page. The panel offers a color field, a hex field, the browser's screen color picker where it exists, and up to four colors from each of the banner and avatar. It shows the generated light and dark pair and marks the one visitors see first. Choosing a preset, or Reset, removes the seed. The [architecture](architecture.md#7-components-rendering-and-appearance) describes how the generated palette reaches the preview and published pages.
 
 ## Fonts
 
