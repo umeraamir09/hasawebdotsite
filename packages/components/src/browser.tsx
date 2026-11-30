@@ -106,20 +106,78 @@ function memoryStore(): ModeStore & { reset(): void } {
     },
   };
 }
+// The editor iframe must not follow a page link out to the application. `/`
+// stays on the portfolio and `/resume` shows that page, including after a
+// later draft update. Other links, and modified clicks, keep their own action.
+function previewPage(
+  model: PortfolioModel,
+  path: "/" | "/resume",
+): { path: "/" | "/resume"; node: ReactNode } {
+  const file = model.profile.resume;
+  if (path === "/resume" && file?.state === "ready")
+    return {
+      path,
+      node: (
+        <PortfolioPage
+          model={model}
+          page={{ kind: "resume", file: { ...file } }}
+        />
+      ),
+    };
+  return { path: "/", node: <Portfolio model={model} /> };
+}
 export function mountPreview(
   element: HTMLElement,
   model: PortfolioModel,
   options: PreviewOptions,
 ) {
-  return mountDocument(
+  let path: "/" | "/resume" = "/";
+  let current = model;
+  const mounted = mountDocument(
     element,
     model,
     (input) => {
       const next = trustedModel(input, options);
-      return next && { model: next, node: <Portfolio model={next} /> };
+      if (!next) return undefined;
+      current = next;
+      const page = previewPage(next, path);
+      path = page.path;
+      return { model: next, node: page.node };
     },
     () => memoryStore(),
   );
+  const show = (next: "/" | "/resume") => {
+    if (path === next) return;
+    path = next;
+    mounted.update(current);
+    element.ownerDocument.documentElement.scrollTop = 0;
+  };
+  const onClick = (event: MouseEvent) => {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.defaultPrevented
+    )
+      return;
+    if (!(event.target instanceof Element)) return;
+    const anchor = event.target.closest("a");
+    if (!anchor || anchor.target) return;
+    const href = anchor.getAttribute("href");
+    if (href !== "/" && href !== "/resume") return;
+    event.preventDefault();
+    show(href === "/resume" ? "/resume" : "/");
+  };
+  element.addEventListener("click", onClick);
+  return {
+    update: mounted.update,
+    dispose() {
+      element.removeEventListener("click", onClick);
+      mounted.dispose();
+    },
+  };
 }
 export type PreviewPageOptions = PreviewOptions & {
   // Where the preview mounts its pages, such as `/preview`. Page links point

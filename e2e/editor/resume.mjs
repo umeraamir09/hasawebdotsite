@@ -6,6 +6,30 @@ import { openChecklist, openPanel, openSection } from "./shell.mjs";
 
 const RESUME_BYTES = 10_485_760;
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
+// A one-page PDF whose only mark is a red square, so a rendered sheet can be
+// told from a blank page or the design's placeholder lines.
+function markedPdf() {
+  const stream = "1 0 0 rg\n20 20 160 160 re\nf\n";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << >> >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}endstream`,
+  ];
+  let body = "%PDF-1.4\n";
+  const offsets = [0];
+  objects.forEach((object, index) => {
+    offsets.push(Buffer.byteLength(body));
+    body += `${index + 1} 0 obj\n${object}\nendobj\n`;
+  });
+  const startxref = Buffer.byteLength(body);
+  let xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (let index = 1; index < offsets.length; index += 1)
+    xref += `${String(offsets[index]).padStart(10, "0")} 00000 n \n`;
+  return Buffer.from(
+    `${body}${xref}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${startxref}\n%%EOF\n`,
+  );
+}
 function pdf(label, size = 0) {
   const body = Buffer.from(
     `%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\n% ${label}\ntrailer<</Root 1 0 R>>\n%%EOF\n`,
@@ -236,17 +260,74 @@ export async function checkResumeJourney({
         "00000000-0000-4000-8000-000000000096",
       );
 
+      mark("editor resume preview");
+      // The editor sheet is a sandboxed iframe. The browser PDF plugin does
+      // not run there, so the preview has to paint the uploaded file itself.
+      await upload.getByLabel(/^(Upload|Replace) resume PDF$/).setInputFiles({
+        name: "marked.pdf",
+        mimeType: "application/pdf",
+        buffer: markedPdf(),
+      });
+      await upload
+        .getByText("Upload complete. Your draft resume is ready.")
+        .waitFor({ timeout: 60000 });
+      const preview = page.frameLocator("iframe.editor-canvas-frame");
+      await preview
+        .getByRole("link", { name: "Resume", exact: true })
+        .first()
+        .click();
+      await preview
+        .getByRole("heading", { name: "Resume", exact: true })
+        .waitFor();
+      const sheet = preview.locator("[data-resume-rendered] canvas");
+      await sheet.waitFor({ timeout: 20000 });
+      const ink = await sheet.evaluate((canvas) => {
+        const context = canvas.getContext("2d");
+        if (!context) return 0;
+        const { data } = context.getImageData(
+          0,
+          0,
+          canvas.width,
+          canvas.height,
+        );
+        let red = 0;
+        for (let index = 0; index < data.length; index += 16) {
+          const pixel = index;
+          if (
+            data[pixel] > 180 &&
+            data[pixel + 1] < 80 &&
+            data[pixel + 2] < 80 &&
+            data[pixel + 3] > 200
+          )
+            red += 1;
+        }
+        return red;
+      });
+      assert.ok(ink > 20, `rendered resume had ${ink} red samples`);
+      await preview.locator("[data-resume-rendered]").screenshot({
+        path: join(evidence, "editor-resume-sheet.png"),
+      });
+      await preview
+        .getByRole("link", { name: "Back to portfolio", exact: true })
+        .click();
+      await preview
+        .getByRole("heading", { name: "Resume", exact: true })
+        .waitFor({ state: "detached" });
+
       mark("upload at the limit");
       // A file at exactly the limit uploads and attaches to the draft.
       const first = pdf("first resume", RESUME_BYTES);
+      const uploaded = upload.getByText(
+        "Upload complete. Your draft resume is ready.",
+      );
       await upload.getByLabel(/^(Upload|Replace) resume PDF$/).setInputFiles({
         name: "resume.pdf",
         mimeType: "application/pdf",
         buffer: first,
       });
-      await upload
-        .getByText("Upload complete. Your draft resume is ready.")
-        .waitFor({ timeout: 60000 });
+      // The marked file's completion is still on screen until this upload starts.
+      await uploaded.waitFor({ state: "hidden" });
+      await uploaded.waitFor({ timeout: 60000 });
       await flush();
       const firstAsset = (await savedFile())?.assetId;
       assert.match(firstAsset, /^[a-f0-9-]{36}$/);
@@ -421,9 +502,8 @@ export async function checkResumeJourney({
         mimeType: "application/pdf",
         buffer: second,
       });
-      await upload
-        .getByText("Upload complete. Your draft resume is ready.")
-        .waitFor({ timeout: 60000 });
+      await uploaded.waitFor({ state: "hidden" });
+      await uploaded.waitFor({ timeout: 60000 });
       await flush();
       const secondAsset = (await savedFile())?.assetId;
       assert.notEqual(secondAsset, firstAsset);

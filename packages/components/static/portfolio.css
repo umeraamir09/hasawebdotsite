@@ -1063,6 +1063,31 @@ main:focus {
   background: #fff;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.18);
 }
+.pf-resume-pages {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 680px);
+  animation: pf-resume-in 420ms ease-out both;
+}
+.pf-resume-pages canvas {
+  width: 100%;
+  height: auto;
+  background: #fff;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.18);
+}
+.pf-resume-stage[data-resume-rendered] > .pf-resume-viewer {
+  display: none;
+}
+@keyframes pf-resume-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 .pf-resume-fallback {
   display: flex;
   flex-direction: column;
@@ -1316,5 +1341,8 @@ main:focus {
   *::before,
   *::after {
     scroll-behavior: auto;
+  }
+  .pf-resume-pages {
+    animation: none;
   }
 }

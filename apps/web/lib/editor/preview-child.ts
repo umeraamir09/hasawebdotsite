@@ -3,6 +3,8 @@ import {
   mountPreview,
   type PreviewIdentity,
 } from "@hasaweb/components/browser";
+import { watchResumeSheets } from "@hasaweb/components/resume-view";
+// The resume painter reads the sheet the preview just rendered.
 import { readOwner } from "../auth-client";
 import { createEditorOverlay } from "./preview-overlay";
 
@@ -103,7 +105,9 @@ export async function openEditorPreview(root: HTMLElement) {
         identity,
         overlay: createEditorOverlay,
       });
+      const stopPaint = watchResumeSheets(root);
       stopMount = () => {
+        stopPaint();
         detach();
         preview.dispose();
       };
