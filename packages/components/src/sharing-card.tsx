@@ -107,6 +107,8 @@ export function SharingCard(props: SharingCardProps) {
   const { palette, fontFamily, decoration, decorationImage } = props;
   const cat = decoration === "cat";
   const placement = decoration === "none" ? undefined : art[decoration];
+  // The stills are placed around a portrait of their own size.
+  const artScale = placement ? PORTRAIT / placement.portraitSize : 1;
   const text = (style: CSSProperties): CSSProperties => ({
     display: "flex",
     margin: 0,
@@ -191,14 +193,14 @@ export function SharingCard(props: SharingCardProps) {
           <img
             src={decorationImage}
             alt=""
-            width={placement.width * SCALE}
-            height={placement.height * SCALE}
+            width={placement.width * artScale}
+            height={placement.height * artScale}
             style={{
               position: "absolute",
-              left: GUTTER + PORTRAIT / 2 + placement.x * SCALE,
-              top: PORTRAIT_TOP + PORTRAIT / 2 + placement.y * SCALE,
-              width: placement.width * SCALE,
-              height: placement.height * SCALE,
+              left: GUTTER + PORTRAIT / 2 + placement.x * artScale,
+              top: PORTRAIT_TOP + PORTRAIT / 2 + placement.y * artScale,
+              width: placement.width * artScale,
+              height: placement.height * artScale,
             }}
           />
         )}
