@@ -36,6 +36,45 @@ export async function readProviderPhoto({
   return blob;
 }
 
+export type FaviconResult =
+  | { found: true; id: string; sourceUrl: string }
+  | { found: false };
+
+/** Asks the server to fetch the site's icon and store it as a draft asset. */
+export async function requestFavicon({
+  url,
+  ownerId,
+  signal,
+}: {
+  url: string;
+  ownerId: string;
+  signal: AbortSignal;
+}): Promise<FaviconResult> {
+  const response = await fetch("/api/assets/favicon", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Expected-Owner-Id": ownerId,
+    },
+    body: JSON.stringify({ url }),
+    cache: "no-store",
+    signal,
+  });
+  if (!response.ok)
+    throw new Error("The site icon could not be fetched. Try again.");
+  const body: unknown = await response.json();
+  if (
+    typeof body === "object" &&
+    body !== null &&
+    "found" in body &&
+    body.found === true &&
+    "id" in body &&
+    typeof body.id === "string"
+  )
+    return { found: true, id: body.id, sourceUrl: url };
+  return { found: false };
+}
+
 export function privateImageUrl(id: string, purpose: AssetPurpose) {
   return `/api/assets/${encodeURIComponent(id)}?purpose=${purpose}`;
 }

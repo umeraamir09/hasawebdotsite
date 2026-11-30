@@ -10,11 +10,11 @@ The web Worker dispatches `/api/assets` before OpenNext. `DRAFT_BUCKET` remains 
 | --- | --- |
 | `Origin` | The exact application origin. |
 | `X-Expected-Owner-Id` | The authenticated owner's expected ID. This is a precondition, never an identity source. |
-| `X-Asset-Purpose` | `avatar`, `banner`, `face`, `project`, `case_study`, `resume` or `og`. |
+| `X-Asset-Purpose` | `avatar`, `banner`, `face`, `project`, `case_study`, `logo`, `resume` or `og`. |
 | `Content-Type` | `image/jpeg`, `image/png`, `image/webp` or `application/pdf`. |
 | `X-Asset-Bytes` | Decimal `File.size` or `Blob.size`. Required when the browser/runtime does not supply `Content-Length`. When both exist, they must agree. |
 
-Only `resume` accepts PDF. Other purposes accept JPEG, PNG and WebP. The image limit is 5,242,880 bytes. The PDF limit is 10,485,760 bytes. Clients set `X-Asset-Bytes` from the finished crop or PDF. Browsers control `Content-Length` themselves.
+Only `resume` accepts PDF. Other purposes accept JPEG, PNG and WebP. A `logo` created by the favicon route can also be a cleaned SVG of at most 1 MiB, which uploads never accept. The image limit is 5,242,880 bytes. The PDF limit is 10,485,760 bytes. Clients set `X-Asset-Bytes` from the finished crop or PDF. Browsers control `Content-Length` themselves.
 
 The handler checks magic bytes across chunk boundaries and counts the complete request independently. It rejects unsupported types and purposes, oversized bodies, missing framing, declared/actual mismatch and incomplete signatures. Signature checks identify the supported media container. They do not decode or re-encode the file. The shared crop controls decode and re-encode the selected crop in the browser before sending this request.
 
@@ -59,6 +59,8 @@ Only HTTP 201 with a matching ready receipt can replace a reference. Cancellatio
 Phase 34 `ResumeUpload` (in `resume-controls.tsx`) uploads one PDF with purpose `resume` through `uploadResume`. `resumeFile` checks the PDF type or `.pdf` name, size up to 10,485,760 bytes and the `%PDF-` signature before sending. A ready receipt replaces `components[resume].data.file`, and removal deletes that reference. A failed or cancelled upload keeps the current reference and holds a `resume:{componentId}` pending-publication flag until retry or cancel. The editor section and the publication correction panel reuse the same control. `resolvePreviewImages` resolves a resume only from an `application/pdf` private response.
 
 ## Provider photo import
+
+`POST /api/assets/favicon` takes `{"url"}` (at most 2 KiB), the `X-Expected-Owner-Id` header and the app `Origin`. It fetches the site's icon under the limits in [architecture](../../../../docs/architecture.md#uploads) (`favicon.ts`, `public-address.ts`, `icon-image.ts`, `svg-clean.ts`) and stores it as a ready `logo` asset. It answers 201 `{found:true,id,contentType,bytes,sourceUrl}`, or 200 `{found:false,reason}` with `reason` one of `none`, `blocked`, `redirects`, `too_large`, `timeout` or `failed`. A stored SVG is read back with `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`.
 
 `GET /api/assets/provider-photo` accepts no caller URL, asset ID or purpose. It uses the authenticated account's stored sign-in image. `X-Expected-Owner-Id` is mandatory. Before and after retrieval, the repository requires a live persisted session, an account outside deletion, and an owned portfolio outside deletion. Unavailable, foreign, expired, revoked and malformed requests return the same empty private 404. Responses retain the private image cache, origin and content-type headers.
 

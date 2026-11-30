@@ -304,3 +304,22 @@
     padding-inline: 12px;
   }
 }
+.profile-image-preview-logo {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  font-size: 20px;
+  font-weight: 500;
+}
+.profile-image-preview-logo img {
+  object-fit: contain;
+  background: #fff;
+}
+.profile-image-preview-logo span {
+  padding: 0;
+  font-size: inherit;
+}
+.work-logo-control {
+  display: grid;
+  gap: 8px;
+}
