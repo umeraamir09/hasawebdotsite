@@ -12,7 +12,7 @@ export function AccountOpening({
     <main className={styles.screen} aria-busy="true">
       <div className={styles.lockup}>
         <div className={styles.logo}>
-          <Sprite name="s_house" eager className={styles.house} />
+          <Sprite name="s_house" eager />
           <span className={styles.word}>hasaweb.site</span>
         </div>
         <span className={styles.line} aria-hidden="true" />

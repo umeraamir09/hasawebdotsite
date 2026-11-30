@@ -29,7 +29,7 @@
   gap: 8px;
 }
 
-.house {
+.logo img {
   display: block;
   width: 36px;
   height: auto;
@@ -61,7 +61,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .house {
+  .logo img {
     animation: account-bob 2.8s ease-in-out infinite;
   }
 
