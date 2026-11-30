@@ -36,7 +36,7 @@ URLs are limited to 2,048 UTF-8 bytes and email addresses to 254 UTF-8 bytes, ex
 | --- | --- | --- |
 | `projects` | Ordered entries with title, summary, technologies, contribution, optional image/code/demo and case study | One |
 | `skills` | Ordered categories and entries, with optional category references and an optional Iconify `iconId` (`logos`, `devicon`, `skill-icons` or `simple-icons`, or `none`) | One |
-| `work-experience` | Ordered roles, organizations, month dates, current-role flag, description and optional organization URL | One |
+| `work-experience` | Ordered roles, organizations, month dates, current-role flag, description, optional organization URL, optional uploaded `logo` and optional fetched `favicon` (asset ID plus the `sourceUrl` it was fetched for) | One |
 | `text` | Title and rich-text body | Multiple |
 | `github` | Username and explicit private-activity preference | One |
 | `contact` | Optional reference to a private recipient record | One |

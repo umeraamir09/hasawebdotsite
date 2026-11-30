@@ -145,6 +145,9 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 - Each entry provides fields for role, organization, start date, end date, current-role status, description, and an optional organization link.
 - A current role displays an ongoing date range instead of requiring an end date. Date validation prevents an end date before the start date.
 - Owners add, edit, delete, and order entries. Visitors see the saved role, organization, dates, and description and can follow an organization link when supplied.
+- Each entry shows a logo in a circle beside the organization. The owner can upload one, or fetch the icon of the organization's site by its link. An uploaded logo wins over the fetched icon. Without either, or when the link changed after the icon was fetched, the circle shows the organization's first letter.
+- The organization name is the heading and links to the organization's site, with a chevron, when a link is supplied. There is no employment-type line.
+- The fetched icon is copied into the owner's own storage. Visitors never contact the organization's site to load it.
 - Education is intentionally excluded from the MVP component library.
 
 ### 8. About and general text sections

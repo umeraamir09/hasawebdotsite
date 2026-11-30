@@ -124,6 +124,10 @@ Source: [Work experience](product.md#7-work-experience).
 3. Selecting current-role status allows an entry without an end date and displays an ongoing date range. An end date before the start date is rejected with a field-specific explanation.
 4. A supplied organization link opens its configured destination. Omitting it creates no empty link.
 5. Education is absent from the component picker.
+6. An entry can carry an uploaded logo (JPEG, PNG or WebP up to 5 MiB) that the owner can replace and remove. The preview and the published page draw it in the 40 px circle in light and dark mode.
+7. With an https organization link, the owner can fetch the site's icon. The icon is stored as the owner's own asset and shown only while the link still matches the link it was fetched for. An uploaded logo takes priority. With neither, the circle shows the organization's initial.
+8. The icon lookup refuses private, loopback and link-local addresses, non-https URLs, more than three redirects, responses over 1 MiB, rasters under 64 px and unsafe SVG. A refused or empty lookup shows that no icon was found and changes nothing.
+9. A published page references only assets on its own asset origin for the logo and never requests the organization's site.
 
 ## 8. About and general text sections
 
