@@ -528,14 +528,27 @@ export async function checkGuideJourney({
       for (const skill of ["TypeScript", "Rust"]) await addSkill(page, skill);
       await proceed(page);
       await waitStep(page, "projects");
-      // One project card at a time; each project has its own tab.
+      // One project card at a time; each project has its own tab. The new
+      // card replaces the previous one, so fill only after its tab exists
+      // and wait until that title is stored before adding the next.
+      let projects = 0;
       for (const [title, summary] of [
         ["Alpha", "The first project."],
         ["Beta", "The second project."],
       ]) {
+        projects += 1;
         await click(page, "Add project");
+        await page
+          .getByRole("list", { name: "Your projects" })
+          .getByRole("button")
+          .nth(projects - 1)
+          .waitFor();
         await page.getByLabel("Project title").fill(title);
         await page.getByLabel("Summary", { exact: true }).fill(summary);
+        await page
+          .getByRole("list", { name: "Your projects" })
+          .getByRole("button", { name: title, exact: true })
+          .waitFor();
       }
       await page
         .getByRole("list", { name: "Your projects" })

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { SpriteName } from "../../lib/landing";
+import { useLandingSession } from "./landing-session";
 import { Sprite } from "./sprite";
 
 const sections: { id: string; label: string; sprite: SpriteName }[] = [
@@ -14,8 +15,10 @@ const sections: { id: string; label: string; sprite: SpriteName }[] = [
 ];
 
 // The sticky top bar. A pixel underline follows the section on screen; on
-// phones the links move into a sheet with the town's sprites.
+// phones the links move into a sheet with the town's sprites. A signed-in
+// visitor gets one link to the editor, in the bar and in the sheet.
 export function LandingNav() {
+  const signedIn = useLandingSession();
   const [active, setActive] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -86,12 +89,7 @@ export function LandingNav() {
           ))}
         </nav>
         <div className="landing-nav-actions">
-          <Link className="landing-nav-signin" href="/sign-in">
-            sign in
-          </Link>
-          <Link className="px-button" data-style="primary" href="/sign-in">
-            start building
-          </Link>
+          <AccountActions signedIn={signedIn} />
           <button
             ref={toggle}
             type="button"
@@ -129,15 +127,46 @@ export function LandingNav() {
           </ul>
         </nav>
         <div className="landing-menu-actions">
-          <Link className="px-button" data-style="secondary" href="/sign-in">
-            sign in
-          </Link>
-          <Link className="px-button" data-style="primary" href="/sign-in">
-            start building →
-          </Link>
+          <AccountActions signedIn={signedIn} menu />
         </div>
         <Sprite name="x_street" className="landing-menu-street" />
       </div>
     </header>
+  );
+}
+
+function AccountActions({
+  signedIn,
+  menu = false,
+}: {
+  signedIn: boolean;
+  menu?: boolean;
+}) {
+  if (signedIn)
+    return (
+      <Link className="px-button" data-style="primary" href="/editor">
+        go to editor
+      </Link>
+    );
+  if (menu)
+    return (
+      <>
+        <Link className="px-button" data-style="secondary" href="/sign-in">
+          sign in
+        </Link>
+        <Link className="px-button" data-style="primary" href="/sign-in">
+          start building →
+        </Link>
+      </>
+    );
+  return (
+    <>
+      <Link className="landing-nav-signin" href="/sign-in">
+        sign in
+      </Link>
+      <Link className="px-button" data-style="primary" href="/sign-in">
+        start building
+      </Link>
+    </>
   );
 }
