@@ -41,6 +41,7 @@ export async function createEditorHarness({
   github,
   email,
   geocoding,
+  iconify,
 }) {
   const directory = join(workDirectory, "editor-bundle");
   await mkdir(directory, { recursive: true });
@@ -1552,6 +1553,7 @@ export async function createEditorHarness({
     github,
     email,
     geocoding,
+    iconify,
   };
   return {
     controls,

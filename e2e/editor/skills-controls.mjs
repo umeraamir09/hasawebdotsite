@@ -50,6 +50,7 @@ export async function checkSkillsControls({
   frame,
   run,
   evidence,
+  iconify,
 }) {
   await run(
     "skills and categories: names, assignment, ordering, confirmed removal and saved-order preview",
@@ -169,6 +170,149 @@ export async function checkSkillsControls({
         fullPage: true,
       });
       await resize(page, { width: 1500, height: 1000 });
+    },
+  );
+
+  await run(
+    "skill logos: automatic match, picking another logo, none, the preview and the dark scheme",
+    async () => {
+      await boot();
+      const draft = await getPage().evaluate(() =>
+        structuredClone(
+          window.editorFixture.recovery.store
+            .getState()
+            .controller.store.getState().working,
+        ),
+      );
+      draft.components = [];
+      draft.samples = {};
+      await boot(draft);
+      const page = getPage();
+      await resize(page, { width: 390, height: 844 });
+      await openSkillsSection(page);
+      await fillSkills(page, ["TypeScript", "Rust", "Zig"], []);
+      const toggle = (name, label) =>
+        skill(page, name).getByRole("button", { name: label, exact: true });
+      // The automatic match shows in the control before anything is picked.
+      await toggle("TypeScript", "Logo: typescript-icon").waitFor();
+      await toggle("Rust", "Logo: rust").waitFor();
+      await toggle("Zig", "Logo: No logo").waitFor();
+      const logos = () =>
+        frame().evaluate(() =>
+          [...document.querySelectorAll(".pf-tags li")].map((li) => ({
+            name: li.textContent,
+            logo: li.querySelector(".pf-skill-logo svg") !== null,
+            hidden:
+              li
+                .querySelector(".pf-skill-logo")
+                ?.getAttribute("aria-hidden") === "true",
+          })),
+        );
+      await displayed();
+      assert.deepEqual(await logos(), [
+        { name: "TypeScript", logo: true, hidden: true },
+        { name: "Rust", logo: true, hidden: true },
+        { name: "Zig", logo: false, hidden: false },
+      ]);
+      // The server read all four set lists and fetched only icons it used.
+      const requests = iconify.state.requests;
+      for (const set of ["logos", "devicon", "skill-icons", "simple-icons"])
+        assert.ok(
+          requests.some((request) =>
+            request.startsWith(`/collection?prefix=${set}&`),
+          ),
+          `${set} list requested`,
+        );
+      assert.ok(
+        requests.every((request) => !/zig/i.test(request)),
+        "a skill with no match makes no icon request",
+      );
+
+      // Pick another logo from the search results, on a phone-sized screen.
+      await toggle("TypeScript", "Logo: typescript-icon").click();
+      const panel = page.getByRole("group", { name: "Choose a logo" });
+      await panel.getByLabel("Search logos", { exact: true }).fill("docker");
+      const pick = panel.getByRole("button", {
+        name: "devicon:docker",
+        exact: true,
+      });
+      await pick.waitFor();
+      const box = await pick.boundingBox();
+      assert.ok(box && box.height >= 44, "result buttons are tap-sized");
+      assert.ok(
+        box.x >= 0 && box.x + box.width <= 390,
+        "the picker fits a 390 px screen",
+      );
+      await pick.click();
+      assert.equal(await pick.getAttribute("aria-pressed"), "true");
+      await toggle("TypeScript", "Logo: docker").waitFor();
+      await displayed();
+      assert.equal(
+        await frame().evaluate(() =>
+          document
+            .querySelector(".pf-tags li .pf-skill-logo path")
+            ?.getAttribute("fill"),
+        ),
+        "#1d63ed",
+        "the preview draws the chosen logo",
+      );
+      await page.screenshot({
+        path: join(evidence, "skill-logo-picker-mobile.png"),
+        fullPage: true,
+      });
+
+      // No logo, then back to automatic.
+      await panel.getByRole("button", { name: "No logo", exact: true }).click();
+      await toggle("TypeScript", "Logo: No logo").waitFor();
+      await displayed();
+      assert.deepEqual((await logos())[0], {
+        name: "TypeScript",
+        logo: false,
+        hidden: false,
+      });
+      await panel
+        .getByRole("button", { name: "Automatic", exact: true })
+        .click();
+      await toggle("TypeScript", "Logo: typescript-icon").waitFor();
+      await displayed();
+      assert.equal((await logos())[0]?.logo, true);
+
+      // A black logo follows the page's ink in both color schemes.
+      await resize(page, { width: 1500, height: 1000 });
+      const ink = () =>
+        frame().evaluate(() => {
+          const path = document
+            .querySelectorAll(".pf-tags li")[1]
+            ?.querySelector(".pf-skill-logo path");
+          const page = getComputedStyle(document.body);
+          return {
+            fill: path ? getComputedStyle(path).fill : null,
+            color: page.color,
+          };
+        });
+      const light = await ink();
+      assert.equal(light.fill, light.color);
+      const scheme = page.getByRole("button", { name: "Dark preview" });
+      await scheme.click();
+      await frame().waitForFunction(
+        () => document.documentElement.dataset.colorMode === "dark",
+      );
+      const dark = await ink();
+      assert.equal(dark.fill, dark.color);
+      assert.notEqual(dark.fill, light.fill);
+      await scheme.click();
+      await page.screenshot({ path: join(evidence, "skill-logo-picker.png") });
+
+      // An unreachable Iconify leaves the names in place and breaks nothing.
+      iconify.state.failure = 503;
+      try {
+        await fillSkills(page, ["Docker"], []);
+        await toggle("Docker", "Logo: No logo").waitFor();
+        await displayed();
+        assert.equal((await logos()).at(-1)?.logo, false);
+      } finally {
+        iconify.state.failure = null;
+      }
     },
   );
 }

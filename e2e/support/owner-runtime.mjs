@@ -21,6 +21,7 @@ import {
   PLATFORM_TOKEN,
   startGitHubFixture,
 } from "./github-fixture.mjs";
+import { startIconifyFixture } from "./iconify-fixture.mjs";
 import { freePort } from "./ports.mjs";
 import { killOnExit } from "./process-groups.mjs";
 import {
@@ -262,6 +263,7 @@ export async function startOwnerRuntime({ directory, evidence }) {
   const email = await startEmailFixture(await freePort());
   const turnstile = await startTurnstileFixture(await freePort());
   const geocoding = await startGeocodingFixture(await freePort());
+  const iconify = await startIconifyFixture(await freePort());
   async function stop() {
     if (!child || child.exitCode !== null || child.signalCode !== null) return;
     const exited = new Promise((r) => child.once("exit", r));
@@ -365,6 +367,8 @@ export async function startOwnerRuntime({ directory, evidence }) {
         TURNSTILE_VERIFY_ORIGIN: turnstile.origin,
         // The time zone lookup searches this stand-in, never Open-Meteo.
         GEOCODING_ORIGIN: geocoding.origin,
+        // Skill logos are fetched from this stand-in, never Iconify.
+        ICONIFY_ORIGIN: iconify.origin,
       },
     }),
   );
@@ -608,6 +612,7 @@ export async function startOwnerRuntime({ directory, evidence }) {
     email,
     turnstile,
     geocoding,
+    iconify,
     esbuild,
     fixture,
     progress,
@@ -635,6 +640,7 @@ export async function startOwnerRuntime({ directory, evidence }) {
       await email.close();
       await turnstile.close();
       await geocoding.close();
+      await iconify.close();
     },
     logs: () => logs,
   };

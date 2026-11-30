@@ -23,6 +23,7 @@ export async function checkDraftApi(runtime, check) {
     stop,
     email,
     turnstile,
+    iconify,
   } = runtime;
   await check(
     "strict bounded request parsing and unsafe path rejection",
@@ -1178,6 +1179,13 @@ export async function checkDraftApi(runtime, check) {
         secrets,
         email,
       });
+    },
+  );
+  await check(
+    "skill logos are matched, fetched, cleaned and cached",
+    async () => {
+      const { checkSkillLogos } = await import("./skill-logos.mjs");
+      await checkSkillLogos({ request, sql, iconify });
     },
   );
   await check("contact recipient verification and email budgets", async () => {
