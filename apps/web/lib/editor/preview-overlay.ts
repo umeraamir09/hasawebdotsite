@@ -13,6 +13,8 @@ import { sectionIcons, sectionTitle } from "./sections";
 const SECTION = "[data-component-id], [data-component=profile]";
 const SVG = "http://www.w3.org/2000/svg";
 const GAP = 4;
+// How far the outline box sits outside the section on each side.
+const PAD = 6;
 
 function icon(name: keyof typeof iconShapes, size: number) {
   const svg = document.createElementNS(SVG, "svg");
@@ -132,15 +134,17 @@ export const createEditorOverlay: PreviewOverlayFactory = ({ root, act }) => {
     if (!section) return null;
     const rect = section.getBoundingClientRect();
     const width = document.documentElement.clientWidth;
-    const left = Math.max(2, rect.left + scrollX - 6);
-    const right = Math.min(width - 2, rect.right + scrollX + 6);
-    const top = Math.max(2, rect.top + scrollY - 6);
-    const bottom = rect.bottom + scrollY + 6;
+    const left = Math.max(2, rect.left + scrollX - PAD);
+    const right = Math.min(width - 2, rect.right + scrollX + PAD);
+    const top = Math.max(2, rect.top + scrollY - PAD);
+    const bottom = rect.bottom + scrollY + PAD;
     Object.assign(box.style, {
       left: `${left}px`,
       top: `${top}px`,
       width: `${right - left}px`,
       height: `${bottom - top}px`,
+      // Outer radius is the section's radius plus the gap between them.
+      borderRadius: `${parseFloat(getComputedStyle(section).borderTopLeftRadius) + PAD}px`,
     });
     setTag(tag, section);
     // Above the box when there is room, otherwise inside its top edge.
