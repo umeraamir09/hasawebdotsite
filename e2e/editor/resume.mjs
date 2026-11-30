@@ -389,6 +389,7 @@ export async function checkResumeJourney({
           .waitFor({ state: "visible" });
         const fallbackDownload = blocked.waitForEvent("download");
         await blocked
+          .locator("[data-resume-fallback]")
           .getByRole("link", { name: "Download PDF", exact: true })
           .click();
         const fallbackFile = join(evidence, "visitor-fallback-resume.pdf");

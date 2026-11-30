@@ -378,9 +378,9 @@ export function expectedPages(draft: DraftDoc, id: string) {
   if (resume)
     pages.push({
       path: "/resume",
-      html:
-        profileHtml(model.profile) +
-        renderToStaticMarkup(createElement(PortfolioResume, { file: resume })),
+      html: renderToStaticMarkup(
+        createElement(PortfolioResume, { file: resume }),
+      ),
     });
   return pages.map((page) => ({
     ...page,
