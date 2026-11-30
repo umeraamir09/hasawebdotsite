@@ -109,7 +109,7 @@ export async function startOwnerRuntime({ directory, evidence }) {
     const at = Date.now(),
       start = performance.now();
     const response = await fetch(
-      `${origin}${path}?case=${options.name ?? "check"}`,
+      `${origin}${path}${path.includes("?") ? "&" : "?"}case=${options.name ?? "check"}`,
       {
         method,
         headers: {

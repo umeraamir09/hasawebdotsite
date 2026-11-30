@@ -305,9 +305,18 @@ export async function checkSkillsControls({
 
       // An unreachable Iconify leaves the names in place and breaks nothing.
       iconify.state.failure = 503;
+      const asked = iconify.state.requests.length;
       try {
-        await fillSkills(page, ["Docker"], []);
-        await toggle("Docker", "Logo: No logo").waitFor();
+        await fillSkills(page, ["Vue"], []);
+        await toggle("Vue", "Logo: No logo").waitFor();
+        // The failed lookup has happened before the preview is checked.
+        for (
+          let tries = 0;
+          iconify.state.requests.length === asked && tries < 100;
+          tries++
+        )
+          await page.waitForTimeout(100);
+        assert.ok(iconify.state.requests.length > asked);
         await displayed();
         assert.equal((await logos()).at(-1)?.logo, false);
       } finally {
