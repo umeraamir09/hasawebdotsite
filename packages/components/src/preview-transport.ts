@@ -385,10 +385,44 @@ export function attachPreviewReceiver(options: {
         send({ protocol: 1, channel, kind: "action", action, id });
     },
   });
+  // Same ids as ANCHORED in frames.tsx. Let's talk and the header use
+  // root-relative fragments (/#contact). In the editor iframe those URLs are
+  // the application home page, so a click stays in the preview.
+  const SECTION_LINK = /^\/#(projects|skills|work-experience|github|contact)$/;
+  function followSectionLink(anchor: Element, event: Event) {
+    const id = SECTION_LINK.exec(anchor.getAttribute("href") ?? "")?.[1];
+    if (!id) return false;
+    event.preventDefault();
+    const section = options.root
+      .querySelector<HTMLElement>(`#${CSS.escape(id)}`)
+      ?.closest<HTMLElement>("[data-component-id], [data-component=profile]");
+    if (!section || !displayed) return true;
+    const componentId = section.dataset.componentId;
+    const selection: PreviewSelection | null = componentId
+      ? { kind: "component", id: componentId }
+      : section.dataset.component === "profile"
+        ? { kind: "profile" }
+        : null;
+    section.scrollIntoView({ block: "start" });
+    if (section.tabIndex < 0) section.tabIndex = 0;
+    section.focus({ preventScroll: true });
+    if (!selection || !selected(displayed, selection)) return true;
+    markSelection(selection);
+    send({ protocol: 1, channel, kind: "select", selection });
+    return true;
+  }
   const choose = (event: Event) => {
     if (event instanceof KeyboardEvent && !["Enter", " "].includes(event.key))
       return;
-    if (!(event.target instanceof Element) || !displayed) return;
+    if (!(event.target instanceof Element)) return;
+    const anchor = event.target.closest("a");
+    if (
+      anchor &&
+      (event.type === "click" || event.type === "auxclick") &&
+      followSectionLink(anchor, event)
+    )
+      return;
+    if (!displayed) return;
     if (event.target.closest("a, button, input, textarea, select, form"))
       return;
     const element = event.target.closest<HTMLElement>(
@@ -405,6 +439,7 @@ export function attachPreviewReceiver(options: {
   };
   window.addEventListener("message", receive);
   options.root.addEventListener("click", choose);
+  options.root.addEventListener("auxclick", choose);
   options.root.addEventListener("keydown", choose);
   ready();
   return () => {
@@ -414,6 +449,7 @@ export function attachPreviewReceiver(options: {
     schemeObserver.disconnect();
     window.removeEventListener("message", receive);
     options.root.removeEventListener("click", choose);
+    options.root.removeEventListener("auxclick", choose);
     options.root.removeEventListener("keydown", choose);
   };
 }

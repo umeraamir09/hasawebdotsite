@@ -1,0 +1,143 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { parsePortfolioModel } from "./model";
+import { attachPreviewReceiver, encodePreview } from "./preview-transport";
+
+const origin = "http://127.0.0.1:3000";
+const channel = "editor-channel";
+const model = {
+  profile: {
+    name: "Umer",
+    bio: "",
+    avatar: { state: "missing" },
+    banner: { state: "missing" },
+    decoration: "none",
+    links: [],
+    contact: true,
+  },
+  components: [
+    {
+      id: "contact-1",
+      type: "contact",
+      data: { mode: "preview", links: [] },
+    },
+  ],
+};
+
+function deliver(data: unknown) {
+  window.dispatchEvent(
+    new MessageEvent("message", { data, origin, source: window }),
+  );
+}
+
+async function show(root: HTMLElement) {
+  const parsed = parsePortfolioModel(model);
+  if (!parsed) throw new Error("fixture model");
+  const detach = attachPreviewReceiver({
+    target: { update: () => true },
+    root,
+    parentWindow: window,
+    parentOrigin: origin,
+    channel,
+    identity: { ownerId: "owner-1", portfolioId: "portfolio-1" },
+  });
+  const chunks = await encodePreview(parsed, new AbortController().signal);
+  const bytes = chunks.reduce((total, chunk) => total + chunk.byteLength, 0);
+  deliver({ protocol: 1, channel, kind: "begin", sequence: 1, bytes });
+  let offset = 0;
+  for (const chunk of chunks) {
+    const buffer = new ArrayBuffer(chunk.byteLength);
+    new Uint8Array(buffer).set(chunk);
+    deliver({
+      protocol: 1,
+      channel,
+      kind: "chunk",
+      sequence: 1,
+      offset,
+      data: buffer,
+    });
+    offset += buffer.byteLength;
+  }
+  deliver({ protocol: 1, channel, kind: "finish", sequence: 1 });
+  return detach;
+}
+
+function click(target: Element, type = "click") {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    button: type === "auxclick" ? 1 : 0,
+  });
+  target.dispatchEvent(event);
+  return event;
+}
+
+describe("editor preview section links", () => {
+  let detach: (() => void) | undefined;
+
+  afterEach(() => {
+    detach?.();
+    detach = undefined;
+    document.body.replaceChildren();
+  });
+
+  it("scrolls to the contact section and focuses it", async () => {
+    const root = document.createElement("div");
+    root.innerHTML = `
+      <a class="pf-page-link pf-button pf-button-primary" href="/#contact"><span>Let's talk</span></a>
+      <a class="pf-page-link" href="/resume">Resume</a>
+      <a href="https://github.com/example">GitHub</a>
+      <a class="pf-page-link" href="/#skills">Skills</a>
+      <section id="contact" data-component="contact" data-component-id="contact-1"></section>
+    `;
+    document.body.append(root);
+    detach = await show(root);
+    const section = root.querySelector<HTMLElement>("#contact");
+    if (!section) throw new Error("contact section");
+    const scroll = vi.fn();
+    section.scrollIntoView = scroll;
+    const sent: unknown[] = [];
+    vi.spyOn(window, "postMessage").mockImplementation((data) => {
+      sent.push(data);
+    });
+
+    const talk = root.querySelector("a[href='/#contact'] span");
+    if (!talk) throw new Error("talk button");
+    const event = click(talk);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(scroll).toHaveBeenCalledWith({ block: "start" });
+    expect(document.activeElement).toBe(section);
+    expect(section.getAttribute("data-editor-selected")).toBe("");
+    expect(sent).toContainEqual({
+      protocol: 1,
+      channel,
+      kind: "select",
+      selection: { kind: "component", id: "contact-1" },
+    });
+
+    const resume = click(root.querySelector("a[href='/resume']") as Element);
+    const external = click(
+      root.querySelector("a[href='https://github.com/example']") as Element,
+    );
+    expect(resume.defaultPrevented).toBe(false);
+    expect(external.defaultPrevented).toBe(false);
+
+    const missing = click(root.querySelector("a[href='/#skills']") as Element);
+    expect(missing.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(section);
+  });
+
+  it("does not open a new page for a middle click on Let's talk", async () => {
+    const root = document.createElement("div");
+    root.innerHTML = `<a href="/#contact">Let's talk</a><section id="contact" data-component="contact" data-component-id="contact-1"></section>`;
+    document.body.append(root);
+    detach = await show(root);
+    const section = root.querySelector<HTMLElement>("#contact");
+    if (!section) throw new Error("contact section");
+    section.scrollIntoView = vi.fn();
+    const event = click(root.querySelector("a") as Element, "auxclick");
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(section);
+  });
+});
