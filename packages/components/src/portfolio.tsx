@@ -538,6 +538,15 @@ function ResumeDownload({
 }
 function BackLink() {
   return (
+    <PortfolioFrame frame={{ name: "page-nav" }}>
+      <PortfolioFrame frame={{ name: "page-link", path: "/" }}>
+        Back to portfolio
+      </PortfolioFrame>
+    </PortfolioFrame>
+  );
+}
+function ResumeBackLink() {
+  return (
     <nav className="pf-page-nav" aria-label="Portfolio">
       <a className="pf-page-link pf-back-link" href="/">
         <span className="pf-icon">
@@ -555,7 +564,7 @@ export function PortfolioResume({ file }: { file: DisplayFile }) {
   const ready = file.state === "ready";
   return (
     <div className="pf-resume-page">
-      <BackLink />
+      <ResumeBackLink />
       <section className="pf-resume" data-component="resume" id="resume-page">
         <div className="pf-resume-head">
           <h2>Resume</h2>

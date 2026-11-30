@@ -824,7 +824,7 @@ describe("profile resume and page", () => {
     expect(html).toContain(
       `<object class="pf-resume-viewer" data="${url}/view" type="application/pdf" aria-label="Resume PDF"><div class="pf-resume-fallback" data-resume-fallback="">`,
     );
-    expect(html).toContain("The PDF can't be shown here.");
+    expect(html).toContain("The PDF can&#x27;t be shown here.");
     expect(html).toContain("Download PDF");
     // The title control and the embed fallback use the same asset.
     expect(html.match(new RegExp(`href="${url}"`, "g"))).toHaveLength(2);
