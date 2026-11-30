@@ -130,6 +130,7 @@ function CardPreview({ draft }: { draft: DraftDoc }) {
           fontFamily={font ? catalogFontFamily(font) : "sans-serif"}
           {...sharingCardText({
             name: profile.name,
+            roles: profile.roles,
             bio: profile.bio,
             location: profile.location,
             links: sharingCardLinks(draft.links),

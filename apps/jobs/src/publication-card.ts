@@ -27,6 +27,7 @@ export async function renderCandidateCard(
   const source = await env.DB.prepare(
     `SELECT json_type(c.source,'$.seo.ogImage') AS og,
       substr(json_extract(c.source,'$.profile.name'),1,${TEXT}) AS name,
+      (SELECT json_group_array(role) FROM (SELECT substr(j.value,1,200) AS role FROM json_each(c.source,'$.profile.roles') j WHERE trim(j.value)<>'' ORDER BY j.key LIMIT 1)) AS roles,
       substr(json_extract(c.source,'$.profile.bio'),1,${TEXT}) AS bio,
       substr(json_extract(c.source,'$.profile.location'),1,${TEXT}) AS location,
       json_extract(c.source,'$.profile.avatar.assetId') AS avatar,
@@ -44,6 +45,7 @@ export async function renderCandidateCard(
     .first<{
       og: string | null;
       name: string | null;
+      roles: string | null;
       bio: string | null;
       location: string | null;
       avatar: string | null;
@@ -93,6 +95,7 @@ export async function renderCandidateCard(
       fontFamily: family,
       ...sharingCardText({
         name: source.name ?? "",
+        roles: source.roles ? JSON.parse(source.roles) : [],
         bio: source.bio ?? "",
         location: source.location ?? "",
         links: sharingCardLinks(JSON.parse(source.links)),
