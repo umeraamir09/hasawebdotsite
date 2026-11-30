@@ -1,14 +1,15 @@
 import { type AuthEnvironment, currentSessionIdentity } from "@hasaweb/auth";
 import {
   failPrivateAsset,
-  type PrivateAsset,
   privateAssets,
   type SessionIdentity,
 } from "@hasaweb/db";
 import type { AssetPurpose } from "@hasaweb/schema";
+import type { FaviconDeps } from "./favicon";
+import { faviconRequest } from "./favicon-route";
 import { isAssetPurpose, UploadError, uploadFormat } from "./formats";
 import { providerPhotoRequest } from "./provider-photo";
-import { type AssetBucket, storeUpload } from "./stream";
+import { type AssetBucket, privateAssetKey, storeUpload } from "./stream";
 
 export type PrivateAssetEnvironment = AuthEnvironment & {
   DRAFT_BUCKET: AssetBucket;
@@ -21,9 +22,8 @@ const headers = {
   Vary: "Cookie",
 };
 const response = (status: number) => new Response(null, { status, headers });
-export function privateAssetKey(row: Pick<PrivateAsset, "portfolioId" | "id">) {
-  return `draft/${row.portfolioId}/${row.id}`;
-}
+
+export { privateAssetKey };
 
 // Callers supply a library-verified identity. This repeats persisted access and
 // checks object existence. It does not authorize a publication source transfer.
@@ -53,6 +53,7 @@ export async function privateAssetRequest(
   request: Request,
   env: PrivateAssetEnvironment,
   ctx: Pick<ExecutionContext, "waitUntil">,
+  deps?: FaviconDeps,
 ): Promise<Response | null> {
   const url = new URL(request.url);
   if (
@@ -62,19 +63,24 @@ export async function privateAssetRequest(
     return null;
   const read = request.method === "GET";
   const upload = request.method === "PUT" && url.pathname === "/api/assets";
+  const favicon =
+    request.method === "POST" && url.pathname === "/api/assets/favicon";
   try {
     if (!env.APP_ORIGIN || url.origin !== env.APP_ORIGIN) return response(404);
-    if (!read && !upload) return response(405);
+    if (!read && !upload && !favicon) return response(405);
     if (read && url.pathname === "/api/assets/provider-photo")
       return await providerPhotoRequest(request, env, headers);
-    if (upload && request.headers.get("Origin") !== env.APP_ORIGIN)
+    if ((upload || favicon) && request.headers.get("Origin") !== env.APP_ORIGIN)
       throw new UploadError(403);
     const identity = await currentSessionIdentity(env, request.headers, {
       refresh: false,
     });
     if (!identity) throw new UploadError(401);
     const expected = request.headers.get("X-Expected-Owner-Id");
-    if ((upload && !expected) || (expected && expected !== identity.user.id))
+    if (
+      ((upload || favicon) && !expected) ||
+      (expected && expected !== identity.user.id)
+    )
       throw new UploadError(409);
     if (read) {
       // `/{id}/view` is the inline variant of a private resume PDF for the
@@ -109,6 +115,14 @@ export async function privateAssetRequest(
                 "Content-Disposition": `${view ? "inline" : "attachment"}; filename="resume.pdf"`,
               }
             : {}),
+          // A fetched favicon can be a cleaned SVG. It draws as an image and
+          // runs nothing when opened on its own.
+          ...(resolved.asset.contentType === "image/svg+xml"
+            ? {
+                "Content-Security-Policy":
+                  "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+              }
+            : {}),
           // Only the same-origin preview page may frame the inline variant.
           ...(view
             ? {
@@ -119,6 +133,8 @@ export async function privateAssetRequest(
         },
       });
     }
+    if (favicon)
+      return await faviconRequest(request, env, identity, headers, deps);
     const format = uploadFormat(request.headers);
     const repository = privateAssets(env.DB, identity);
     const row = await repository.createPending({

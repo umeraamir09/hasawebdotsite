@@ -268,7 +268,12 @@ export async function resolvePreviewImages({
           response.ok &&
           (purpose === "resume"
             ? type === "application/pdf"
-            : ["image/jpeg", "image/png", "image/webp"].includes(type ?? ""))
+            : [
+                "image/jpeg",
+                "image/png",
+                "image/webp",
+                ...(purpose === "logo" ? ["image/svg+xml"] : []),
+              ].includes(type ?? ""))
         )
           ready.set(
             `${purpose}:${assetId}`,

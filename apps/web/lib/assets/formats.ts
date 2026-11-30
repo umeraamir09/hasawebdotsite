@@ -10,7 +10,8 @@ export function isAssetPurpose(value: string | null): value is AssetPurpose {
     value === "project" ||
     value === "case_study" ||
     value === "resume" ||
-    value === "og"
+    value === "og" ||
+    value === "logo"
   );
 }
 export type UploadFormat = {

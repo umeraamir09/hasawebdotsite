@@ -7,7 +7,8 @@ export type AssetPurpose =
   | "project"
   | "case_study"
   | "resume"
-  | "og";
+  | "og"
+  | "logo";
 export interface DraftAssetReference {
   assetId: string;
   kind: AssetPurpose;
@@ -53,6 +54,14 @@ export function collectDraftAssetReferences(
   add(draft.seo.ogImage?.assetId, "og", ["seo", "ogImage", "assetId"]);
   draft.components.forEach((component, index) => {
     const base = ["components", index, "data"];
+    if (component.type === "work-experience") {
+      component.data.entries.forEach((work, entryIndex) => {
+        const entry = [...base, "entries", entryIndex];
+        add(work.logo?.assetId, "logo", [...entry, "logo", "assetId"]);
+        add(work.favicon?.assetId, "logo", [...entry, "favicon", "assetId"]);
+      });
+      return;
+    }
     if (component.type !== "projects") return;
     component.data.entries.forEach((project, entryIndex) => {
       const entry = [...base, "entries", entryIndex];

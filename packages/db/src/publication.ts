@@ -11,6 +11,7 @@ import {
 import { appearanceCatalog } from "@hasaweb/theme";
 import { SaveError } from "./bounded-save";
 import { activeSaveSession, ownerDrafts, saveSessionParams } from "./draft-api";
+import { workLogoShown } from "./publication-index";
 import type { SessionIdentity } from "./repositories";
 import {
   setupNoAttempt,
@@ -230,6 +231,8 @@ const profileAssetQueries = [
     `SELECT json_extract(draft,'${jsonPath}') AS assetId,'${kind}' AS kind,${target} AS path FROM p WHERE json_extract(draft,'${jsonPath}') IS NOT NULL ${kind === "face" ? "AND json_extract(draft,'$.profile.faceReveal.enabled')=1" : ""}`,
 );
 const componentAssetQueries = [
+  `SELECT ${field("e.value", "logo.assetId")},'logo',${ep("logo")} FROM ${componentRows} WHERE c.type='work-experience' AND ${field("e.value", "logo.assetId")} IS NOT NULL`,
+  `SELECT ${field("e.value", "favicon.assetId")},'logo',${ep("favicon")} FROM ${componentRows} WHERE c.type='work-experience' AND ${workLogoShown("e.value")}`,
   `SELECT ${field("e.value", "image.assetId")},'project',${ep("image")} FROM ${componentRows} WHERE c.type='projects' AND ${field("e.value", "image.assetId")} IS NOT NULL`,
   `SELECT ${field("n.value", "attrs.assetId")},'case_study',json_array('components',c.idx,'data','entries',e.key,'caseStudy','body','content',n.key) FROM ${componentRows},json_each(e.value,'$.caseStudy.body.content') n WHERE c.type='projects' AND ${field("n.value", "type")}='image'`,
 ];
@@ -301,7 +304,7 @@ export function ownerPublication(
         );
       const references = await db
         .prepare(
-          `${cte} SELECT refs.*, EXISTS(SELECT 1 FROM asset a,p WHERE a.id=refs.assetId AND a.portfolio_id=p.id AND a.kind=refs.kind AND a.status='ready' AND a.bytes>0 AND ((refs.kind='resume' AND a.content_type='application/pdf' AND a.bytes<=10485760) OR (refs.kind!='resume' AND a.content_type IN ('image/jpeg','image/png','image/webp') AND a.bytes<=5242880))) AS metadataReady FROM (${assets}) refs ORDER BY refs.path, refs.kind, refs.assetId LIMIT ${PUBLICATION_ASSET_PAGE + 1} OFFSET ?`,
+          `${cte} SELECT refs.*, EXISTS(SELECT 1 FROM asset a,p WHERE a.id=refs.assetId AND a.portfolio_id=p.id AND a.kind=refs.kind AND a.status='ready' AND a.bytes>0 AND ((refs.kind='resume' AND a.content_type='application/pdf' AND a.bytes<=10485760) OR (refs.kind!='resume' AND a.content_type IN ('image/jpeg','image/png','image/webp') AND a.bytes<=5242880) OR (refs.kind='logo' AND a.content_type='image/svg+xml' AND a.bytes<=1048576))) AS metadataReady FROM (${assets}) refs ORDER BY refs.path, refs.kind, refs.assetId LIMIT ${PUBLICATION_ASSET_PAGE + 1} OFFSET ?`,
         )
         .bind(...bind(), command.assetOffset)
         .all<{

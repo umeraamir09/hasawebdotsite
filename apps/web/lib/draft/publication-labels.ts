@@ -33,6 +33,8 @@ export function publicationFieldLabel(
     recipientId: "contact recipient",
     username: "GitHub account",
     image: "image",
+    logo: "logo",
+    favicon: "logo",
     assetId: "image",
   };
   if (root === "requestedSubdomain") return "portfolio address";
