@@ -850,6 +850,14 @@ describe("profile resume and page", () => {
     expect(page).toContain(
       "object-src https://assets.example; frame-src https://assets.example;",
     );
+    expect(page).toContain("connect-src https://assets.example;");
+    expect(
+      portfolioHeaders("public", {
+        assetOrigins: ["https://assets.example"],
+        objectOrigins: ["https://assets.example"],
+        connectSelf: true,
+      }).get("Content-Security-Policy"),
+    ).toContain("connect-src 'self' https://assets.example;");
     expect(page).toContain("frame-ancestors 'none'");
     expect(
       portfolioHeaders("public", {

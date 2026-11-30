@@ -29,7 +29,8 @@ const platformFile = z.strictObject({
     .regex(
       /^\/(platform|portfolio-platform)\/[a-f0-9]{16,64}[a-z0-9._-]*\.(css|js|ttf|webp)$/,
     ),
-  bytes: z.number().int().positive().max(1_048_576),
+  // The resume sheet painter is the one file above 1 MiB.
+  bytes: z.number().int().positive().max(2_097_152),
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
   contentType: z.enum([
     "text/css; charset=utf-8",
@@ -37,7 +38,7 @@ const platformFile = z.strictObject({
     "font/ttf",
     "image/webp",
   ]),
-  role: z.enum(["css", "script", "font", "cat"]),
+  role: z.enum(["css", "script", "font", "cat", "resume"]),
 });
 const packSchema = z.strictObject({
   files: z.array(platformFile).min(3).max(8),
@@ -236,19 +237,24 @@ export async function finalizePublication(
         throw new Error("Platform pack unavailable");
       const pack = packSchema.parse(await response.json());
       const selected = await env.DB.prepare(
-        "SELECT json_extract(source,'$.profile.decorationId') AS decoration,json_extract(source,'$.appearance.fontId') AS font FROM publication_candidate WHERE id=?",
+        "SELECT json_extract(source,'$.profile.decorationId') AS decoration,json_extract(source,'$.appearance.fontId') AS font,json_type(source,'$.profile.resume')='object' AS resume FROM publication_candidate WHERE id=?",
       )
         .bind(row.id)
-        .first<{ decoration: string | null; font: string | null }>();
-      // Only the saved font and decoration art are retained with a version.
-      // The stylesheet declares every approved face, but a browser fetches
-      // only the family that the page's data-font selects.
+        .first<{
+          decoration: string | null;
+          font: string | null;
+          resume: number | null;
+        }>();
+      // Only the saved font, decoration art, and resume painter are retained
+      // with a version. The stylesheet declares every approved face, but a
+      // browser fetches only the family that the page's data-font selects.
       const font = fontFileName(selected?.font ?? "");
       pack.files = pack.files.filter(
         (file) =>
           (file.role !== "cat" || selected?.decoration === "cat") &&
           (file.role !== "font" ||
-            (font !== undefined && file.path.endsWith(`-${font}`))),
+            (font !== undefined && file.path.endsWith(`-${font}`))) &&
+          (file.role !== "resume" || selected?.resume === 1),
       );
       if (
         ["css", "script", "font"].some(
@@ -503,7 +509,8 @@ export async function finalizePublication(
         JSON.parse(packed?.appearance ?? "null"),
       );
       const css = files.find((file) => file.role === "css"),
-        script = files.find((file) => file.role === "script");
+        script = files.find((file) => file.role === "script"),
+        resumeScript = files.find((file) => file.role === "resume");
       if (!css || !script) throw new Error("Candidate platform incomplete");
       const marker = "HASA_CONTROLLED_DOCUMENT_BODY";
       const seo = seoSourceSchema.parse(JSON.parse(packed?.seo ?? "null"));
@@ -530,6 +537,9 @@ export async function finalizePublication(
         assets: {
           cssUrl: css.path,
           scriptUrl: script.path,
+          ...(page.path === "/resume" && resumeScript
+            ? { resumeScriptUrl: resumeScript.path }
+            : {}),
           ...(packed?.palette ? { paletteUrl: packed.palette } : {}),
         },
         appearance,

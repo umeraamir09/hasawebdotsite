@@ -496,7 +496,7 @@ export async function checkResumeJourney({
       mark("replace and republish");
       // Replacing the PDF changes only the draft until Publish.
       await openSection(page, "Profile");
-      const second = pdf("second resume");
+      const second = markedPdf();
       await upload.getByLabel("Replace resume PDF").setInputFiles({
         name: "resume.pdf",
         mimeType: "application/pdf",
@@ -522,6 +522,61 @@ export async function checkResumeJourney({
       assert.equal((await bytes(`${replaced}/view`)).sha, sha(second));
       for (const url of [download, `${download}/view`])
         assert.equal((await publicRead(url)).status, 404);
+
+      mark("download sheet");
+      // The published sheet paints the file's first page. A missing or
+      // unreadable PDF keeps the embedded object and its fallback.
+      const sheetVisitor = await page.context().browser().newContext();
+      try {
+        await sheetVisitor.route(
+          /^https:\/\/[^/]+\.hasaweb\.site\//,
+          async (route) => {
+            const response = await publicRead(
+              route.request().url(),
+              route.request().method(),
+            );
+            const headers = Object.fromEntries(response.headers);
+            delete headers["content-encoding"];
+            delete headers["content-length"];
+            await route.fulfill({
+              status: response.status,
+              headers,
+              body: Buffer.from(await response.arrayBuffer()),
+            });
+          },
+        );
+        const sheetPage = await sheetVisitor.newPage();
+        await sheetPage.goto(`${site}/resume`);
+        const painted = sheetPage.locator("[data-resume-rendered] canvas");
+        await painted.waitFor({ timeout: 20000 });
+        const ink = await painted.evaluate((canvas) => {
+          const context = canvas.getContext("2d");
+          if (!context) return 0;
+          const { data } = context.getImageData(
+            0,
+            0,
+            canvas.width,
+            canvas.height,
+          );
+          let red = 0;
+          for (let index = 0; index < data.length; index += 16) {
+            if (
+              data[index] > 180 &&
+              data[index + 1] < 80 &&
+              data[index + 2] < 80 &&
+              data[index + 3] > 200
+            )
+              red += 1;
+          }
+          return red;
+        });
+        assert.ok(ink > 20, `download sheet had ${ink} red samples`);
+        await sheetPage.locator("[data-resume-rendered]").screenshot({
+          path: join(evidence, "download-sheet.png"),
+        });
+      } finally {
+        await sheetVisitor.close();
+      }
 
       mark("withdraw");
       // Removing the PDF leaves the published file live until Publish, which

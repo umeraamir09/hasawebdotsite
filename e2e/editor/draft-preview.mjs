@@ -53,6 +53,14 @@ function normalizedMarkup(target) {
       return platform ? `platform:${platform[1]}` : value;
     };
     const root = document.querySelector(".pf-portfolio").cloneNode(true);
+    // The sheet paints the PDF after the static page is ready. Parity is
+    // the document, not that later canvas.
+    for (const painted of root.querySelectorAll("[data-resume-pages]"))
+      painted.remove();
+    for (const element of [root, ...root.querySelectorAll("*")]) {
+      element.removeAttribute("data-resume-rendered");
+      element.removeAttribute("data-resume-paint");
+    }
     for (const element of root.querySelectorAll("*"))
       for (const name of ["src", "href", "data"]) {
         const value = element.getAttribute(name);

@@ -79,6 +79,23 @@ export async function buildPublicationPlatform(directory) {
     "text/javascript; charset=utf-8",
     "script",
   );
+  // Only /resume loads this. It draws the PDF into the sheet.
+  const resume = await esbuild.build({
+    entryPoints: [join(root, "packages/components/src/resume-view-entry.ts")],
+    bundle: true,
+    write: false,
+    platform: "browser",
+    format: "iife",
+    target: "es2022",
+    minify: true,
+    logLevel: "error",
+  });
+  await retain(
+    resume.outputFiles[0].contents,
+    "js",
+    "text/javascript; charset=utf-8",
+    "resume",
+  );
   await writeFile(join(directory, "manifest.json"), JSON.stringify({ files }));
   return { files };
 }

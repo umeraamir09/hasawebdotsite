@@ -225,6 +225,13 @@ async function serveFile(
       `frame-ancestors https://${file.subdomain}${SITE_SUFFIX}`,
     );
     headers.set("Content-Disposition", 'inline; filename="resume.pdf"');
+    // The resume page draws this file into the sheet. Only that portfolio
+    // may read the bytes.
+    headers.set(
+      "Access-Control-Allow-Origin",
+      `https://${file.subdomain}${SITE_SUFFIX}`,
+    );
+    headers.set("Vary", "Origin");
   } else if (pdf)
     headers.set("Content-Disposition", 'attachment; filename="resume.pdf"');
   const match = request.headers
