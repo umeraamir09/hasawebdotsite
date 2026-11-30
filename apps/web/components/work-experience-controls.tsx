@@ -13,6 +13,7 @@ import {
 } from "../lib/editor/work-experience";
 import { DraftTextField } from "./draft-text-field";
 import { OrderedItems } from "./ordered-items";
+import { WorkLogoControl } from "./work-logo-control";
 
 const REVERSED = "End date must not precede start date.";
 
@@ -153,6 +154,12 @@ export function WorkExperienceControls({
             <p className="editor-muted">
               Use a complete https:// or http:// URL, or leave the link empty.
             </p>
+            <WorkLogoControl
+              controller={controller}
+              componentId={componentId}
+              entry={entry}
+              disabled={inactive}
+            />
             <MonthField
               controller={controller}
               disabled={inactive}

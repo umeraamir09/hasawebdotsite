@@ -1,5 +1,8 @@
 import { signatureMatches, UploadError, type UploadFormat } from "./formats";
 
+export function privateAssetKey(row: { portfolioId: string; id: string }) {
+  return `draft/${row.portfolioId}/${row.id}`;
+}
 export type AssetBucket = Pick<R2Bucket, "put" | "get" | "delete">;
 const IDLE_MS = 5_000;
 const TOTAL_MS = 30_000;

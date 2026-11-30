@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import { checkRoleClockJourney } from "./role-clock.mjs";
 import { imageOptions, openSection, resize } from "./shell.mjs";
 
 export async function checkProfileControls({
@@ -13,6 +14,7 @@ export async function checkProfileControls({
   evidence,
   browserOrigin,
   authority,
+  geocoding,
 }) {
   const provider = "https://avatars.githubusercontent.com/fixture/valid";
   const profile = () =>
@@ -437,4 +439,13 @@ export async function checkProfileControls({
       }
     },
   );
+  await checkRoleClockJourney({
+    getPage,
+    boot,
+    sql,
+    run,
+    authority,
+    evidence,
+    geocoding,
+  });
 }

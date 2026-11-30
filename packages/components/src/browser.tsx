@@ -194,9 +194,17 @@ export function mountPreviewPage(
       for (const link of element.querySelectorAll<HTMLAnchorElement>(
         "a.pf-page-link",
       )) {
-        const path = link.getAttribute("href") ?? "";
+        // Header and profile links can carry a section fragment (/#contact).
+        const [path = "", fragment] = (link.getAttribute("href") ?? "").split(
+          "#",
+          2,
+        );
         if (pagePathSchema.safeParse(path).success)
-          link.setAttribute("href", path === "/" ? pageBase : pageBase + path);
+          link.setAttribute(
+            "href",
+            (path === "/" ? pageBase : pageBase + path) +
+              (fragment === undefined ? "" : `#${fragment}`),
+          );
       }
     },
   );

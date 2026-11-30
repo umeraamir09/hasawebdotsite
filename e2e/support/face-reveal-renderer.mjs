@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
-// Phase 38: the shared Face Reveal and visitor playback behavior. The same
+// The shared Face Reveal and decoration motion behavior. The same
 // interaction script runs against the published document (markup plus the
 // standalone platform script) and the private preview (React markup plus
 // mountPreview's installSite), and the recorded traces must be equal.
@@ -19,7 +19,6 @@ export function snapshot(target) {
   return target.evaluate(() => {
     const frame = document.querySelector(".pf-avatar-frame");
     const reveal = frame.querySelector(":scope > button[data-face-reveal]");
-    const playback = frame.querySelector(":scope > [data-avatar-playback]");
     const cat = frame.querySelector(".pf-avatar-catDecoration img");
     const nails = frame.querySelector(".pf-avatar-nails");
     const box = (element) => {
@@ -62,12 +61,8 @@ export function snapshot(target) {
         : null,
       cue: !!frame.querySelector(".pf-avatar-revealCue"),
       secondImage: !!frame.querySelector(".pf-image-face"),
-      control: playback
-        ? {
-            hidden: playback.hidden,
-            name: playback.innerText.trim(),
-          }
-        : null,
+      // Decorations have no pause or play control.
+      buttons: frame.querySelectorAll("button:not([data-face-reveal])").length,
       cat: cat
         ? new URL(cat.currentSrc).pathname.split("-").slice(-1)[0]
         : null,
@@ -121,6 +116,8 @@ async function motion(page, target, value) {
   );
 }
 
+const decoration = (trace) => trace[0].decoration !== "none";
+
 // One complete visitor session. `page` owns keyboard and media emulation;
 // `target` is the document (the page itself or the preview frame).
 export async function exercise(page, target) {
@@ -129,7 +126,6 @@ export async function exercise(page, target) {
     trace.push({ step, ...(await snapshot(target)) });
   const frame = target.locator(".pf-avatar-frame");
   const reveal = frame.locator(":scope > button[data-face-reveal]");
-  const playback = frame.locator(":scope > [data-avatar-playback]");
   const hasReveal = (await reveal.count()) === 1;
   const hasCat = (await target.locator(".pf-avatar-catDecoration").count()) > 0;
   await motion(page, target, "no-preference");
@@ -178,38 +174,14 @@ export async function exercise(page, target) {
     await record("guarded double activation");
   }
 
-  if ((await playback.count()) === 1) {
-    // Pause: stills, no running animation, portrait untouched.
-    await playback.click();
-    if (hasCat) await catIs(target, "still");
-    await record("paused");
-    if (hasReveal) {
-      // The wipe still plays while decorations are paused, then nothing runs.
-      await reveal.click();
-      assert.ok((await snapshot(target)).running.includes("portrait-erase"));
-      await settled(target);
-      await record("revealed while paused");
-    }
-    await playback.focus();
-    await page.keyboard.press("Enter");
-    if (hasCat) await catIs(target, "loop");
-    await record("played with Enter");
-    // Reduced motion: stills, hidden control, playing state kept.
+  if (decoration(trace)) {
+    // Reduced motion shows the stills and allowing motion again plays them.
     await motion(page, target, "reduce");
     if (hasCat) await catIs(target, "still");
-    await record("reduced while playing");
+    await record("reduced");
     await motion(page, target, "no-preference");
     if (hasCat) await catIs(target, "loop");
     await record("motion allowed again");
-    // Paused, then reduced, then allowed: the pause is kept.
-    await playback.focus();
-    await page.keyboard.press("Space");
-    await motion(page, target, "reduce");
-    await motion(page, target, "no-preference");
-    if (hasCat) await catIs(target, "still");
-    await record("pause kept across preference change");
-    await playback.click();
-    if (hasCat) await catIs(target, "loop");
   }
 
   if (hasReveal) {
@@ -297,16 +269,10 @@ export function checkTrace(fixture, trace) {
     assert.equal(initial.cue, false);
     assert.equal(initial.secondImage, false);
   }
-  if (decoration === "none") {
-    assert.equal(initial.control, null);
-    assert.equal(initial.playback, null);
-    return;
-  }
-  // Autoplay with a visible Pause control.
-  assert.deepEqual(initial.control, { hidden: false, name: "Pause animation" });
-  assert.equal(initial.playback, "playing");
-  if (decoration === "cat") assert.equal(initial.cat, "loop.webp");
-  else assert.ok(handsRun(initial.running), "full hand choreography runs");
+  for (const entry of trace)
+    if ("buttons" in entry) assert.equal(entry.buttons, 0, entry.step);
+  assert.equal(initial.playback, null);
+  if (decoration === "none") return;
   const still = (entry, name) => {
     assert.deepEqual(entry.running, [], `${name}: no running animation`);
     if (decoration === "cat") assert.equal(entry.cat, "still.webp", name);
@@ -316,32 +282,10 @@ export function checkTrace(fixture, trace) {
     if (decoration === "cat") assert.equal(entry.cat, "loop.webp", name);
     else assert.ok(handsRun(entry.running), name);
   };
-  const paused = step("paused");
-  still(paused, "paused");
-  assert.deepEqual(paused.control, { hidden: false, name: "Play animation" });
-  assert.equal(paused.playback, "paused");
-  // Pausing never toggles the portrait.
-  if (kind === "reveal")
-    assert.equal(
-      paused.reveal.photo,
-      step("guarded double activation").reveal.photo,
-    );
-  if (kind === "reveal") {
-    const revealed = step("revealed while paused");
-    still(revealed, "revealed while paused");
-    assert.equal(revealed.reveal.photo, "true");
-  }
-  moving(step("played with Enter"), "played with Enter");
-  assert.equal(step("played with Enter").control.name, "Pause animation");
-  const reduced = step("reduced while playing");
-  still(reduced, "reduced while playing");
-  assert.equal(reduced.control.hidden, true, "reduced motion takes priority");
-  assert.equal(reduced.playback, "playing");
+  // Autoplay with no control; reduced motion shows the stills.
+  moving(initial, "initial");
+  still(step("reduced"), "reduced");
   moving(step("motion allowed again"), "motion allowed again");
-  assert.equal(step("motion allowed again").control.hidden, false);
-  const kept = step("pause kept across preference change");
-  still(kept, "pause kept");
-  assert.equal(kept.control.name, "Play animation");
 }
 
 // The trace without per-document URLs and the preview frame's offset.
@@ -374,7 +318,7 @@ export async function checkFaceRevealParity({ browser, origin, evidence }) {
       await publicPage.locator(".pf-avatar-frame").waitFor();
       const published = await exercise(publicPage, publicPage);
       checkTrace(fixture, published);
-      // A reload is a new visit: the original avatar and playing again.
+      // A reload is a new visit: the original avatar again.
       await publicPage.reload();
       const reloaded = await snapshot(publicPage);
       if (reloaded.reveal) {
@@ -409,41 +353,29 @@ export async function checkFaceRevealParity({ browser, origin, evidence }) {
         const before = (await snapshot(frame)).reveal.photo;
         await frame.locator("button[data-face-reveal]").click();
         await settled(frame);
-        await frame.locator("[data-avatar-playback]").click();
         await previewPage.evaluate(async (name) => {
           const response = await fetch(`/private/model?fixture=${name}`);
           const model = await response.json();
           model.profile.name = "Updated owner";
           window.rendererBridge.request(async () => model);
         }, fixture);
-        await frame.getByText("Updated owner").waitFor();
+        await frame.getByText("Updated owner", { exact: true }).waitFor();
         const kept = await snapshot(frame);
         assert.equal(kept.reveal.photo, before === "true" ? "false" : "true");
-        assert.equal(kept.playback, "paused");
-        assert.deepEqual(kept.running, []);
       }
       results.push({ fixture, steps: published.length });
       await previewPage.close();
       await publicPage.close();
     }
-    // A narrow viewport keeps the playback control beside the avatar.
+    // A narrow viewport fits the decorated avatar without horizontal scroll.
     const narrow = await context.newPage();
     await narrow.setViewportSize({ width: 360, height: 900 });
     for (const fixture of ["reveal-cat", "reveal-hands"]) {
       await narrow.goto(`${origin}/published?fixture=${fixture}`);
-      const fits = await narrow.evaluate(() => {
-        const control = document
-          .querySelector("[data-avatar-playback]")
-          .getBoundingClientRect();
-        const profile = document
-          .querySelector(".pf-profile")
-          .getBoundingClientRect();
-        return (
-          control.right <= profile.right &&
-          document.documentElement.scrollWidth <= innerWidth
-        );
-      });
-      assert.equal(fits, true, `${fixture} control fits at 360px`);
+      const fits = await narrow.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      );
+      assert.equal(fits, true, `${fixture} fits at 360px`);
       await narrow
         .locator(".pf-avatar-envelope")
         .screenshot({ path: join(evidence, `${fixture}-360.png`) });
@@ -455,7 +387,7 @@ export async function checkFaceRevealParity({ browser, origin, evidence }) {
   }
   return {
     check:
-      "Face Reveal and independent playback behave identically in preview and published pages, start on the original avatar and respect reduced motion",
+      "Face Reveal and decoration motion behave identically in preview and published pages, start on the original avatar, have no pause control and respect reduced motion",
     passed: true,
     fixtures: results,
   };

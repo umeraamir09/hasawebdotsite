@@ -138,3 +138,52 @@ export function setCurrentRole(
   }
   return true;
 }
+
+type LogoChange = {
+  // An uploaded logo. `null` removes it.
+  logo?: { assetId: string } | null;
+  // A fetched favicon of `sourceUrl`. `null` removes it.
+  favicon?: { assetId: string; sourceUrl: string } | null;
+};
+
+/**
+ * Sets or clears the uploaded logo and the fetched favicon of one entry in a
+ * single draft update. Returns false when the draft cannot hold the change.
+ */
+export function setWorkLogo(
+  controller: DraftController,
+  componentId: string,
+  entryId: string,
+  change: LogoChange,
+): boolean {
+  const draft = controller.store.getState().working;
+  const component = draft?.components.find((item) => item.id === componentId);
+  if (!draft || component?.type !== "work-experience") return false;
+  const next = draftSchema.safeParse({
+    ...draft,
+    components: draft.components.map((item) =>
+      item.id === componentId && item.type === "work-experience"
+        ? {
+            ...item,
+            data: {
+              entries: item.data.entries.map((entry) => {
+                if (entry.id !== entryId) return entry;
+                const { logo, favicon, ...rest } = entry;
+                const nextLogo = change.logo === undefined ? logo : change.logo;
+                const nextFavicon =
+                  change.favicon === undefined ? favicon : change.favicon;
+                return {
+                  ...rest,
+                  ...(nextLogo ? { logo: nextLogo } : {}),
+                  ...(nextFavicon ? { favicon: nextFavicon } : {}),
+                };
+              }),
+            },
+          }
+        : item,
+    ),
+  });
+  if (!next.success) return false;
+  controller.update(clearSample(next.data, `components.${componentId}`));
+  return true;
+}

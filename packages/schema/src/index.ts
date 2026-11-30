@@ -1,5 +1,6 @@
 export * from "./assets";
 export * from "./case-study";
+export { SKILL_ICON_SETS, skillIconIdSchema } from "./components/skills";
 export * from "./draft";
 export * from "./draft-inspection";
 export * from "./json";
@@ -16,4 +17,6 @@ export * from "./samples";
 export * from "./seo";
 export * from "./setup";
 export * from "./setup-entry";
+export * from "./skill-icons";
+export * from "./skill-svg";
 export * from "./updates";

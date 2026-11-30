@@ -4,9 +4,9 @@ import { generatePalette } from "@hasaweb/theme/palette";
 import type { CSSProperties } from "react";
 import art from "../static/sharing-card-art.json";
 
-// The generated default sharing image: the portfolio's profile (banner,
-// avatar with a still of its decoration, name, bio, location and profile
-// links) in its theme and font, laid out for a 1200x630 link preview.
+// The generated default sharing image: the portfolio's profile card (dashed
+// frame, inset banner, avatar with a still of its decoration, name, role
+// line, bio, location and profile link chips) in its theme and font, laid out for a 1200x630 link preview.
 // Publication renders this tree to PNG with satori, and the editor renders
 // the same tree in the DOM for its sharing preview, so every style here
 // stays within what both support: flex layout, absolute positions and
@@ -25,6 +25,7 @@ export type SharingCardProps = {
   palette: SharingCardPalette;
   fontFamily: string;
   name: string;
+  role: string;
   bio: string;
   location: string;
   links: string[];
@@ -38,7 +39,8 @@ export type SharingCardProps = {
 
 /**
  * The theme tokens for the card: the generated palette of a custom color, or
- * the preset's. System mode uses the light palette.
+ * the preset's. System mode uses the custom color's own mode, so the card
+ * shows the color the owner picked, and a preset's light palette.
  */
 export function sharingCardPalette(
   themeId: string,
@@ -49,8 +51,13 @@ export function sharingCardPalette(
     appearanceCatalog.themes.find((entry) => entry.id === themeId) ??
     appearanceCatalog.themes[0];
   if (!theme) throw new Error("Theme catalog is empty");
-  const palette = customColor ? generatePalette(customColor) : theme;
-  const tokens = colorMode === "dark" ? palette.dark : palette.light;
+  const generated = customColor ? generatePalette(customColor) : undefined;
+  const palette = generated ?? theme;
+  const mode =
+    colorMode === "light" || colorMode === "dark"
+      ? colorMode
+      : (generated?.base ?? "light");
+  const tokens = palette[mode];
   return {
     page: tokens.page,
     surface: tokens.surface,
@@ -64,12 +71,17 @@ export function sharingCardPalette(
 /** One-line card text, clipped so it fits the fixed layout. */
 export function sharingCardText(profile: {
   name: string;
+  roles?: string[] | undefined;
   bio: string;
   location?: string | undefined;
   links: string[];
 }) {
   return {
     name: clipSeoText(profile.name, 32) || "Portfolio",
+    role: clipSeoText(
+      (profile.roles ?? []).find((role) => role.trim()) ?? "",
+      40,
+    ),
     bio: clipSeoText(profile.bio, 150),
     location: clipSeoText(profile.location ?? "", 60),
     links: profile.links
@@ -86,18 +98,23 @@ const INNER = {
   width: SHARING_CARD.width - OUTER * 2,
   height: SHARING_CARD.height - OUTER * 2,
 };
-const BANNER = 230;
-const PORTRAIT = 132;
-const GUTTER = 48;
-// The portfolio's desktop portrait is 124px with a 30px radius and a 6px
-// surface border; the cat replaces the border with its fur.
-const SCALE = PORTRAIT / 124;
-const PORTRAIT_TOP = BANNER - PORTRAIT / 2;
+// The portfolio card has a 2px dashed border and a banner inset by 2px.
+const FRAME = 2;
+const BANNER = 188;
+const PORTRAIT = 128;
+const GUTTER = 44;
+// The portfolio's desktop portrait is 112px with a 24px radius and a ring in
+// the page color; the cat replaces the ring with its fur.
+const SCALE = PORTRAIT / 112;
+const PORTRAIT_TOP = FRAME + BANNER - PORTRAIT / 2;
+const BANNER_WIDTH = INNER.width - FRAME * 2;
 
 export function SharingCard(props: SharingCardProps) {
   const { palette, fontFamily, decoration, decorationImage } = props;
   const cat = decoration === "cat";
   const placement = decoration === "none" ? undefined : art[decoration];
+  // The stills are placed around a portrait of their own size.
+  const artScale = placement ? PORTRAIT / placement.portraitSize : 1;
   const text = (style: CSSProperties): CSSProperties => ({
     display: "flex",
     margin: 0,
@@ -123,18 +140,19 @@ export function SharingCard(props: SharingCardProps) {
           boxSizing: "border-box",
           width: INNER.width,
           height: INNER.height,
-          background: palette.surface,
-          border: `1px solid ${palette.border}`,
-          borderRadius: 28,
-          overflow: "hidden",
+          padding: FRAME,
+          border: `${FRAME}px dashed ${palette.border}`,
+          borderRadius: 24,
         }}
       >
         <div
           style={{
             display: "flex",
             flexShrink: 0,
-            width: INNER.width - 2,
+            width: BANNER_WIDTH,
             height: BANNER,
+            overflow: "hidden",
+            borderRadius: "22px 22px 0 0",
             background: palette.border,
           }}
         >
@@ -142,10 +160,10 @@ export function SharingCard(props: SharingCardProps) {
             <img
               src={props.banner}
               alt=""
-              width={INNER.width - 2}
+              width={BANNER_WIDTH}
               height={BANNER}
               style={{
-                width: INNER.width - 2,
+                width: BANNER_WIDTH,
                 height: BANNER,
                 objectFit: "cover",
               }}
@@ -162,9 +180,9 @@ export function SharingCard(props: SharingCardProps) {
             width: PORTRAIT,
             height: PORTRAIT,
             overflow: "hidden",
-            background: palette.surface,
-            border: cat ? "none" : `${6 * SCALE}px solid ${palette.surface}`,
-            borderRadius: (cat ? 24 : 30) * SCALE,
+            background: palette.page,
+            border: cat ? "none" : `${6 * SCALE}px solid ${palette.page}`,
+            borderRadius: 24 * SCALE,
           }}
         >
           {props.avatar && (
@@ -181,14 +199,14 @@ export function SharingCard(props: SharingCardProps) {
           <img
             src={decorationImage}
             alt=""
-            width={placement.width * SCALE}
-            height={placement.height * SCALE}
+            width={placement.width * artScale}
+            height={placement.height * artScale}
             style={{
               position: "absolute",
-              left: GUTTER + PORTRAIT / 2 + placement.x * SCALE,
-              top: PORTRAIT_TOP + PORTRAIT / 2 + placement.y * SCALE,
-              width: placement.width * SCALE,
-              height: placement.height * SCALE,
+              left: GUTTER + PORTRAIT / 2 + placement.x * artScale,
+              top: PORTRAIT_TOP + PORTRAIT / 2 + placement.y * artScale,
+              width: placement.width * artScale,
+              height: placement.height * artScale,
             }}
           />
         )}
@@ -196,17 +214,17 @@ export function SharingCard(props: SharingCardProps) {
           style={{
             display: "flex",
             flexDirection: "column",
-            padding: `${PORTRAIT / 2 + 22}px ${GUTTER}px 32px`,
+            padding: `${PORTRAIT / 2 + 26}px ${GUTTER - FRAME}px 0`,
             color: palette.text,
           }}
         >
           <p
             style={text({
-              fontSize: 52,
+              fontSize: 56,
               fontWeight: 700,
-              lineHeight: 1.12,
-              letterSpacing: -2.34,
-              marginBottom: 12,
+              lineHeight: 1.1,
+              letterSpacing: -2.5,
+              marginBottom: 6,
               whiteSpace: "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -214,6 +232,22 @@ export function SharingCard(props: SharingCardProps) {
           >
             {props.name}
           </p>
+          {props.role && (
+            <p
+              style={text({
+                fontSize: 30,
+                fontWeight: 700,
+                lineHeight: 1.25,
+                color: palette.link,
+                marginBottom: 10,
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              })}
+            >
+              {props.role}
+            </p>
+          )}
           {props.bio && (
             <p
               style={text({
@@ -221,7 +255,8 @@ export function SharingCard(props: SharingCardProps) {
                 lineHeight: 1.4,
                 maxHeight: 68,
                 overflow: "hidden",
-                marginBottom: 14,
+                color: palette.muted,
+                marginBottom: 12,
               })}
             >
               {props.bio}
@@ -244,8 +279,8 @@ export function SharingCard(props: SharingCardProps) {
               style={{
                 display: "flex",
                 flexWrap: "wrap",
-                gap: 24,
-                height: 30,
+                gap: 12,
+                height: 44,
                 overflow: "hidden",
               }}
             >
@@ -256,9 +291,12 @@ export function SharingCard(props: SharingCardProps) {
                   style={{
                     display: "flex",
                     fontSize: 22,
-                    lineHeight: 1.3,
-                    color: palette.link,
-                    textDecoration: "underline",
+                    lineHeight: "26px",
+                    padding: "8px 12px",
+                    border: `1px dashed ${palette.border}`,
+                    borderRadius: 8,
+                    background: palette.surface,
+                    color: palette.text,
                   }}
                 >
                   {label}

@@ -318,7 +318,7 @@ export async function checkCaseStudyJourney({
           ["Second project", "/projects/second-project"],
         ],
       );
-      assert.equal(home.cards[0].caseLabel, "Read case study: Build pipeline");
+      assert.equal(home.cards[0].caseLabel, "Case Study for Build pipeline");
       let caseStudy = await read("/projects/build-pipeline");
       assert.equal(caseStudy.status, 200);
       assert.deepEqual(caseStudy.back, [

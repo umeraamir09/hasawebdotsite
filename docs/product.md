@@ -105,7 +105,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 | Social or contact link | At least one valid link or contact method is required. An email address, GitHub profile, another supported social profile, or website URL qualifies. A contact form alone does not replace this requirement. |
 | Roles | Optional list of up to 5 roles, each at most 40 characters, shown on one line under the name. With more than one role the line types each role in and erases it in turn. A single role stays still. Visitors who prefer reduced motion see the first role without motion. |
 | Location | Optional location text displayed with the profile. |
-| Local clock | Optional profile setting that shows the owner's current local time beside the location. Its IANA time zone is suggested from the location and can be changed. The clock shows even when the location is empty. |
+| Local clock | Optional profile setting that shows the owner's current local time, with seconds, beside the location. When the owner edits the location, the editor fills in its IANA time zone, and the owner can choose another. The clock can't turn on without a time zone. With no location it still shows, followed by the zone's short name. Visitors' browsers keep the time, so the page makes no request for it. |
 | Resume PDF | Optional PDF. When it is ready the profile links to the public `/resume` page. |
 | Avatar decoration | Optional Ginger cat (`cat`) or Hands (`hands`) animation from the curated gallery. Owners can change or remove it. The profile editor's avatar and the page outline's profile card play the selected decoration. Both retain the imported artwork and choreography. Custom decoration uploads are deferred. |
 | Face Reveal | Optional avatar add-on. An editor toggle shows a second image upload input for a real-face photo, such as a selfie. Visitors toggle between the original avatar and that photo. |
@@ -137,6 +137,9 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 - Owners can add one optional skills and technologies component containing multiple manually entered entries.
 - Each entry names a skill or technology. Owners may organize entries under named categories, such as Languages or Tools.
 - Owners add, edit, remove, and order entries and categories. The published component displays their chosen grouping and order.
+- A skill shows a logo beside its name when one of four open icon sets has it (Iconify's `logos`, `devicon`, `skill-icons` and `simple-icons`, in that order). The editor matches the name automatically, so "JS" and "Postgres" find JavaScript and PostgreSQL. A skill with no match shows its name alone.
+- For each skill the owner can see the logo in use, search the four sets for another, choose Automatic again, or choose No logo. Owners cannot upload logos.
+- The published page contains the logo itself, so visitors' browsers contact no third party. Logos that are black or white follow the page's colors and stay visible in light and dark.
 - The MVP does not include proficiency ratings, percentage bars, or automatic skill extraction.
 
 ### 7. Work experience
@@ -145,6 +148,9 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 - Each entry provides fields for role, organization, start date, end date, current-role status, description, and an optional organization link.
 - A current role displays an ongoing date range instead of requiring an end date. Date validation prevents an end date before the start date.
 - Owners add, edit, delete, and order entries. Visitors see the saved role, organization, dates, and description and can follow an organization link when supplied.
+- Each entry shows a logo in a circle beside the organization. The owner can upload one, or fetch the icon of the organization's site by its link. An uploaded logo wins over the fetched icon. Without either, or when the link changed after the icon was fetched, the circle shows the organization's first letter.
+- The organization name is the heading and links to the organization's site, with a chevron, when a link is supplied. There is no employment-type line.
+- The fetched icon is copied into the owner's own storage. Visitors never contact the organization's site to load it.
 - Education is intentionally excluded from the MVP component library.
 
 ### 8. About and general text sections
@@ -190,13 +196,14 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 
 - Owners can choose among six preset visual themes: Leaf, Violet, Clay, Matcha, Strawberry and Coffee. Each has light and dark palettes. All use the single template; switching themes preserves content and component order. The [appearance catalog](appearance-catalog.md) records the approved IDs, colors, assets and defaults.
 - Owners can select a font from a curated list. Typography applies consistently to the portfolio, case studies, and resume page.
-- Custom color control accepts one owner-selected color. The builder automatically generates the other colors needed for both light and dark themes, including page backgrounds, raised surfaces, text, borders, links, buttons, and interactive states.
-- Generated palettes adjust colors for readable contrast. The builder explains automatic adjustments and previews both light and dark results immediately.
+- Custom color control accepts one owner-selected color, which becomes the page background. A light color is the light mode's page and a dark color is the dark mode's page; choosing it selects that mode. The builder generates every other color for both modes, including raised surfaces, text, borders, links, buttons, and interactive states, with dark text on a light page and light text on a dark page. In the other mode the chosen color is the link and button color on a deep or pale page of the same hue.
+- The owner can take the color from their banner or avatar, from a color field, or from anywhere on screen where the browser offers a screen color picker.
+- Generated palettes keep readable contrast without notes in the interface. The builder previews both light and dark results immediately.
 - Owners can reset custom colors to a preset. Editing every generated color individually is deferred.
-- Owners choose light, dark, or the visitor's system preference as the initial mode. Visitors can switch between light and dark on public pages.
+- Owners choose light, dark, or the visitor's system preference as the initial mode. By default visitors can switch between light and dark on public pages. An owner can turn that switch off; visitors then always see the owner's light or dark mode, and System is unavailable.
 - Shared settings apply across components and additional pages. Arbitrary positioning, custom CSS, per-component fonts, and extensive layout customization are deferred.
 
-Animated decorations autoplay unless the visitor requests reduced motion. A separate, keyboard-accessible pause/play control stops or resumes the decoration without toggling Face Reveal. A paused or reduced-motion cat uses the cleaned still; hands remain stationary with their original art. Changing motion preference takes effect immediately. Decoration selection works with Face Reveal off and remains above both images when it is on. These are trusted platform assets, not additional owner upload formats.
+Animated decorations autoplay unless the visitor requests reduced motion. Portfolio animations have no pause or play control. A reduced-motion cat uses the cleaned still; hands remain stationary with their original art. Changing motion preference takes effect immediately. Decoration selection works with Face Reveal off and remains above both images when it is on. These are trusted platform assets, not additional owner upload formats.
 
 ### 13. Upload handling
 

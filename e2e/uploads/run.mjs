@@ -673,6 +673,93 @@ try {
     },
   );
   await check(
+    "logo uploads read back only as logos, and the favicon route is owner-only",
+    async () => {
+      const logo = await upload(bytes(), "image/png", {
+        headers: { "X-Asset-Purpose": "logo" },
+      });
+      assert.equal(logo.value.purpose, "logo");
+      assert.equal((await get(`${logo.value.id}?purpose=logo`)).status, 200);
+      await get(`${logo.value.id}?purpose=avatar`, { status: 404 });
+      // Uploads never take SVG. Only the favicon route stores a cleaned one.
+      await upload(
+        new TextEncoder().encode(
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"/>',
+        ),
+        "image/svg+xml",
+        { headers: { "X-Asset-Purpose": "logo" }, status: 415 },
+      );
+      const before = (await allRows()).length;
+      const favicon = async (body, options = {}) =>
+        fetch(`${origin}/api/assets/favicon`, {
+          method: "POST",
+          headers: {
+            "X-Runtime-Key": runtimeKey,
+            Origin: origin,
+            "Content-Type": "application/json",
+            "X-Expected-Owner-Id": "upload-alice",
+            Cookie: cookie("alice"),
+            ...options.headers,
+          },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(30000),
+        });
+      const url = { url: "https://example.com/" };
+      assert.equal(
+        (await favicon(url, { headers: { Cookie: "" } })).status,
+        401,
+      );
+      assert.equal(
+        (await favicon(url, { headers: { Origin: "https://evil.example" } }))
+          .status,
+        403,
+      );
+      assert.equal(
+        (await favicon(url, { headers: { "X-Expected-Owner-Id": "" } })).status,
+        409,
+      );
+      assert.equal(
+        (await favicon(url, { headers: { Cookie: cookie("bob") } })).status,
+        409,
+      );
+      // Addresses the lookup must never reach answer without a request.
+      for (const target of [
+        "http://example.com/",
+        "https://127.0.0.1/",
+        "https://[::1]/",
+        "https://169.254.169.254/latest/meta-data",
+        "https://localhost/",
+        "https://internal.local/",
+        "https://example.com:8443/",
+        "https://user:secret@example.com/",
+      ]) {
+        const answer = await favicon({ url: target });
+        assert.equal(answer.status, 200, target);
+        assert.deepEqual(await answer.json(), {
+          found: false,
+          reason: "blocked",
+        });
+      }
+      assert.equal((await favicon({ url: 7 })).status, 200);
+      assert.equal(
+        (
+          await fetch(`${origin}/api/assets/favicon`, {
+            method: "POST",
+            headers: {
+              "X-Runtime-Key": runtimeKey,
+              Origin: origin,
+              "X-Expected-Owner-Id": "upload-alice",
+              Cookie: cookie("alice"),
+            },
+            body: "{",
+          })
+        ).status,
+        400,
+      );
+      assert.equal((await allRows()).length, before);
+    },
+  );
+  await check(
     "immutable replacement allocates new IDs and preserves old success",
     async () => {
       const first = await upload(bytes());

@@ -511,7 +511,11 @@ export async function checkPublishJourney({
         page,
         await (await publicRead()).text(),
       );
-      await assertPublishedWork(page, await (await publicRead()).text());
+      const work = await assertPublishedWork(
+        page,
+        await (await publicRead()).text(),
+      );
+      assert.equal((await publicRead(work[1].logo)).status, 200);
       assert.equal((await publicRead(cards[1].image)).status, 200);
       for (const url of [oldAvatarUrl, `${oldAvatarUrl}?warm=query`]) {
         assert.equal((await publicRead(url)).status, 404);

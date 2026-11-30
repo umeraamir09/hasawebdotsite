@@ -472,7 +472,7 @@ export async function finalizePublication(
       // Search metadata reads bounded prefixes of the sealed source, so a
       // 1 MiB bio never enters this Worker. Clipping happens in resolveSeo.
       const packed = await env.DB.prepare(
-        `SELECT json_extract(x.value,'$.platform') AS pack,json_patch(json_object('themeId',json_extract(c.source,'$.appearance.themeId'),'fontId',json_extract(c.source,'$.appearance.fontId'),'colorMode',json_extract(c.source,'$.appearance.colorMode')),json_object('customColor',lower(json_extract(c.source,'$.appearance.customColor')))) AS appearance,
+        `SELECT json_extract(x.value,'$.platform') AS pack,json_patch(json_patch(json_object('themeId',json_extract(c.source,'$.appearance.themeId'),'fontId',json_extract(c.source,'$.appearance.fontId'),'colorMode',json_extract(c.source,'$.appearance.colorMode')),json_object('customColor',lower(json_extract(c.source,'$.appearance.customColor')))),CASE json_type(c.source,'$.appearance.modeToggle') WHEN 'false' THEN '{"modeToggle":false}' ELSE '{}' END) AS appearance,
           (SELECT json_extract(r.value,'$.path') FROM json_each(x.value,'$.receipts') r WHERE json_extract(r.value,'$.path') LIKE '/platform/%-palette.css' LIMIT 1) AS palette,
           json_object(
             'address',json_extract(c.facts,'$.address.name'),
@@ -482,7 +482,10 @@ export async function finalizePublication(
             'description',substr(json_extract(c.source,'$.seo.description'),1,${SEO_SOURCE_CHARACTERS}),
             'ogImageId',json_extract(c.source,'$.seo.ogImage.assetId'),
             'projectTitle',(SELECT substr(json_extract(c.source,json_extract(k.value,'$.path')||'.title'),1,${SEO_SOURCE_CHARACTERS}) FROM json_each(x.value,'$.cases') k WHERE '/projects/'||json_extract(k.value,'$.slug')=? LIMIT 1)
-          ) AS seo
+          ) AS seo,
+          EXISTS(SELECT 1 FROM json_each(c.source,'$.components') j WHERE json_extract(j.value,'$.type')='projects') AS projects,
+          EXISTS(SELECT 1 FROM json_each(c.source,'$.components') j WHERE json_extract(j.value,'$.type')='contact') AS contact,
+          json_type(c.source,'$.profile.resume')='object' AS resume
          FROM publication_candidate_index x JOIN publication_candidate c ON c.id=x.candidate_id WHERE x.candidate_id=?`,
       )
         .bind(page.path, row.id)
@@ -491,6 +494,9 @@ export async function finalizePublication(
           appearance: string;
           palette: string | null;
           seo: string;
+          projects: number;
+          contact: number;
+          resume: number;
         }>();
       const files = packSchema.parse(JSON.parse(packed?.pack ?? "null")).files;
       const appearance = appearanceModelSchema.parse(
@@ -500,9 +506,20 @@ export async function finalizePublication(
         script = files.find((file) => file.role === "script");
       if (!css || !script) throw new Error("Candidate platform incomplete");
       const marker = "HASA_CONTROLLED_DOCUMENT_BODY";
-      const frame = portfolioDocumentFrame();
+      const seo = seoSourceSchema.parse(JSON.parse(packed?.seo ?? "null"));
+      // The header and footer: the same fields the preview reads from its
+      // display model. The year is the year of this publish.
+      const frame = portfolioDocumentFrame({
+        address: seo.address,
+        projects: packed?.projects === 1,
+        resume: packed?.resume === 1,
+        contact: packed?.contact === 1,
+        name: seo.name ?? "",
+        year: new Date().getUTCFullYear(),
+        path: page.path,
+      });
       const { title, metadata } = pageMetadata(
-        seoSourceSchema.parse(JSON.parse(packed?.seo ?? "null")),
+        seo,
         page.path,
         (assetId) => `${row.asset_origin}/${root}assets/${assetId}`,
       );

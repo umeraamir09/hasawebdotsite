@@ -33,14 +33,10 @@ function avatarShape(target, markup) {
       if (node.nodeType !== 1) return "";
       if (node.classList.contains("pf-image-status")) return "";
       const owner = node.closest(".pf-avatar-portraitButton") !== null;
-      // The platform script reveals the playback control (Phase 38).
-      const scripted = node.hasAttribute("data-avatar-playback");
       const attributes = [...node.attributes]
         .filter(
           ({ name }) =>
-            !volatile.has(name) &&
-            !(owner && /^(src|srcset)$/.test(name)) &&
-            !(scripted && name === "hidden"),
+            !volatile.has(name) && !(owner && /^(src|srcset)$/.test(name)),
         )
         .map(({ name, value }) => `${name}=${value}`)
         .sort()
@@ -293,7 +289,7 @@ export async function checkAvatarExtrasJourney({
         const loop = sidebar?.querySelector(".pf-avatar-catDecoration img");
         return (
           sidebar?.dataset.decoration === "cat" &&
-          sidebar.dataset.playback === "playing" &&
+          sidebar.dataset.playback === undefined &&
           /avatar-ginger-cat-clean-loop\.webp$/.test(loop?.getAttribute("src"))
         );
       });
@@ -355,13 +351,14 @@ export async function checkAvatarExtrasJourney({
       assert.deepEqual(
         await cardAvatar.evaluate((frame) => [
           frame.dataset.decoration,
-          frame.dataset.playback,
+          frame.dataset.playback ?? null,
           frame.querySelector(".pf-avatar-catDecoration img")?.clientWidth,
         ]),
-        ["cat", "playing", 69],
+        ["cat", null, 69],
       );
       assert.equal(await card.locator(".pf-avatar-frame, button").count(), 0);
       // The photo fills the portrait rather than drawing at its own size.
+      // The cat portrait draws its 3px ring outside, inside the 52px card.
       assert.deepEqual(
         await cardAvatar.evaluate((frame) => {
           const box = (selector) => {
@@ -376,8 +373,8 @@ export async function checkAvatarExtrasJourney({
           ];
         }),
         [
-          [52, 52],
-          [52, 52],
+          [46, 46],
+          [46, 46],
         ],
       );
       await openSection(page, "Profile");

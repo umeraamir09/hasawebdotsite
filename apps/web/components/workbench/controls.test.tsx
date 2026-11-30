@@ -224,8 +224,14 @@ describe("Chip, FilterChip, StatusPill and SectionRow", () => {
 });
 
 describe("SegmentedControl", () => {
-  function Harness({ onChange }: { onChange?: (value: string) => void }) {
-    const [mode, setMode] = useState("system");
+  function Harness({
+    onChange,
+    locked = false,
+  }: {
+    onChange?: (value: string) => void;
+    locked?: boolean;
+  }) {
+    const [mode, setMode] = useState(locked ? "light" : "system");
     return (
       <SegmentedControl
         label="Mode"
@@ -237,7 +243,12 @@ describe("SegmentedControl", () => {
         options={[
           { value: "light", label: "Light", icon: "sun" },
           { value: "dark", label: "Dark", icon: "moon" },
-          { value: "system", label: "System", icon: "monitor" },
+          {
+            value: "system",
+            label: "System",
+            icon: "monitor",
+            disabled: locked,
+          },
         ]}
       />
     );
@@ -283,6 +294,29 @@ describe("SegmentedControl", () => {
     key(active(), "End");
     click(radios()[2] ?? null);
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("skips a disabled segment with the keyboard and the pointer", () => {
+    const onChange = vi.fn();
+    render(<Harness locked onChange={onChange} />);
+    const group = byRole("radiogroup", "Mode");
+    expect((radios()[2] as HTMLButtonElement).disabled).toBe(true);
+    (radios()[0] as HTMLElement).focus();
+    key(active(), "ArrowRight");
+    expect(checked()).toBe("Dark");
+    key(active(), "ArrowRight");
+    expect(checked()).toBe("Light");
+    key(active(), "ArrowLeft");
+    expect(checked()).toBe("Dark");
+    key(group, "End");
+    expect(checked()).toBe("Dark");
+    click(radios()[2] ?? null);
+    expect(checked()).toBe("Dark");
+    expect(onChange.mock.calls.map(([value]) => value)).toEqual([
+      "dark",
+      "light",
+      "dark",
+    ]);
   });
 
   it("keeps icon-only segments named", () => {

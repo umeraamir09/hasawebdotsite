@@ -8,6 +8,7 @@ import {
 } from "./contact";
 import {
   contributionLabel,
+  GRAPH_LEGEND_LEVELS,
   GRAPH_SOURCE_PATH,
   graphLayout,
   graphUpdated,
@@ -43,8 +44,15 @@ export function storedModeStore(view: Window | null | undefined): ModeStore {
 // Runs synchronously from the render-blocking platform script in <head>,
 // before the body is parsed, so a stored choice is present at first paint.
 export function applyStoredMode(document: Document): void {
+  if (modeLocked(document)) return;
   const stored = storedModeStore(document.defaultView).read();
   if (stored) document.documentElement.dataset.colorMode = stored;
+}
+
+// The owner turned the visitor's light/dark button off: their saved mode is
+// the only one.
+function modeLocked(document: Document): boolean {
+  return document.documentElement.dataset.modeToggle === "off";
 }
 
 // The owner's saved initial mode is a server-rendered attribute. System, or
@@ -72,12 +80,15 @@ export function installSite(
     const store = options.store ?? storedModeStore(view);
     let explicit = store.read();
     const sync = () => {
-      const mode = explicit ?? initialMode(document, system);
+      const mode =
+        (modeLocked(document) ? undefined : explicit) ??
+        initialMode(document, system);
       document.documentElement.dataset.colorMode = mode;
       const dark = mode === "dark";
-      button.textContent = dark ? "Light mode" : "Dark mode";
+      button.setAttribute("aria-label", dark ? "Light mode" : "Dark mode");
     };
     const toggle = () => {
+      if (modeLocked(document)) return;
       explicit =
         document.documentElement.dataset.colorMode === "dark"
           ? "light"
@@ -93,8 +104,16 @@ export function installSite(
     });
     sync();
   }
+  for (const button of root.querySelectorAll<HTMLButtonElement>(
+    "[data-menu-toggle]",
+  ))
+    cleanups.push(installMenu(button));
   for (const frame of root.querySelectorAll<HTMLElement>(".pf-avatar-frame"))
     cleanups.push(installAvatar(frame));
+  for (const line of root.querySelectorAll<HTMLElement>(".pf-roles"))
+    cleanups.push(installRoleLine(line));
+  for (const clock of root.querySelectorAll<HTMLElement>("[data-clock]"))
+    cleanups.push(installClock(clock));
   for (const graph of root.querySelectorAll<HTMLElement>(
     "[data-github-graph][data-graph-source]",
   ))
@@ -133,26 +152,53 @@ export function installSite(
   };
 }
 
+// The phone header's menu. The button only shows at phone widths; it opens
+// the nav as a panel and closes it again on Escape or when a link is chosen.
+function installMenu(button: HTMLButtonElement): () => void {
+  const header = button.closest<HTMLElement>(".pf-header");
+  const nav = header?.querySelector<HTMLElement>(".pf-nav");
+  if (!header || !nav) return () => {};
+  const document = button.ownerDocument;
+  const set = (open: boolean) => {
+    header.dataset.menuOpen = String(open);
+    button.setAttribute("aria-expanded", String(open));
+    button.setAttribute("aria-label", open ? "Close menu" : "Menu");
+  };
+  const toggle = () => set(header.dataset.menuOpen !== "true");
+  const chosen = (event: Event) => {
+    if ((event.target as Element | null)?.closest("a")) set(false);
+  };
+  const closeOnEscape = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || header.dataset.menuOpen !== "true") return;
+    set(false);
+    button.focus();
+  };
+  button.addEventListener("click", toggle);
+  nav.addEventListener("click", chosen);
+  document.addEventListener("keydown", closeOnEscape);
+  set(header.dataset.menuOpen === "true");
+  return () => {
+    button.removeEventListener("click", toggle);
+    nav.removeEventListener("click", chosen);
+    document.removeEventListener("keydown", closeOnEscape);
+  };
+}
+
 export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 // The source wipe lasts 620 ms. The guard releases shortly after it even if
 // no animationend arrives, as in the faithful source component.
 const ERASE_GUARD_MS = 660;
 
-// Face Reveal and the visitor pause/play control for one avatar. Every page
-// load starts from the server markup: the original avatar, playing. State
-// lives in the frame's data attributes, so a preview content update that
-// keeps the same elements keeps the visitor's current state.
+// Face Reveal for one avatar. Every page load starts from the server markup:
+// the original avatar. State lives in the frame's data attributes, so a
+// preview content update that keeps the same elements keeps the visitor's
+// current state. Decorations have no pause control; reduced motion shows
+// their stills through CSS.
 function installAvatar(frame: HTMLElement): () => void {
   const view = frame.ownerDocument.defaultView;
   const reduced = view?.matchMedia(REDUCED_MOTION_QUERY);
   const reveal = frame.querySelector<HTMLButtonElement>(
     ":scope > button[data-face-reveal]",
-  );
-  const playback = frame.querySelector<HTMLButtonElement>(
-    ":scope > [data-avatar-playback]",
-  );
-  const still = frame.querySelector<HTMLSourceElement>(
-    ":scope > .pf-avatar-catDecoration > source",
   );
   let guard: ReturnType<typeof setTimeout> | undefined;
   const settle = () => {
@@ -176,23 +222,8 @@ function installAvatar(frame: HTMLElement): () => void {
   const erased = (event: AnimationEvent) => {
     if (event.animationName === "portrait-erase") settle();
   };
-  // Pause shows the cleaned cat still or the stationary hands. Reduced
-  // motion shows the same stills and takes priority over play, so the
-  // control is hidden while it applies. Neither changes the portrait.
-  const syncPlayback = () => {
-    if (!frame.dataset.playback) return;
-    const paused = frame.dataset.playback === "paused";
-    if (still) still.media = paused ? "all" : REDUCED_MOTION_QUERY;
-    if (playback) playback.hidden = reduced?.matches === true;
-  };
-  const togglePlayback = () => {
-    frame.dataset.playback =
-      frame.dataset.playback === "paused" ? "playing" : "paused";
-    syncPlayback();
-  };
   const motionChanged = () => {
     if (reduced?.matches) settle();
-    syncPlayback();
   };
   // A page restored from the back/forward cache is a new visit: start again
   // from the original avatar.
@@ -203,20 +234,180 @@ function installAvatar(frame: HTMLElement): () => void {
   };
   reveal?.addEventListener("click", toggle);
   reveal?.addEventListener("animationend", erased);
-  playback?.addEventListener("click", togglePlayback);
   reduced?.addEventListener("change", motionChanged);
   view?.addEventListener("pageshow", restored);
   // A preview update can reinstall mid-wipe; release that wipe as usual.
   if (reveal?.dataset.erasing === "true")
     guard = setTimeout(settle, ERASE_GUARD_MS);
-  syncPlayback();
   return () => {
     if (guard !== undefined) clearTimeout(guard);
     reveal?.removeEventListener("click", toggle);
     reveal?.removeEventListener("animationend", erased);
-    playback?.removeEventListener("click", togglePlayback);
     reduced?.removeEventListener("change", motionChanged);
     view?.removeEventListener("pageshow", restored);
+  };
+}
+
+// Role line timing (Figma 512:792): 100 ms per letter typed, a 4.6 s hold,
+// 50 ms per letter erased, then a short gap before the next role.
+export const ROLE_TYPE_MS = 100;
+export const ROLE_HOLD_MS = 4600;
+export const ROLE_ERASE_MS = 50;
+export const ROLE_GAP_MS = 400;
+
+// Types each role into the empty typed span and erases it, in turn. The role
+// spans stay in the page for screen readers. One role, reduced motion or no
+// script leaves the first role still, through CSS. There is no pause control.
+function installRoleLine(line: HTMLElement): () => void {
+  const typed = line.querySelector<HTMLElement>(":scope > .pf-role-typed");
+  const roles = [
+    ...line.querySelectorAll<HTMLElement>(":scope > .pf-role"),
+  ].map((role) => Array.from(role.textContent ?? ""));
+  if (!typed || roles.length < 2) return () => {};
+  const reduced =
+    line.ownerDocument.defaultView?.matchMedia(REDUCED_MOTION_QUERY);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let role = 0;
+  let shown = 0;
+  let erasing = false;
+  const show = () => {
+    typed.textContent = (roles[role] ?? []).slice(0, shown).join("");
+  };
+  const step = () => {
+    const letters = roles[role]?.length ?? 0;
+    if (!erasing && shown < letters) {
+      shown++;
+      show();
+      timer = setTimeout(step, ROLE_TYPE_MS);
+    } else if (!erasing) {
+      erasing = true;
+      timer = setTimeout(step, ROLE_HOLD_MS);
+    } else if (shown > 0) {
+      shown--;
+      show();
+      timer = setTimeout(step, ROLE_ERASE_MS);
+    } else {
+      erasing = false;
+      role = (role + 1) % roles.length;
+      timer = setTimeout(step, ROLE_GAP_MS);
+    }
+  };
+  const stop = () => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+    delete line.dataset.typing;
+    typed.textContent = "";
+  };
+  // Starts on the first role, fully typed, so the line is never blank on load.
+  const start = () => {
+    stop();
+    if (reduced?.matches) return;
+    role = 0;
+    shown = roles[0]?.length ?? 0;
+    erasing = false;
+    show();
+    line.dataset.typing = "";
+    step();
+  };
+  reduced?.addEventListener("change", start);
+  start();
+  return () => {
+    reduced?.removeEventListener("change", start);
+    stop();
+  };
+}
+
+// The local clock (Figma 512:843). Each changed character rolls up; reduced
+// motion swaps it in place. The time comes from the visitor's own clock and
+// Intl, so the page makes no request. A zone this browser does not know
+// leaves the clock hidden.
+function installClock(clock: HTMLElement): () => void {
+  const time = clock.querySelector<HTMLElement>(":scope > .pf-clock-time");
+  if (!time) return () => {};
+  const document = clock.ownerDocument;
+  const reduced = document.defaultView?.matchMedia(REDUCED_MOTION_QUERY);
+  const options: Intl.DateTimeFormatOptions = {
+    timeZone: clock.dataset.timeZone,
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    ...("zone" in clock.dataset ? { timeZoneName: "short" } : {}),
+  };
+  let visible: Intl.DateTimeFormat;
+  let spoken: Intl.DateTimeFormat;
+  try {
+    visible = new Intl.DateTimeFormat("en-US", {
+      ...options,
+      second: "2-digit",
+    });
+    spoken = new Intl.DateTimeFormat("en-US", options);
+  } catch {
+    return () => {};
+  }
+  const label = document.createElement("span");
+  label.className = "pf-sr";
+  const digits = document.createElement("span");
+  digits.className = "pf-clock-digits";
+  digits.setAttribute("aria-hidden", "true");
+  time.replaceChildren(label, digits);
+  let shown: string[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const character = (value: string) => {
+    const span = document.createElement("span");
+    span.textContent = value;
+    return span;
+  };
+  const settle = (slot: HTMLElement) => {
+    const next = slot.lastElementChild;
+    if (next) slot.replaceChildren(next);
+    delete slot.dataset.rolling;
+  };
+  const render = () => {
+    const now = new Date();
+    const next = Array.from(visible.format(now));
+    const spokenText = spoken.format(now);
+    if (label.textContent !== spokenText) label.textContent = spokenText;
+    if (next.length !== shown.length) {
+      digits.replaceChildren(
+        ...next.map((value) => {
+          const slot = document.createElement("span");
+          slot.className = "pf-clock-slot";
+          slot.appendChild(character(value));
+          return slot;
+        }),
+      );
+    } else
+      next.forEach((value, index) => {
+        if (value === shown[index]) return;
+        const slot = digits.children[index] as HTMLElement | undefined;
+        if (!slot) return;
+        if (reduced?.matches) {
+          slot.replaceChildren(character(value));
+          delete slot.dataset.rolling;
+          return;
+        }
+        settle(slot);
+        slot.appendChild(character(value));
+        slot.dataset.rolling = "";
+      });
+    shown = next;
+    timer = setTimeout(render, 1000 - (Date.now() % 1000));
+  };
+  const rolled = (event: AnimationEvent) => {
+    const slot = (event.target as Element | null)?.closest<HTMLElement>(
+      ".pf-clock-slot",
+    );
+    if (event.animationName === "pf-clock-roll" && slot?.dataset.rolling === "")
+      settle(slot);
+  };
+  digits.addEventListener("animationend", rolled);
+  render();
+  clock.dataset.ready = "";
+  return () => {
+    if (timer !== undefined) clearTimeout(timer);
+    digits.removeEventListener("animationend", rolled);
+    delete clock.dataset.ready;
+    time.replaceChildren();
   };
 }
 
@@ -267,9 +458,24 @@ export function drawGraph(graph: HTMLElement, body: unknown): boolean {
   const updated = document.createElement("p");
   updated.className = "pf-muted pf-graph-updated";
   updated.textContent = graphUpdated(data.fetchedAt);
+  const legend = document.createElement("p");
+  legend.className = "pf-graph-legend";
+  legend.setAttribute("aria-hidden", "true");
+  legend.appendChild(document.createTextNode("Less"));
+  for (const level of GRAPH_LEGEND_LEVELS) {
+    const key = document.createElement("span");
+    key.className = "pf-graph-day";
+    key.setAttribute("data-level", String(level));
+    legend.appendChild(key);
+  }
+  legend.appendChild(document.createTextNode("More"));
+  const foot = document.createElement("div");
+  foot.className = "pf-graph-foot";
+  foot.appendChild(updated);
+  foot.appendChild(legend);
   graph.dataset.state = "ready";
   graph.removeAttribute("aria-live");
-  graph.replaceChildren(chart, updated);
+  graph.replaceChildren(chart, foot);
   return true;
 }
 

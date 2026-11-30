@@ -255,7 +255,7 @@ export async function checkSocialLinks({
       assert.equal(accepted[0].value, "alice@draft.example.test");
       assert.equal(accepted[0].showInProfile, true);
       await frame()
-        .locator('a[href="mailto:alice@draft.example.test"]')
+        .locator('.pf-profile a[href="mailto:alice@draft.example.test"]')
         .waitFor();
       await suggest().click();
       await accept().click();

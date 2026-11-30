@@ -7,6 +7,7 @@ import { draftSchema } from "@hasaweb/schema";
 import { resolvePreviewImages } from "../assets/browser";
 import { readOwner } from "../auth-client";
 import { createDraftTransport } from "../draft/transport";
+import { resolveDraftSkillLogos } from "./skill-logos";
 
 const BASE = "/preview";
 
@@ -119,10 +120,16 @@ export async function openFullPreview(
         caseStudies: path.startsWith("/projects/"),
       });
       if (closed || request.signal.aborted) return;
+      const skillLogos = await resolveDraftSkillLogos(
+        current.ownerId,
+        draft.data,
+        request.signal,
+      );
+      if (closed || request.signal.aborted) return;
       const page: PreviewPageModel | undefined = projectPreviewPage(
         draft.data,
         path,
-        assets,
+        { ...assets, skillLogos, address: draft.data.requestedSubdomain },
       );
       if (!page) {
         message("Page unavailable", {

@@ -13,8 +13,7 @@ import "./editor-avatar.css";
 
 // The profile sidebar plays the same avatar the preview and the published
 // page use. AssetImage only accepts an absolute http(s) URL, so the portrait
-// waits until the browser origin is known. The visitor pause control stays
-// hidden here. The preview and the published page keep it.
+// waits until the browser origin is known.
 export function EditorAvatar({
   assetId,
   description,

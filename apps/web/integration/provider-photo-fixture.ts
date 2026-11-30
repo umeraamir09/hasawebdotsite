@@ -4,6 +4,20 @@ const png = Uint8Array.from(
   ),
   (char) => char.charCodeAt(0),
 );
+// A 64 px square: the smallest icon the favicon lookup accepts.
+const siteIcon = Uint8Array.from(
+  atob(
+    "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAT0lEQVR42u3PQQkAAAgEsGtiRXOY2gi+hcEKLDX9WgQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQELgv0y5EA1mKGjQAAAABJRU5ErkJggg==",
+  ),
+  (char) => char.charCodeAt(0),
+);
+// Fixture sites for the favicon lookup. Their names resolve to public
+// addresses, except the one that resolves to a private address.
+const SITE_ADDRESSES: Record<string, string> = {
+  "icons-fixture.example": "203.0.114.10",
+  "plain-fixture.example": "203.0.114.11",
+  "private-fixture.example": "10.0.0.5",
+};
 export let providerRequests = 0;
 export let releaseProviderPhoto = () => {};
 
@@ -11,6 +25,31 @@ export let releaseProviderPhoto = () => {};
 globalThis.fetch = async (input, init) => {
   const request = new Request(input, init);
   const url = new URL(request.url);
+  if (url.hostname === "cloudflare-dns.com") {
+    const name = url.searchParams.get("name") ?? "";
+    const address = SITE_ADDRESSES[name];
+    const answer =
+      address && url.searchParams.get("type") === "A"
+        ? [{ name, type: 1, data: address }]
+        : [];
+    return Response.json({ Status: 0, Answer: answer });
+  }
+  if (url.hostname in SITE_ADDRESSES) {
+    if (request.redirect !== "manual")
+      throw new Error("Favicon lookup allowed redirects");
+    if (url.hostname !== "icons-fixture.example")
+      return new Response(null, { status: 404 });
+    if (url.pathname === "/")
+      return new Response(
+        '<!doctype html><link rel="icon" sizes="64x64" href="/icon.png">',
+        { headers: { "Content-Type": "text/html" } },
+      );
+    if (url.pathname === "/icon.png")
+      return new Response(siteIcon, {
+        headers: { "Content-Type": "image/png" },
+      });
+    return new Response(null, { status: 404 });
+  }
   if (
     !["avatars.githubusercontent.com", "lh3.googleusercontent.com"].includes(
       url.hostname,

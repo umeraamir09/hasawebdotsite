@@ -203,7 +203,7 @@ describe("display projection", () => {
     expect(model.components[0]).toEqual({
       id: "c",
       type: "contact",
-      data: { mode: "live" },
+      data: { mode: "live", links: [] },
     });
     const [component] = model.components;
     if (!component) throw new Error("Missing contact section");
@@ -363,12 +363,9 @@ describe("safe output and bounded serialization", () => {
     expect(html).not.toContain("Reveal face");
     expect(html).not.toContain("pf-avatar-revealCue");
     expect(html).not.toContain("pf-image-face");
-    // The independent playback control still exists, hidden until the
-    // platform script attaches it.
-    expect(html).toContain('data-playback="playing"');
-    expect(html).toMatch(
-      /<button type="button" class="pf-avatar-playback" data-avatar-playback="" hidden="">/,
-    );
+    // Decorations play with no pause control; reduced motion shows stills.
+    expect(html).not.toContain("data-playback");
+    expect(html).not.toContain("data-avatar-playback");
   });
   it("renders Face Reveal as one button over both owner images, starting on the avatar", () => {
     const avatar = {
@@ -392,9 +389,7 @@ describe("safe output and bounded serialization", () => {
       expect(html).toContain(
         '<button type="button" class="pf-avatar-portraitButton" data-face-reveal="" data-photo="false" data-erasing="false" aria-label="Reveal face">',
       );
-      expect(html.match(/<button/g)).toHaveLength(
-        decoration === "none" ? 1 : 2,
-      );
+      expect(html.match(/<button/g)).toHaveLength(1);
       expect(html).toContain('class="pf-avatar-revealCue" aria-hidden="true"');
       // The original avatar precedes the photo in the same portrait box.
       expect(html.indexOf("avatar.webp")).toBeLessThan(
@@ -696,11 +691,11 @@ describe("case-study pages", () => {
     const html = renderToStaticMarkup(
       <Portfolio model={projectPortfolio(projectDraft(), options)} />,
     );
-    expect(html).toContain(
-      '<a class="pf-page-link" href="/projects/case-title">Read case study: Case &lt;b&gt;title&lt;/b&gt;</a>',
+    expect(html).toMatch(
+      /<a class="pf-page-link pf-button" href="\/projects\/case-title">.*?Case Study<span class="pf-sr"> for Case &lt;b&gt;title&lt;\/b&gt;<\/span><\/a>/,
     );
     expect(html).not.toContain("Case study unavailable");
-    expect(html.match(/pf-page-link/g)).toHaveLength(1);
+    expect(html.match(/href="\/projects\//g)).toHaveLength(1);
   });
 
   it("renders matching bounded frame parts for the card link and back navigation", () => {
@@ -806,7 +801,7 @@ describe("profile resume and page", () => {
     );
     expect(result.status).toBe("ready");
     expect(result.status === "ready" && result.html).toContain(
-      '<div class="pf-links"><a class="pf-page-link" href="/resume">Resume</a></div>',
+      '<div class="pf-actions"><a class="pf-page-link pf-button" href="/resume">Resume<span class="pf-icon" aria-hidden="true">',
     );
     const unavailable = renderToStaticMarkup(
       <PortfolioProfile

@@ -77,16 +77,13 @@ describe("sidebar avatar decoration", () => {
     renderSlot("cat");
     const avatarFrame = frame();
     expect(avatarFrame?.dataset.decoration).toBe("cat");
-    expect(avatarFrame?.dataset.playback).toBe("playing");
+    expect(avatarFrame?.dataset.playback).toBeUndefined();
     expect(
       avatarFrame
         ?.querySelector(".pf-avatar-catDecoration img")
         ?.getAttribute("src"),
     ).toMatch(/avatar-ginger-cat-clean-loop\.webp$/);
-    const pause = avatarFrame?.querySelector<HTMLButtonElement>(
-      "[data-avatar-playback]",
-    );
-    expect(pause?.hidden).toBe(true);
+    expect(avatarFrame?.querySelector("button")).toBeNull();
   });
 
   it("switches the sidebar when the saved decoration changes", () => {
@@ -144,7 +141,7 @@ describe("sidebar avatar decoration", () => {
       '[aria-label="Profile controls"] .pf-avatar-frame',
     );
     expect(sidebar?.getAttribute("data-decoration")).toBe("cat");
-    expect(sidebar?.getAttribute("data-playback")).toBe("playing");
+    expect(sidebar?.hasAttribute("data-playback")).toBe(false);
   });
 });
 

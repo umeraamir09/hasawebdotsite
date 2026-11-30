@@ -1,0 +1,59 @@
+/* Roles and local clock in the Profile panel. */
+.roles-editor,
+.clock-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.roles-editor > .wb-button {
+  align-self: flex-start;
+}
+.roles-editor-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.roles-editor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.roles-editor-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+.roles-editor-row > .wb-field {
+  flex: 1;
+  min-width: 0;
+}
+.roles-editor-actions {
+  display: flex;
+  flex: none;
+  min-height: 40px;
+  align-items: center;
+}
+.clock-controls-zone {
+  position: relative;
+}
+.clock-controls-zone select {
+  appearance: none;
+  min-height: 40px;
+  padding-right: 24px;
+  cursor: pointer;
+}
+.clock-controls-zone > svg {
+  position: absolute;
+  right: 12px;
+  pointer-events: none;
+}

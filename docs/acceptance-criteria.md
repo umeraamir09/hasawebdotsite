@@ -77,7 +77,7 @@ Source: [Required profile, images, and social identity](product.md#4-required-pr
 3. An email address, GitHub profile, supported social profile, or website URL satisfies the link requirement when valid. Invalid destinations fail validation. A configured contact form with no qualifying link does not satisfy it.
 4. Owners can add, edit, remove, and order links. Each published link has an understandable label and opens its configured destination; email links open an email application with the configured address.
 5. Owners can hide a stored link from the profile and show it again without re-entering it. Editing a shown link updates the profile after Publish.
-6. Owners can select, change, and remove Ginger cat (`cat`) or Hands (`hands`) from the curated gallery. The selected overlay appears on the avatar with Face Reveal on or off, and the profile editor's avatar and the page outline's profile card play that same decoration. The visitor pause control stays on the preview and the published page. There are no Leaf/Orbit/Frame static choices or custom decoration uploads. Preserve the imported art, placement and complete choreography; see criterion 4.15 for playback.
+6. Owners can select, change, and remove Ginger cat (`cat`) or Hands (`hands`) from the curated gallery. The selected overlay appears on the avatar with Face Reveal on or off, and the profile editor's avatar and the page outline's profile card play that same decoration. There are no Leaf/Orbit/Frame static choices or custom decoration uploads. Preserve the imported art, placement and complete choreography; see criterion 4.15 for playback.
 7. An explicitly displayed email link exposes that address. A contact-form recipient address does not appear in the public form or its public responses unless the owner separately displays it.
 8. Face Reveal is off by default. Turning its editor toggle on shows a second image upload input; turning it off hides that input. Owners choose an original avatar and a real-face photo without automated face verification.
 9. The second image supports upload, crop, replacement, and removal under the image format, size, failure recovery, and description requirements in section 13. Preview and published output match each image's saved crop. A failed replacement preserves the previous successful image.
@@ -87,7 +87,12 @@ Source: [Required profile, images, and social identity](product.md#4-required-pr
 13. Owners can exercise the reveal in preview. Changing the toggle, either image, or its crop autosaves the draft without changing the public portfolio before Publish. After Publish, visitors see the saved configuration and images.
 14. The editor explains that publishing Face Reveal makes the second photo publicly accessible before any reveal interaction. After publication, that photo can be fetched without activating the avatar. Disabling the add-on and republishing removes public access to the second photo while preserving it in the private draft. Signed-out visitors and other owners cannot fetch that retained draft photo through public asset routes.
 
-15. The selected decoration autoplays the cleaned 32-frame cat loop or six-second hands sequence. A separate keyboard-accessible pause/play control stops/resumes playback without switching the portrait, including with Face Reveal off. Pausing or requesting reduced motion shows the cleaned cat still or stationary hands. Reduced motion takes priority over play, and changing motion preference applies immediately. Phase 38 implements these production controls.
+15. The selected decoration autoplays the cleaned 32-frame cat loop or six-second hands sequence, with Face Reveal on or off. There is no pause or play control. Requesting reduced motion shows the cleaned cat still or stationary hands without switching the portrait, and changing motion preference applies immediately.
+16. Owners can add, edit, reorder and remove up to 5 roles in the Profile panel, each at most 40 characters, on desktop and phone widths. The panel shows the role count against 5 and each role's length against 40, and Add role is unavailable at 5. Blank roles never show.
+17. With two or more roles, the line under the name types each role in at 100 ms per letter, holds it about 4.6 seconds, erases it at 50 ms per letter and moves to the next, starting from the first role already shown. Screen readers get every role as text. There is no pause or play control.
+18. With one role, the role line stays still. With reduced motion requested, the line shows the first role still, and changing the preference applies immediately. Preview and the published page show the same roles in the same order in both color schemes.
+19. Editing the location fills in its time zone through the jobs Worker; the owner's browser never sends the location to the geocoding service. The owner can choose another zone or none, and a failed lookup says so beside the time zone control. The Local clock switch is unavailable without a time zone, and clearing the zone turns the clock off.
+20. With the clock on and a time zone set, the profile shows the owner's local time as hours, minutes and seconds with AM or PM, ticking every second, beside the location. With no location it also shows the zone's short name. Each changed character rolls up; with reduced motion it changes in place. Without the platform script, or for a zone the visitor's browser does not know, the clock does not show. The published page makes no request to show the time, and preview and published output match in both color schemes.
 
 ## 5. Projects and case studies
 
@@ -109,6 +114,10 @@ Source: [Skills and technologies](product.md#6-skills-and-technologies).
 1. Owners can add one skills component with multiple manually entered skill or technology names. It is optional for publication.
 2. Owners can add, edit, remove, and order entries and named categories. After Publish, the component displays the entered names, selected grouping, and order.
 3. Entries can appear without categories. Proficiency ratings, percentage bars, and automatic skill extraction are absent.
+4. A skill whose name matches a logo in the `logos`, `devicon`, `skill-icons` or `simple-icons` set (aliases such as "JS" or "Postgres" included) shows that logo in the editor and in the preview. A skill with no match shows its name only. The first set that has the icon wins, in the order listed.
+5. On a 390 px and a 1120 px screen, an owner can open a skill's logo control, search the four sets, choose another logo, choose No logo, or choose Automatic again. Each choice changes the preview at once and is saved with the draft.
+6. After Publish, the page shows the same logos as the preview, in both color schemes, with the SVG inside the page. Opening the page makes no request to Iconify or any other third party, and logos are hidden from assistive technology because the name is beside them.
+7. Logos that Iconify cannot supply (an outage, a rejected file) leave the skill with its name only and never block editing or Publish.
 
 ## 7. Work experience
 
@@ -119,6 +128,10 @@ Source: [Work experience](product.md#7-work-experience).
 3. Selecting current-role status allows an entry without an end date and displays an ongoing date range. An end date before the start date is rejected with a field-specific explanation.
 4. A supplied organization link opens its configured destination. Omitting it creates no empty link.
 5. Education is absent from the component picker.
+6. An entry can carry an uploaded logo (JPEG, PNG or WebP up to 5 MiB) that the owner can replace and remove. The preview and the published page draw it in the 40 px circle in light and dark mode.
+7. With an https organization link, the owner can fetch the site's icon. The icon is stored as the owner's own asset and shown only while the link still matches the link it was fetched for. An uploaded logo takes priority. With neither, the circle shows the organization's initial.
+8. The icon lookup refuses private, loopback and link-local addresses, non-https URLs, more than three redirects, responses over 1 MiB, rasters under 64 px and unsafe SVG. A refused or empty lookup shows that no icon was found and changes nothing.
+9. A published page references only assets on its own asset origin for the logo and never requests the organization's site.
 
 ## 8. About and general text sections
 
@@ -173,10 +186,10 @@ Source: [Themes, custom color, fonts, and light/dark mode](product.md#12-themes-
 
 1. Exactly six preset themes are selectable: Leaf, Violet, Clay, Matcha, Strawberry and Coffee, each with light and dark palettes matching the approved catalog. Switching among them preserves profile content, component entries, component order, and the single template.
 2. Selecting any curated font applies it consistently to the portfolio, case studies, and resume page in preview and after Publish.
-3. Selecting one custom color generates light and dark values for page backgrounds, raised surfaces, text, borders, links, buttons, and interactive states. Both modes update in preview without a refresh.
-4. The interface explains automatic color adjustments. Measure generated text/background pairs and control indicators in both modes against the recorded contrast standard in the verification prerequisites below. Every supported preset and generated palette passes.
+3. Selecting one custom color makes it the page background of the mode it belongs to and selects that mode. It generates light and dark values for page backgrounds, raised surfaces, text, borders, links, buttons, and interactive states. Both modes update in preview without a refresh.
+4. Measure generated text/background pairs and control indicators in both modes against the recorded contrast standard in the verification prerequisites below. Every supported preset and generated palette passes. The Style panel shows no adjustment notes.
 5. Resetting custom colors restores the selected preset's palette. There are no controls to edit individual generated colors.
-6. Owners can select initial light, dark, or system mode. A fresh visitor session opens in the selected mode; system mode follows the visitor's light/dark preference. Visitors can switch modes on all public page types.
+6. Owners can select initial light, dark, or system mode. A fresh visitor session opens in the selected mode; system mode follows the visitor's light/dark preference. Visitors can switch modes on all public page types unless the owner turned the visitor switch off. With it off, the public pages have no light/dark button, a stored visitor choice is ignored, the Style panel disables System, and the editor's preview scheme button is disabled.
 7. Appearance settings apply across components and additional pages after Publish. Arbitrary positioning, custom CSS, per-component fonts, and alternative layouts are unavailable.
 
 ## 13. Upload handling
@@ -268,7 +281,7 @@ Provider and deployment evidence is still needed for launch. The numeric setting
 
 | Choice | Required test input or evidence |
 | --- | --- |
-| Theme, font, and decoration catalog | Use the six theme IDs and twelve palettes, three curated fonts, Ginger cat and Hands assets/geometry/playback policy, and draft defaults from the [catalog](appearance-catalog.md). Test every supported choice, reduced motion and independent pause/play. |
+| Theme, font, and decoration catalog | Use the six theme IDs and twelve palettes, three curated fonts, Ginger cat and Hands assets/geometry/playback policy, and draft defaults from the [catalog](appearance-catalog.md). Test every supported choice and reduced motion. |
 | Provider configuration | Test accounts for GitHub and Google, verified/shared/missing/unverified email cases, and private-contribution authorization. |
 | GitHub refresh and revocation handling | Use the confirmed six-hour on-visit TTL and daily private-activity sweep. Verify external revocation on the next refresh/sweep and explicit withdrawal immediately, without Publish. |
 | Delivery retries and submission limits | Use the confirmed thresholds in [architecture](architecture.md#contact-form-phases-4345), UTC budgets and five-attempt, 24-hour retry schedule. Test boundaries, exhaustion and longer provider retry delays within that deadline. |

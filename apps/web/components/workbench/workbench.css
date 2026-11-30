@@ -569,8 +569,12 @@ textarea.wb-field-input {
   line-height: 18px;
   white-space: nowrap;
 }
-.wb-segment:hover {
+.wb-segment:hover:not(:disabled) {
   color: var(--wb-text-primary);
+}
+.wb-segment:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 .wb-segment[aria-checked="true"] {
   background: var(--wb-bg-panel);

@@ -10,6 +10,8 @@ export type GraphCell = {
 
 export const GRAPH_SOURCE_PATH = "/_/github.json";
 export const GRAPH_MAX_DAYS = 366;
+// The "Less … More" key under a drawn graph.
+export const GRAPH_LEGEND_LEVELS = [0, 1, 2, 3, 4] as const;
 
 export function graphLevel(count: number, max: number): 0 | 1 | 2 | 3 | 4 {
   if (count <= 0 || max <= 0) return 0;

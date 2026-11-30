@@ -3,6 +3,7 @@
 import type { ImageReference } from "@hasaweb/schema";
 import {
   type ChangeEvent,
+  type ReactNode,
   useEffect,
   useId,
   useLayoutEffect,
@@ -32,7 +33,11 @@ type UploadState =
   | { kind: "error"; message: string }
   | { kind: "complete" };
 
-export type UploadPurpose = CropPurpose | "project" | "case_study";
+export type UploadPurpose = CropPurpose | "project" | "case_study" | "logo";
+// These keep the validated upload as supplied. The others have a crop shape.
+const UNCROPPED = new Set<UploadPurpose>(["project", "case_study", "logo"]);
+const hasCropShape = (purpose: UploadPurpose): purpose is CropPurpose =>
+  !UNCROPPED.has(purpose);
 
 // Selection, cropping, upload, retry and cancellation for one image slot.
 // `ImageUpload` and the editor's image slots present it differently.
@@ -110,7 +115,7 @@ export function useImageUpload({
       const image = await openLocalImage(blob);
       if (expected !== generation.current || current.current.disabled)
         image.release();
-      else if (purpose === "project" || purpose === "case_study") {
+      else if (UNCROPPED.has(purpose)) {
         image.release();
         await upload(blob);
       } else setState({ kind: "cropping", image });
@@ -222,9 +227,7 @@ export function useImageUpload({
       if (selected) void select(selected);
     },
     cropDialog:
-      state.kind === "cropping" &&
-      purpose !== "project" &&
-      purpose !== "case_study" ? (
+      state.kind === "cropping" && hasCropShape(purpose) ? (
         <ImageCropDialog
           image={state.image}
           purpose={purpose}
@@ -243,6 +246,7 @@ export function ImageUpload({
   description,
   describe = true,
   descriptionInvalid = false,
+  fallback,
   ownerId,
   providerPortfolioId,
   disabled,
@@ -259,6 +263,8 @@ export function ImageUpload({
   // Off for images whose surface has no description field (sharing image).
   describe?: boolean;
   descriptionInvalid?: boolean;
+  // Drawn in the preview while no image is set.
+  fallback?: ReactNode;
   ownerId: string;
   providerPortfolioId?: string;
   disabled: boolean;
@@ -292,7 +298,7 @@ export function ImageUpload({
   // Project and case-study images keep the validated, re-encoded upload as
   // supplied. Avatar, banner, Face Reveal and sharing images have fixed
   // crop shapes.
-  const uncropped = purpose === "project" || purpose === "case_study";
+  const uncropped = UNCROPPED.has(purpose);
   return (
     <section
       className="profile-image-control"
@@ -306,6 +312,8 @@ export function ImageUpload({
             alt={description}
             onError={() => setUnavailable(value.assetId)}
           />
+        ) : !value && fallback ? (
+          fallback
         ) : (
           <span>
             {value

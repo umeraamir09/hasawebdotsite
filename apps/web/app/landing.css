@@ -1326,8 +1326,7 @@ a.px-tag:hover {
   object-position: center 20%;
   image-rendering: pixelated;
 }
-.town-avatar .pf-image-status,
-.town-avatar .pf-avatar-playback {
+.town-avatar .pf-image-status {
   display: none;
 }
 .town-avatar-fallback {

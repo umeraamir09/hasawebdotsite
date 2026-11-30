@@ -93,10 +93,9 @@ function DecorationHand({ side }: { side: "left" | "right" }) {
 
 // Phase 38: with Face Reveal the portrait is the source's native button with
 // both owner images and the product labels; the shared platform script
-// (site.ts) toggles it. A selected decoration adds the visitor pause/play
-// control, which the script reveals unless reduced motion is requested.
-// `still` draws the paused decoration with no control and no script, as the
-// editor's decoration gallery shows it.
+// (site.ts) toggles it. Decorations play without a pause control; reduced
+// motion shows their stills. `still` always draws the still, as the editor's
+// decoration gallery shows it.
 export function PortfolioAvatar({
   asset,
   decoration = "none",
@@ -114,9 +113,7 @@ export function PortfolioAvatar({
         <div
           className="pf-avatar-frame"
           data-decoration={decoration}
-          data-playback={
-            decoration === "none" ? undefined : still ? "paused" : "playing"
-          }
+          data-playback={decoration !== "none" && still ? "paused" : undefined}
         >
           {faceReveal ? (
             <button
@@ -220,17 +217,6 @@ export function PortfolioAvatar({
                 ),
               )}
             </div>
-          )}
-          {decoration !== "none" && !still && (
-            <button
-              type="button"
-              className="pf-avatar-playback"
-              data-avatar-playback=""
-              hidden
-            >
-              <span className="pf-avatar-whenPlaying">Pause animation</span>
-              <span className="pf-avatar-whenPaused">Play animation</span>
-            </button>
           )}
         </div>
       </div>

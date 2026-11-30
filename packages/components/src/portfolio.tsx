@@ -10,7 +10,13 @@ import { AssetImage } from "./asset";
 import { PortfolioAvatar } from "./avatar";
 import { CONTACT_SOURCE_PATH } from "./contact";
 import { PortfolioFrame } from "./frames";
-import { contributionLabel, graphLayout, graphUpdated } from "./graph";
+import {
+  contributionLabel,
+  GRAPH_LEGEND_LEVELS,
+  graphLayout,
+  graphUpdated,
+} from "./graph";
+import { Icon, linkPlatform } from "./icons";
 import type {
   ComponentModel,
   DisplayAsset,
@@ -82,9 +88,18 @@ function GitHubGraph({
           </div>
         ))}
       </div>
-      <p className="pf-muted pf-graph-updated">
-        {graphUpdated(graph.fetchedAt)}
-      </p>
+      <div className="pf-graph-foot">
+        <p className="pf-muted pf-graph-updated">
+          {graphUpdated(graph.fetchedAt)}
+        </p>
+        <p className="pf-graph-legend" aria-hidden="true">
+          Less
+          {GRAPH_LEGEND_LEVELS.map((level) => (
+            <span className="pf-graph-day" data-level={level} key={level} />
+          ))}
+          More
+        </p>
+      </div>
     </div>
   );
 }
@@ -111,6 +126,7 @@ export function ContactForm({
         ? { "data-contact-source": CONTACT_SOURCE_PATH }
         : {})}
     >
+      <h3>Send a message</h3>
       <div className="pf-field">
         <label htmlFor={field("name")}>Name</label>
         <input
@@ -169,17 +185,35 @@ export function ContactForm({
     </form>
   );
 }
+// One profile link: the platform icon and the owner's label. The profile, the
+// phone's icon-only row and the contact details all use this markup.
+export function ProfileLink({ link }: { link: ProfileModel["links"][number] }) {
+  if (!isSafeLink(link.href))
+    return (
+      <li>
+        <span>{link.label}</span>
+      </li>
+    );
+  return (
+    <PortfolioFrame frame={{ name: "item" }}>
+      <PortfolioFrame frame={{ name: "chip", href: link.href }}>
+        <PortfolioFrame
+          frame={{ name: "icon", icon: linkPlatform(link.href) }}
+        />
+        <PortfolioFrame frame={{ name: "chip-label" }}>
+          {link.label}
+        </PortfolioFrame>
+      </PortfolioFrame>
+    </PortfolioFrame>
+  );
+}
 function Links({ links }: { links: ProfileModel["links"] }) {
-  return links.length ? (
-    <ul className="pf-links">
+  return (
+    <PortfolioFrame frame={{ name: "links" }}>
       {links.map((link, index) => (
-        <li key={index}>
-          <SafeLink href={link.href}>{link.label}</SafeLink>
-        </li>
+        <ProfileLink link={link} key={index} />
       ))}
-    </ul>
-  ) : (
-    <Empty>No links added.</Empty>
+    </PortfolioFrame>
   );
 }
 type RichNode =
@@ -279,6 +313,7 @@ export function RichText({
   );
 }
 export function PortfolioProfile({ profile }: { profile: ProfileModel }) {
+  const resume = profile.resume?.state === "ready";
   return (
     <PortfolioFrame frame={{ name: "profile" }}>
       <AssetImage asset={profile.banner} kind="banner" />
@@ -287,21 +322,71 @@ export function PortfolioProfile({ profile }: { profile: ProfileModel }) {
         decoration={profile.decoration}
         faceReveal={profile.faceReveal?.image}
       />
-      <div className="pf-profile-copy">
+      <PortfolioFrame frame={{ name: "profile-copy" }}>
         <h1>{profile.name || "Name not added"}</h1>
-        <p className="pf-bio">{profile.bio || "Bio not added."}</p>
-        {profile.location && <p className="pf-muted">{profile.location}</p>}
-        <Links links={profile.links} />
-        {profile.resume?.state === "ready" && (
-          <PortfolioFrame frame={{ name: "link-row" }}>
-            <PortfolioFrame frame={{ name: "page-link", path: "/resume" }}>
-              Resume
-            </PortfolioFrame>
+        {profile.roles && (
+          <PortfolioFrame frame={{ name: "roles" }}>
+            {profile.roles.map((role, index) => (
+              <PortfolioFrame key={index} frame={{ name: "role" }}>
+                {role}
+              </PortfolioFrame>
+            ))}
+            {profile.roles.length > 1 && (
+              <PortfolioFrame frame={{ name: "role-typed" }} />
+            )}
           </PortfolioFrame>
         )}
-      </div>
+        {profile.links.length > 0 && <Links links={profile.links} />}
+        <PortfolioFrame frame={{ name: "bio" }}>
+          {profile.bio || "Bio not added."}
+        </PortfolioFrame>
+        {(profile.location || profile.clock) && (
+          <PortfolioFrame frame={{ name: "notes" }}>
+            {profile.location && (
+              <PortfolioFrame frame={{ name: "note" }}>
+                <PortfolioFrame frame={{ name: "icon", icon: "location" }} />
+                {profile.location}
+              </PortfolioFrame>
+            )}
+            {profile.clock && (
+              <PortfolioFrame
+                frame={{
+                  name: "clock",
+                  timeZone: profile.clock.timeZone,
+                  ...(profile.location ? {} : { zone: true }),
+                }}
+              >
+                <PortfolioFrame frame={{ name: "icon", icon: "clock" }} />
+                <PortfolioFrame frame={{ name: "clock-time" }} />
+              </PortfolioFrame>
+            )}
+          </PortfolioFrame>
+        )}
+      </PortfolioFrame>
+      {(resume || profile.contact) && (
+        <PortfolioFrame frame={{ name: "actions" }}>
+          {resume && (
+            <PortfolioFrame frame={{ name: "page-button", path: "/resume" }}>
+              Resume
+              <PortfolioFrame frame={{ name: "icon", icon: "document" }} />
+            </PortfolioFrame>
+          )}
+          {profile.contact && (
+            <PortfolioFrame frame={{ name: "talk" }}>
+              Let's talk
+              <PortfolioFrame frame={{ name: "icon", icon: "arrow-right" }} />
+            </PortfolioFrame>
+          )}
+        </PortfolioFrame>
+      )}
     </PortfolioFrame>
   );
+}
+/** The code link's label and icon: GitHub for github.com, otherwise Code. */
+export function codeLinkLabel(href: string) {
+  return linkPlatform(href) === "github"
+    ? ({ label: "GitHub", icon: "github" } as const)
+    : ({ label: "Code", icon: "code" } as const);
 }
 export function PortfolioProject({
   entry,
@@ -311,33 +396,119 @@ export function PortfolioProject({
     { type: "projects" }
   >["data"]["entries"][number];
 }) {
+  const code =
+    entry.codeUrl && isSafeLink(entry.codeUrl)
+      ? codeLinkLabel(entry.codeUrl)
+      : undefined;
+  const demo = entry.demoUrl && isSafeLink(entry.demoUrl);
   return (
-    <article className="pf-entry">
+    <PortfolioFrame frame={{ name: "article" }}>
       {entry.image.state !== "missing" && <AssetImage asset={entry.image} />}
-      <h3>{entry.title || "Untitled project"}</h3>
-      <p>{entry.summary || "Summary not added."}</p>
-      {entry.contribution && <p>{entry.contribution}</p>}
-      {entry.technologies.length > 0 && (
-        <ul className="pf-tags">
-          {entry.technologies.map((item, itemIndex) => (
-            <li key={itemIndex}>{item}</li>
-          ))}
-        </ul>
-      )}
-      {(entry.codeUrl || entry.demoUrl) && (
-        <div className="pf-links">
-          {entry.codeUrl && <SafeLink href={entry.codeUrl}>Code</SafeLink>}
-          {entry.demoUrl && <SafeLink href={entry.demoUrl}>Demo</SafeLink>}
-        </div>
-      )}
-      {entry.caseStudyPath && (
-        <p>
-          <a className="pf-page-link" href={entry.caseStudyPath}>
-            Read case study: {entry.title || "Untitled project"}
-          </a>
-        </p>
-      )}
-    </article>
+      <PortfolioFrame frame={{ name: "project-body" }}>
+        <h3>{entry.title || "Untitled project"}</h3>
+        <p>{entry.summary || "Summary not added."}</p>
+        {entry.technologies.length > 0 && (
+          <ul className="pf-tags">
+            {entry.technologies.map((item, itemIndex) => (
+              <li key={itemIndex}>{item}</li>
+            ))}
+          </ul>
+        )}
+        {entry.contribution && (
+          <>
+            <PortfolioFrame frame={{ name: "caption" }}>
+              What I built
+            </PortfolioFrame>
+            <p>{entry.contribution}</p>
+          </>
+        )}
+        {(entry.caseStudyPath || code || demo) && (
+          <PortfolioFrame frame={{ name: "link-row" }}>
+            {entry.caseStudyPath && (
+              <PortfolioFrame
+                frame={{ name: "page-button", path: entry.caseStudyPath }}
+              >
+                <PortfolioFrame frame={{ name: "icon", icon: "document" }} />
+                Case Study
+                <PortfolioFrame frame={{ name: "sr" }}>
+                  {" for "}
+                  {entry.title || "Untitled project"}
+                </PortfolioFrame>
+              </PortfolioFrame>
+            )}
+            {demo && (
+              <PortfolioFrame frame={{ name: "button", href: entry.demoUrl }}>
+                <PortfolioFrame
+                  frame={{ name: "icon", icon: "arrow-up-right" }}
+                />
+                Live Website
+              </PortfolioFrame>
+            )}
+            {code && (
+              <PortfolioFrame frame={{ name: "button", href: entry.codeUrl }}>
+                <PortfolioFrame frame={{ name: "icon", icon: code.icon }} />
+                {code.label}
+              </PortfolioFrame>
+            )}
+          </PortfolioFrame>
+        )}
+      </PortfolioFrame>
+    </PortfolioFrame>
+  );
+}
+/** The letter in a work entry's logo circle. */
+export function organizationInitial(organization: string) {
+  return (Array.from(organization.trim())[0] ?? "?").toLocaleUpperCase("en");
+}
+/** The picture inside a work entry's logo circle. Decorative: the name sits beside it. */
+export function WorkLogoImage({ url }: { url: string }) {
+  return <img src={url} alt="" width={40} height={40} decoding="async" />;
+}
+function WorkEntry({
+  entry,
+}: {
+  entry: Extract<
+    ComponentModel,
+    { type: "work-experience" }
+  >["data"]["entries"][number];
+}) {
+  const organization = entry.organization || "Organization not added";
+  return (
+    <PortfolioFrame frame={{ name: "article" }}>
+      <PortfolioFrame frame={{ name: "work-logo" }}>
+        {entry.logo ? (
+          <WorkLogoImage url={entry.logo.url} />
+        ) : (
+          organizationInitial(entry.organization)
+        )}
+      </PortfolioFrame>
+      <PortfolioFrame frame={{ name: "work-body" }}>
+        <PortfolioFrame frame={{ name: "work-head" }}>
+          <h3>
+            {entry.organizationUrl && isSafeLink(entry.organizationUrl) ? (
+              <PortfolioFrame
+                frame={{ name: "link", href: entry.organizationUrl }}
+              >
+                {organization}
+                <PortfolioFrame
+                  frame={{ name: "icon", icon: "chevron-right" }}
+                />
+              </PortfolioFrame>
+            ) : (
+              <span>{organization}</span>
+            )}
+          </h3>
+          <PortfolioFrame frame={{ name: "dates" }}>
+            {entry.startDate || "Start date not added"} –{" "}
+            {entry.current ? "Present" : entry.endDate || "End date not added"}
+          </PortfolioFrame>
+        </PortfolioFrame>
+        <PortfolioFrame frame={{ name: "muted" }}>
+          {entry.role || "Role not added"}
+        </PortfolioFrame>
+        <p>{entry.description || "Description not added."}</p>
+      </PortfolioFrame>
+    </PortfolioFrame>
   );
 }
 // The asset origin serves this URL as an attachment. A cross-origin `download`
@@ -349,7 +520,7 @@ function ResumeDownload({
 }) {
   return (
     <a
-      className="pf-button"
+      className="pf-button pf-button-primary"
       href={file.url}
       download="resume.pdf"
       type="application/pdf"
@@ -359,17 +530,22 @@ function ResumeDownload({
     </a>
   );
 }
+function BackLink() {
+  return (
+    <PortfolioFrame frame={{ name: "page-nav" }}>
+      <PortfolioFrame frame={{ name: "page-link", path: "/" }}>
+        Back to portfolio
+      </PortfolioFrame>
+    </PortfolioFrame>
+  );
+}
 // The body of /resume after the shared profile header. It embeds the same
 // published PDF that every download control uses. Browsers that cannot
 // display PDFs inline render the fallback and keep the download control.
 export function PortfolioResume({ file }: { file: DisplayFile }) {
   return (
     <>
-      <PortfolioFrame frame={{ name: "page-nav" }}>
-        <PortfolioFrame frame={{ name: "page-link", path: "/" }}>
-          Back to portfolio
-        </PortfolioFrame>
-      </PortfolioFrame>
+      <BackLink />
       <PortfolioFrame
         frame={{ name: "section", component: "resume", id: "resume-page" }}
       >
@@ -398,6 +574,13 @@ export function PortfolioResume({ file }: { file: DisplayFile }) {
     </>
   );
 }
+export const SECTION_TITLES = {
+  projects: "Selected projects",
+  skills: "Skills",
+  "work-experience": "Work experience",
+  github: "GitHub contributions",
+  contact: "Contact",
+} as const;
 function SectionContent({
   component,
 }: {
@@ -407,7 +590,7 @@ function SectionContent({
     case "projects":
       return (
         <>
-          <h2>Projects</h2>
+          <h2>{SECTION_TITLES.projects}</h2>
           {component.data.entries.length ? (
             component.data.entries.map((entry, index) => (
               <PortfolioProject entry={entry} key={index} />
@@ -420,17 +603,31 @@ function SectionContent({
     case "skills":
       return (
         <>
-          <h2>Skills and technologies</h2>
+          <h2>{SECTION_TITLES.skills}</h2>
           {component.data.groups.length ? (
             component.data.groups.map((group, index) => (
-              <div className="pf-entry" key={index}>
+              <PortfolioFrame frame={{ name: "entry" }} key={index}>
                 {group.name && <h3>{group.name}</h3>}
-                <ul className="pf-tags">
-                  {group.skills.map((skill, skillIndex) => (
-                    <li key={skillIndex}>{skill || "Unnamed skill"}</li>
-                  ))}
-                </ul>
-              </div>
+                <PortfolioFrame
+                  frame={{ name: "marquee", count: group.skills.length }}
+                >
+                  <ul className="pf-tags">
+                    {group.skills.map((skill, skillIndex) => (
+                      <li key={skillIndex}>
+                        {skill.logo ? (
+                          <span
+                            aria-hidden="true"
+                            className="pf-skill-logo"
+                            // biome-ignore lint/security/noDangerouslySetInnerHtml: the model schema accepts only SVG that cleanSkillSvg produced
+                            dangerouslySetInnerHTML={{ __html: skill.logo }}
+                          />
+                        ) : null}
+                        {skill.name || "Unnamed skill"}
+                      </li>
+                    ))}
+                  </ul>
+                </PortfolioFrame>
+              </PortfolioFrame>
             ))
           ) : (
             <Empty>No skills added.</Empty>
@@ -440,24 +637,10 @@ function SectionContent({
     case "work-experience":
       return (
         <>
-          <h2>Work experience</h2>
+          <h2>{SECTION_TITLES["work-experience"]}</h2>
           {component.data.entries.length ? (
             component.data.entries.map((entry, index) => (
-              <article className="pf-entry" key={index}>
-                <h3>{entry.role || "Role not added"}</h3>
-                <p>
-                  <SafeLink href={entry.organizationUrl}>
-                    {entry.organization || "Organization not added"}
-                  </SafeLink>
-                </p>
-                <p className="pf-muted">
-                  {entry.startDate || "Start date not added"} ·{" "}
-                  {entry.current
-                    ? "Present"
-                    : entry.endDate || "End date not added"}
-                </p>
-                <p>{entry.description || "Description not added."}</p>
-              </article>
+              <WorkEntry entry={entry} key={index} />
             ))
           ) : (
             <Empty>No work experience added.</Empty>
@@ -483,22 +666,43 @@ function SectionContent({
     case "github":
       return (
         <>
-          <h2>GitHub contributions</h2>
-          {component.data.username && (
-            <p>
-              <SafeLink href={`https://github.com/${component.data.username}`}>
-                {component.data.username}
-              </SafeLink>
-            </p>
-          )}
+          <PortfolioFrame frame={{ name: "card-head" }}>
+            <h2>
+              <PortfolioFrame frame={{ name: "icon", icon: "github" }} />
+              {SECTION_TITLES.github}
+            </h2>
+            {component.data.username && (
+              <p>
+                <PortfolioFrame
+                  frame={{
+                    name: "link",
+                    href: `https://github.com/${component.data.username}`,
+                  }}
+                >
+                  @{component.data.username}
+                  <PortfolioFrame
+                    frame={{ name: "icon", icon: "arrow-up-right" }}
+                  />
+                </PortfolioFrame>
+              </p>
+            )}
+          </PortfolioFrame>
           <GitHubGraph graph={component.data.graph} />
         </>
       );
     case "contact":
       return (
         <>
-          <h2>Contact</h2>
-          <ContactForm id={component.id} mode={component.data.mode} />
+          <h2>{SECTION_TITLES.contact}</h2>
+          <PortfolioFrame frame={{ name: "contact-layout" }}>
+            {component.data.links.length > 0 && (
+              <PortfolioFrame frame={{ name: "contact-details" }}>
+                <h3>Get in touch</h3>
+                <Links links={component.data.links} />
+              </PortfolioFrame>
+            )}
+            <ContactForm id={component.id} mode={component.data.mode} />
+          </PortfolioFrame>
         </>
       );
     default: {
@@ -531,11 +735,7 @@ export function PortfolioCaseStudy({
 }) {
   return (
     <>
-      <PortfolioFrame frame={{ name: "page-nav" }}>
-        <PortfolioFrame frame={{ name: "page-link", path: "/" }}>
-          Back to portfolio
-        </PortfolioFrame>
-      </PortfolioFrame>
+      <BackLink />
       <PortfolioFrame
         frame={{ name: "section", component: "text", id: `case-${index}` }}
       >
@@ -545,28 +745,150 @@ export function PortfolioCaseStudy({
     </>
   );
 }
-export function PortfolioLayout({ children }: { children: ReactNode }) {
+
+// The header and footer around every page. Published pages render this
+// frame at finalization from the sealed source, so every field here must be
+// derivable there: the address, which sections exist, the resume, the
+// owner's name and the year.
+export type LayoutModel = {
+  address?: string | undefined;
+  projects: boolean;
+  resume: boolean;
+  contact: boolean;
+  name: string;
+  year: number;
+  path: string;
+};
+export function layoutModel(
+  model: Pick<PortfolioModel, "profile" | "site">,
+  path: string,
+  year = new Date().getUTCFullYear(),
+): LayoutModel {
+  return {
+    ...(model.site?.address ? { address: model.site.address } : {}),
+    projects: model.site?.projects ?? false,
+    resume: model.profile.resume?.state === "ready",
+    contact: model.profile.contact ?? false,
+    name: model.profile.name,
+    year,
+    path,
+  };
+}
+/** Header links, only to sections and pages that exist. */
+export function siteLinks(layout: LayoutModel) {
+  const links = [
+    ...(layout.projects ? [{ label: "Projects", href: "/#projects" }] : []),
+    ...(layout.resume ? [{ label: "Resume", href: "/resume" }] : []),
+    ...(layout.contact ? [{ label: "Contact", href: "/#contact" }] : []),
+  ];
+  return links.length ? [{ label: "Home", href: "/" }, ...links] : [];
+}
+/** "© 2026 Name", with the name on one line and at most 80 characters. */
+export function footerCredit(name: string, year: number) {
+  const owner = Array.from(
+    name.replaceAll("\u0000", "�").replace(/\s+/g, " ").trim(),
+  )
+    .slice(0, 80)
+    .join("")
+    .trim();
+  return owner ? `© ${year} ${owner}` : `© ${year}`;
+}
+export function PortfolioLayout({
+  layout,
+  children,
+}: {
+  layout: LayoutModel;
+  children: ReactNode;
+}) {
+  const links = siteLinks(layout);
   return (
     <div className="pf-portfolio">
-      <div className="pf-toolbar">
-        <a href="#portfolio-content" className="pf-skip">
-          Skip to content
-        </a>
-        <button type="button" data-theme-toggle="">
-          Dark mode
+      <a href="#portfolio-content" className="pf-skip">
+        Skip to content
+      </a>
+      <header className="pf-header" data-menu-open="false">
+        {layout.address ? (
+          <a className="pf-wordmark pf-page-link" href="/">
+            {layout.address}.
+          </a>
+        ) : (
+          <span className="pf-wordmark" />
+        )}
+        {links.length > 0 && (
+          <nav className="pf-nav" id="pf-site-nav" aria-label="Site">
+            <ul>
+              {links.map((link) => (
+                <li key={link.href}>
+                  <a
+                    className="pf-page-link"
+                    href={link.href}
+                    aria-current={
+                      link.href === layout.path ? "page" : undefined
+                    }
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+        <button
+          type="button"
+          className="pf-icon-button"
+          data-theme-toggle=""
+          aria-label="Dark mode"
+        >
+          <span className="pf-theme-moon">
+            <Icon name="moon" />
+          </span>
+          <span className="pf-theme-sun">
+            <Icon name="sun" />
+          </span>
         </button>
-      </div>
+        {links.length > 0 && (
+          <button
+            type="button"
+            className="pf-icon-button pf-menu-button"
+            data-menu-toggle=""
+            aria-controls="pf-site-nav"
+            aria-expanded="false"
+            aria-label="Menu"
+          >
+            <span className="pf-menu-open">
+              <Icon name="menu" />
+            </span>
+            <span className="pf-menu-close">
+              <Icon name="close" />
+            </span>
+          </button>
+        )}
+      </header>
       <main id="portfolio-content" tabIndex={-1}>
         {children}
       </main>
-      <footer className="pf-footer">Made with hasaweb.site</footer>
+      <footer className="pf-footer">
+        <p>{footerCredit(layout.name, layout.year)}</p>
+        <p>
+          Made with{" "}
+          <a href="https://hasaweb.site" rel="noopener noreferrer">
+            hasaweb.site
+          </a>
+        </p>
+      </footer>
     </div>
   );
 }
 
-export function Portfolio({ model }: { model: PortfolioModel }) {
+export function Portfolio({
+  model,
+  year,
+}: {
+  model: PortfolioModel;
+  year?: number | undefined;
+}) {
   return (
-    <PortfolioLayout>
+    <PortfolioLayout layout={layoutModel(model, "/", year)}>
       <PortfolioProfile profile={model.profile} />
       {model.components.map((component) => (
         <PortfolioSection key={component.id} component={component} />
@@ -579,8 +901,10 @@ export function Portfolio({ model }: { model: PortfolioModel }) {
 // the published pages: the profile followed by the portfolio sections, one
 // case study or the resume page.
 export function PortfolioPage({ model, page }: PreviewPageModel) {
+  const path =
+    page.kind === "portfolio" ? "/" : page.kind === "resume" ? "/resume" : "";
   return (
-    <PortfolioLayout>
+    <PortfolioLayout layout={layoutModel(model, path)}>
       <PortfolioProfile profile={model.profile} />
       {page.kind === "portfolio" ? (
         model.components.map((component) => (

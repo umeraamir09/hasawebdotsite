@@ -83,6 +83,9 @@ function expectedContentType(path: string, contentType: string) {
       "image/jpeg",
       "image/png",
       "image/webp",
+      // A fetched favicon cleaned to a plain SVG. The response policy denies
+      // script and the type is never sniffed.
+      "image/svg+xml",
       "application/pdf",
     ].includes(contentType);
   return contentType === "text/html; charset=utf-8";

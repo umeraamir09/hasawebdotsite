@@ -579,3 +579,50 @@
   max-width: 560px;
   line-height: 1.5;
 }
+
+/* Skill logo picker. The thumbnails sit on a light chip so the neutral black
+   and white paint of a logo reads in both color schemes. */
+.skill-logo-toggle,
+.skill-logo-results button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.skill-logo-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #dde2d8;
+  border-radius: 8px;
+  background: #fff;
+}
+.skill-logo-panel {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.skill-logo-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.skill-logo-choices button {
+  min-height: 44px;
+}
+.skill-logo-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.skill-logo-results button {
+  width: 100%;
+}

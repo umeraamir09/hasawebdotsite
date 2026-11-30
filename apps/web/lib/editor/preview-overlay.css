@@ -40,7 +40,7 @@
 }
 .hw-outline-box {
   box-sizing: border-box;
-  border-radius: 14px;
+  border-radius: 34px;
 }
 .hw-outline-box[data-state="hover"] {
   border: 1.5px dashed var(--hw-signal);

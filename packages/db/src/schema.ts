@@ -224,6 +224,7 @@ export const asset = sqliteTable(
         "case_study",
         "resume",
         "og",
+        "logo",
       ],
     }).notNull(),
     contentType: text("content_type").notNull(),
@@ -241,7 +242,7 @@ export const asset = sqliteTable(
     index("asset_collection_idx").on(t.status, t.updatedAt),
     check(
       "asset_kind",
-      sql`${t.kind} in ('avatar','banner','face','project','case_study','resume','og')`,
+      sql`${t.kind} in ('avatar','banner','face','project','case_study','resume','og','logo')`,
     ),
     check("asset_status", sql`${t.status} in ('pending','ready','failed')`),
     check(

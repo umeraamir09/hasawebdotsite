@@ -27,6 +27,7 @@ import {
   type SourceNode,
 } from "./publication-preparation";
 import { putBoundedStream } from "./publication-stream";
+import { storedSkillLogo } from "./skill-logos";
 
 export type DispatchEnv = {
   DB: D1Database;
@@ -96,6 +97,22 @@ export function preparationSource(
           count: 0,
         };
       }
+    }
+    // Whether the portfolio has a contact section, for the profile's Let's
+    // talk button.
+    if (path === "$.contactSection") {
+      const found = await env.DB.prepare(
+        "SELECT 1 AS found FROM publication_candidate c,json_each(c.source,'$.components') j WHERE c.id=? AND json_extract(j.value,'$.type')='contact' LIMIT 1",
+      )
+        .bind(row.id)
+        .first<{ found: number }>();
+      return {
+        type: found ? "true" : "false",
+        length: 0,
+        value: null,
+        wire: "",
+        count: 0,
+      };
     }
     const link = /^\$\.profileLinks(?:\[(\d+)\]\.(label|href))?$/.exec(path);
     if (link) {
@@ -264,7 +281,9 @@ export function preparationSource(
         )
           break;
         const parsed = componentContentSchema.safeParse(raw);
-        if (!parsed.success) break;
+        // A contact section shows the profile links, which this batch does
+        // not read, so the bounded commands render it.
+        if (!parsed.success || parsed.data.type === "contact") break;
         draft.components.push(parsed.data);
       }
       const model = projectPortfolio(draft, {
@@ -396,6 +415,18 @@ export function preparationSource(
         .first<{ idx: number }>();
       return result?.idx ?? null;
     },
+    async skillLogo(path) {
+      const name = await read(`${path}.name`);
+      const iconId = await read(`${path}.iconId`);
+      if (typeof name.value !== "string") return "";
+      const svg = await storedSkillLogo(env.DB, {
+        name: name.value,
+        ...(typeof iconId.value === "string" ? { iconId: iconId.value } : {}),
+      });
+      return svg
+        ? `<span aria-hidden="true" class="pf-skill-logo">${svg}</span>`
+        : "";
+    },
     async image(path, purpose, side) {
       const ref = await read(`${path}.assetId`);
       if (!ref.value && purpose === "project") return "";
@@ -403,6 +434,19 @@ export function preparationSource(
       const faceMarker = "S8_CONTROLLED_FACE_DESCRIPTION";
       const url = (id: unknown) =>
         `${row.asset_origin}/${root(row.id)}assets/${id}`;
+      if (purpose === "logo") {
+        const rendered = renderFragment(
+          {
+            kind: "asset",
+            usage: "logo",
+            asset: { state: "ready", url: url(ref.value), alt: "" },
+          },
+          { assetOrigins: [row.asset_origin] },
+        );
+        if (rendered.status !== "ready")
+          throw new Error("Asset renderer envelope");
+        return rendered.html.replace(/<link rel="preload"[^>]*\/>/g, "");
+      }
       const asset = ref.value
         ? { state: "ready", url: url(ref.value), alt: marker }
         : { state: "missing" };

@@ -77,6 +77,7 @@ describe("sharing card renderer", () => {
         fontFamily: "DM Sans",
         ...sharingCardText({
           name: "Mira Sen",
+          roles: ["Developer", "Web Designer"],
           bio: "I build thoughtful tools for everyday work. Clear notes, useful outcomes, and small details that make software feel calm.",
           location: "Karachi, Pakistan",
           links: ["Website", "GitHub", "Say hello"],

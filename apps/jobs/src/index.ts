@@ -25,12 +25,14 @@ import type { PublicationBindings } from "./publication-routes";
 import { withdrawUnpublished } from "./publication-unpublish";
 import { withdrawPublication } from "./publication-withdrawal";
 import { runScheduled } from "./scheduled";
+import type { GeocodingBindings } from "./time-zone";
 
 // Only a named service binding can reach this API. The default HTTP entry has no owner routes.
 export class OwnerApi extends WorkerEntrypoint<
   AuthEnvironment &
     PublicationBindings &
     Partial<GitHubBindings> &
+    GeocodingBindings &
     ContactBindings
 > {
   fetch(request: Request) {

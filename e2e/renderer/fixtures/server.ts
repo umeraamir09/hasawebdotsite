@@ -45,6 +45,8 @@ export function createFixtures(
               "fixture-banner": "/banner.png",
               "fixture-face": "/face.png",
               "broken-project": "/broken.webp",
+              "fixture-work-logo": "/work-logo.png",
+              "fixture-work-icon": "/work-icon.png",
             };
             const path = paths[assetId];
             return path

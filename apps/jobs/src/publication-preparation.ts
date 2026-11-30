@@ -1,5 +1,12 @@
 import { Buffer } from "node:buffer";
 import {
+  codeLinkLabel,
+  type IconName,
+  linkPlatform,
+  organizationInitial,
+  SECTION_TITLES,
+} from "@hasaweb/components";
+import {
   type FrameInput,
   type FrameName,
   frameInputSchema,
@@ -58,6 +65,8 @@ export const commandSchema = z.discriminatedUnion("kind", [
     index: z.number().int().nonnegative(),
     category: z.string().nullable(),
   }),
+  // The logo span of one skills entry, or nothing when it has no cached logo.
+  z.strictObject({ kind: z.literal("skill-logo"), path }),
   z.strictObject({
     kind: z.literal("frame"),
     frame: frameInputSchema,
@@ -80,7 +89,7 @@ export const commandSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("image"),
     path,
-    purpose: z.enum(["avatar", "banner", "project", "case_study"]),
+    purpose: z.enum(["avatar", "banner", "project", "case_study", "logo"]),
     // "face" is the markup between the avatar and Face Reveal descriptions.
     side: z.enum(["open", "face", "close"]).default("open"),
   }),
@@ -116,9 +125,11 @@ export interface PreparationSource {
     category: string | null,
     index: number,
   ): Promise<number | null>;
+  // The cleaned logo markup of the skills entry at `path`, from the cache.
+  skillLogo(path: string): Promise<string>;
   image(
     path: string,
-    purpose: "avatar" | "banner" | "project" | "case_study",
+    purpose: "avatar" | "banner" | "project" | "case_study" | "logo",
     side: "open" | "face" | "close",
   ): Promise<string>;
 }
@@ -164,6 +175,7 @@ const wrap = (
 const field = (name: FrameName, path: string, fallback = "") =>
   wrap(name, [text(path, fallback)]);
 const empty = (message: string) => wrap("muted", [literal(message)]);
+const icon = (name: IconName) => wrap("icon", [], { icon: name });
 function markup(input: unknown): string {
   const result = renderFragment(input);
   if (result.status !== "ready")
@@ -306,14 +318,18 @@ export async function advancePreparation(
         push([
           ...wrap("entry", [
             ...(group.id ? field("h3", group.namePath) : []),
-            ...wrap("tags", [
-              {
-                kind: "skill-filter",
-                path: command.path,
-                index: 0,
-                category: group.id,
-              },
-            ]),
+            ...wrap(
+              "marquee",
+              wrap("tags", [
+                {
+                  kind: "skill-filter",
+                  path: command.path,
+                  index: 0,
+                  category: group.id,
+                },
+              ]),
+              { count: group.count },
+            ),
           ]),
           next,
         ]);
@@ -327,17 +343,21 @@ export async function advancePreparation(
       command.category,
       command.index,
     );
-    if (index !== null)
+    if (index !== null) {
+      const entry = `${command.path}.data.entries[${index}]`;
       push([
-        ...field(
-          "item",
-          `${command.path}.data.entries[${index}].name`,
-          "Unnamed skill",
-        ),
+        ...wrap("item", [
+          { kind: "skill-logo", path: entry },
+          text(`${entry}.name`, "Unnamed skill"),
+        ]),
         { ...command, index: command.index + 1 },
       ]);
+    }
     return "";
   }
+  if (command.kind === "skill-logo") return source.skillLogo(command.path);
+  if (command.kind === "image" && command.purpose === "logo")
+    return source.image(command.path, "logo", "open");
   if (command.kind === "image") {
     // An enabled Face Reveal photo adds its description after the avatar's.
     const face =
@@ -451,28 +471,29 @@ export async function advancePreparation(
   }
   const p = command.path;
   const value = async (suffix: string) => (await source.read(p + suffix)).value;
-  // Mirrors PortfolioProject's card link. Slugs come from the validated draft.
-  const caseStudyLink = async (entry: string): Promise<Command[]> => {
-    const slug = (await source.read(`${entry}.caseStudy.slug`)).value;
-    if (typeof slug !== "string") return [];
-    return wrap(
-      "paragraph",
-      wrap(
-        "page-link",
-        [
-          literal("Read case study: "),
-          text(`${entry}.title`, "Untitled project"),
-        ],
-        { path: caseStudyPath(slug) },
-      ),
-    );
-  };
   const count = async (suffix: string) => (await source.read(p + suffix)).count;
   switch (command.view) {
     case "profile": {
       const location = await value(".location");
+      // The same rules as `displayRoleAndClock`: blank roles never show, and
+      // the clock needs both the setting and a zone. The candidate passed the
+      // draft schema, so there are at most five short roles.
+      const roles: string[] = [];
+      const roleCount = await count(".roles");
+      for (let index = 0; index < roleCount; index++) {
+        const role = await value(`.roles[${index}]`);
+        if (typeof role === "string" && role.trim()) roles.push(role);
+      }
+      const zone = await value(".timeZone");
+      const clock =
+        (await source.read(`${p}.clock`)).type === "true" &&
+        typeof zone === "string" &&
+        zone
+          ? zone
+          : null;
       const links = await source.read("$.profileLinks");
-      const resume = await source.read(`${p}.resume`);
+      const resume = (await source.read(`${p}.resume`)).type === "object";
+      const contact = (await source.read("$.contactSection")).type === "true";
       push([
         ...wrap("profile", [
           {
@@ -489,19 +510,52 @@ export async function advancePreparation(
           },
           ...wrap("profile-copy", [
             ...field("h1", `${p}.name`, "Name not added"),
-            ...field("bio", `${p}.bio`, "Bio not added."),
-            ...(location ? field("muted", `${p}.location`) : []),
+            ...(roles.length
+              ? wrap("roles", [
+                  ...roles.flatMap((role) => wrap("role", [literal(role)])),
+                  ...(roles.length > 1 ? wrap("role-typed", []) : []),
+                ])
+              : []),
             ...(links.count
               ? wrap("links", [each("link", "$.profileLinks")])
-              : empty("No links added.")),
-            // Publication checks that the resume is a ready PDF.
-            ...(resume.type === "object"
-              ? wrap(
-                  "link-row",
-                  wrap("page-link", [literal("Resume")], { path: "/resume" }),
-                )
+              : []),
+            ...field("bio", `${p}.bio`, "Bio not added."),
+            ...(location || clock
+              ? wrap("notes", [
+                  ...(location
+                    ? wrap("note", [...icon("location"), text(`${p}.location`)])
+                    : []),
+                  ...(clock
+                    ? wrap(
+                        "clock",
+                        [...icon("clock"), ...wrap("clock-time", [])],
+                        {
+                          timeZone: clock,
+                          ...(location ? {} : { zone: true }),
+                        },
+                      )
+                    : []),
+                ])
               : []),
           ]),
+          // Publication checks that the resume is a ready PDF.
+          ...(resume || contact
+            ? wrap("actions", [
+                ...(resume
+                  ? wrap(
+                      "page-button",
+                      [literal("Resume"), ...icon("document")],
+                      { path: "/resume" },
+                    )
+                  : []),
+                ...(contact
+                  ? wrap("talk", [
+                      literal("Let's talk"),
+                      ...icon("arrow-right"),
+                    ])
+                  : []),
+              ])
+            : []),
         ]),
         { kind: "profile-end" },
       ]);
@@ -519,18 +573,12 @@ export async function advancePreparation(
         ])
         .parse(await value(".type"));
       const id = z.string().parse(await value(".id"));
-      const titles = {
-        projects: "Projects",
-        skills: "Skills and technologies",
-        "work-experience": "Work experience",
-        text: "",
-        github: "GitHub contributions",
-        contact: "Contact",
-      };
       const children: Command[] =
         type === "text"
           ? field("h2", `${p}.data.title`, "Untitled section")
-          : wrap("h2", [literal(titles[type])]);
+          : type === "github"
+            ? []
+            : wrap("h2", [literal(SECTION_TITLES[type])]);
       switch (type) {
         case "projects":
           children.push(
@@ -562,23 +610,47 @@ export async function advancePreparation(
           break;
         case "github": {
           const username = await value(".data.username");
-          if (username)
-            children.push(
-              ...wrap(
-                "paragraph",
-                wrap("link", [text(`${p}.data.username`)], {
-                  href: `https://github.com/${username}`,
-                }),
-              ),
-            );
+          children.push(
+            ...wrap("card-head", [
+              ...wrap("h2", [
+                ...icon("github"),
+                literal(SECTION_TITLES.github),
+              ]),
+              ...(username
+                ? wrap(
+                    "paragraph",
+                    wrap(
+                      "link",
+                      [
+                        literal("@"),
+                        text(`${p}.data.username`),
+                        ...icon("arrow-up-right"),
+                      ],
+                      { href: `https://github.com/${username}` },
+                    ),
+                  )
+                : []),
+            ]),
+          );
           // Counts are live data and never part of a snapshot. The visitor's
           // browser fills this placeholder from the graph endpoint.
           children.push(...wrap("graph", empty("Loading contribution graph.")));
           break;
         }
         case "contact":
-          // The live form. Its endpoint checks the recipient on each post.
-          children.push({ kind: "contact-form", id });
+          // The profile links beside the live form. Its endpoint checks the
+          // recipient on each post.
+          children.push(
+            ...wrap("contact-layout", [
+              ...((await source.read("$.profileLinks")).count
+                ? wrap("contact-details", [
+                    ...wrap("h3", [literal("Get in touch")]),
+                    ...wrap("links", [each("link", "$.profileLinks")]),
+                  ])
+                : []),
+              { kind: "contact-form", id },
+            ]),
+          );
           break;
       }
       push(wrap("section", children, { id, component: type }));
@@ -591,6 +663,9 @@ export async function advancePreparation(
         contribution = await value(".contribution");
       const code = await value(".codeUrl"),
         demo = await value(".demoUrl");
+      // Slugs come from the validated draft.
+      const slug = await value(".caseStudy.slug");
+      const codeLabel = code ? codeLinkLabel(String(code)) : undefined;
       push(
         wrap("article", [
           ...(image
@@ -603,49 +678,111 @@ export async function advancePreparation(
                 } satisfies Command,
               ]
             : []),
-          ...field("h3", `${p}.title`, "Untitled project"),
-          ...field("paragraph", `${p}.summary`, "Summary not added."),
-          ...(contribution ? field("paragraph", `${p}.contribution`) : []),
-          ...((await count(".technologies"))
-            ? wrap("tags", [each("skill", `${p}.technologies`)])
-            : []),
-          ...(code || demo
-            ? wrap("link-row", [
-                ...(code
-                  ? wrap("link", [literal("Code")], { href: String(code) })
-                  : []),
-                ...(demo
-                  ? wrap("link", [literal("Demo")], { href: String(demo) })
-                  : []),
-              ])
-            : []),
-          ...(await caseStudyLink(p)),
+          ...wrap("project-body", [
+            ...field("h3", `${p}.title`, "Untitled project"),
+            ...field("paragraph", `${p}.summary`, "Summary not added."),
+            ...((await count(".technologies"))
+              ? wrap("tags", [each("skill", `${p}.technologies`)])
+              : []),
+            ...(contribution
+              ? [
+                  ...wrap("caption", [literal("What I built")]),
+                  ...field("paragraph", `${p}.contribution`),
+                ]
+              : []),
+            ...(typeof slug === "string" || codeLabel || demo
+              ? wrap("link-row", [
+                  ...(typeof slug === "string"
+                    ? wrap(
+                        "page-button",
+                        [
+                          ...icon("document"),
+                          literal("Case Study"),
+                          ...wrap("sr", [
+                            literal(" for "),
+                            text(`${p}.title`, "Untitled project"),
+                          ]),
+                        ],
+                        { path: caseStudyPath(slug) },
+                      )
+                    : []),
+                  ...(demo
+                    ? wrap(
+                        "button",
+                        [...icon("arrow-up-right"), literal("Live Website")],
+                        { href: String(demo) },
+                      )
+                    : []),
+                  ...(codeLabel
+                    ? wrap(
+                        "button",
+                        [...icon(codeLabel.icon), literal(codeLabel.label)],
+                        { href: String(code) },
+                      )
+                    : []),
+                ])
+              : []),
+          ]),
         ]),
       );
       break;
     }
     case "work": {
       const href = await value(".organizationUrl"),
-        current = await value(".current");
+        current = await value(".current"),
+        organization = await value(".organization");
+      const name = text(`${p}.organization`, "Organization not added");
+      // The uploaded logo wins. A fetched favicon shows only while it still
+      // belongs to the organization's current site.
+      const upload = await value(".logo.assetId");
+      const favicon =
+        !upload &&
+        (await value(".favicon.assetId")) &&
+        href &&
+        (await value(".favicon.sourceUrl")) === href;
+      const logoPath = upload ? `${p}.logo` : favicon ? `${p}.favicon` : null;
       push(
         wrap("article", [
-          ...field("h3", `${p}.role`, "Role not added"),
           ...wrap(
-            "paragraph",
-            wrap(
-              href ? "link" : "span",
-              [text(`${p}.organization`, "Organization not added")],
-              href ? { href: String(href) } : {},
-            ),
+            "work-logo",
+            logoPath
+              ? [
+                  {
+                    kind: "image",
+                    path: logoPath,
+                    purpose: "logo",
+                    side: "open",
+                  } satisfies Command,
+                ]
+              : [
+                  literal(
+                    organizationInitial(
+                      typeof organization === "string" ? organization : "",
+                    ),
+                  ),
+                ],
           ),
-          ...wrap("muted", [
-            text(`${p}.startDate`, "Start date not added"),
-            literal(" · "),
-            ...(current
-              ? [literal("Present")]
-              : [text(`${p}.endDate`, "End date not added")]),
+          ...wrap("work-body", [
+            ...wrap("work-head", [
+              ...wrap(
+                "h3",
+                href
+                  ? wrap("link", [name, ...icon("chevron-right")], {
+                      href: String(href),
+                    })
+                  : wrap("span", [name]),
+              ),
+              ...wrap("dates", [
+                text(`${p}.startDate`, "Start date not added"),
+                literal(" – "),
+                ...(current
+                  ? [literal("Present")]
+                  : [text(`${p}.endDate`, "End date not added")]),
+              ]),
+            ]),
+            ...field("muted", `${p}.role`, "Role not added"),
+            ...field("paragraph", `${p}.description`, "Description not added."),
           ]),
-          ...field("paragraph", `${p}.description`, "Description not added."),
         ]),
       );
       break;
@@ -654,7 +791,9 @@ export async function advancePreparation(
       push(
         wrap("entry", [
           ...((await value(".name")) ? field("h3", `${p}.name`) : []),
-          ...wrap("tags", [each("skill", `${p}.skills`)]),
+          ...wrap("marquee", wrap("tags", [each("skill", `${p}.skills`)]), {
+            count: await count(".skills"),
+          }),
         ]),
       );
       break;
@@ -663,7 +802,19 @@ export async function advancePreparation(
       break;
     case "link": {
       const href = z.string().parse(await value(".href"));
-      push(wrap("item", wrap("link", [text(`${p}.label`, "Link")], { href })));
+      push(
+        wrap(
+          "item",
+          wrap(
+            "chip",
+            [
+              ...icon(linkPlatform(href)),
+              ...wrap("chip-label", [text(`${p}.label`, "Link")]),
+            ],
+            { href },
+          ),
+        ),
+      );
       break;
     }
     case "rich": {

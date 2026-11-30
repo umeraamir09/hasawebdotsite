@@ -10,10 +10,16 @@ import {
   type DraftDoc,
   draftWebUrlSchema,
   idSchema,
+  isCleanSkillSvg,
   isSafeLink,
   isWebUrl,
   profileSchema,
+  ROLE_MAX,
+  ROLES_MAX,
+  requestedSubdomainSchema,
   richTextContentSchema,
+  skillLogoKey,
+  timeZoneSchema,
   URL_MAX_BYTES,
 } from "@hasaweb/schema";
 import { z } from "zod";
@@ -67,9 +73,21 @@ export const projectModelSchema = z.strictObject({
   image: assetSchema,
   caseStudyPath: pagePathSchema.optional(),
 }) satisfies z.ZodType<ProjectDisplay>;
-const { id: _workId, ...workFields } =
-  componentRegistry["work-experience"].schema.shape.entries.element.shape;
-const workSchema = z.strictObject(workFields);
+const {
+  id: _workId,
+  logo: _workLogo,
+  favicon: _workFavicon,
+  ...workFields
+} = componentRegistry["work-experience"].schema.shape.entries.element.shape;
+// The logo is one picture in the 40 px circle: the uploaded file, else the
+// favicon fetched for the organization's own site. Absent shows the initial.
+export const workLogoSchema = z.strictObject({
+  url: z.string().refine(isWebUrl),
+});
+const workSchema = z.strictObject({
+  ...workFields,
+  logo: workLogoSchema.optional(),
+});
 const identity = { id: idSchema };
 // The graph a section can show. `ready` carries preview data the owner
 // already fetched. `live` is the published placeholder that the visitor's
@@ -98,7 +116,16 @@ const schemas = {
     type: z.literal("skills"),
     data: z.strictObject({
       groups: z.array(
-        z.strictObject({ name: z.string(), skills: z.array(z.string()) }),
+        z.strictObject({
+          name: z.string(),
+          skills: z.array(
+            z.strictObject({
+              name: z.string(),
+              // Cleaned SVG from the owner API's cache, drawn inline.
+              logo: z.string().refine(isCleanSkillSvg).optional(),
+            }),
+          ),
+        }),
       ),
     }),
   }),
@@ -124,7 +151,11 @@ const schemas = {
     ...identity,
     type: z.literal("contact"),
     // `live` posts to the portfolio's `/_/contact`. `preview` never sends.
-    data: z.strictObject({ mode: z.enum(["live", "preview"]) }),
+    // `links` are the profile links, shown beside the form.
+    data: z.strictObject({
+      mode: z.enum(["live", "preview"]),
+      links: z.array(linkSchema),
+    }),
   }),
 } satisfies Record<ComponentType, z.ZodType>;
 export const componentModelSchema = z.discriminatedUnion("type", [
@@ -138,6 +169,14 @@ export const componentModelSchema = z.discriminatedUnion("type", [
 export const profileModelSchema = profileSchema
   .pick({ name: true, bio: true, location: true })
   .extend({
+    // The roles with text, in order. Absent when there are none.
+    roles: z
+      .array(z.string().min(1).max(ROLE_MAX))
+      .min(1)
+      .max(ROLES_MAX)
+      .optional(),
+    // Present only when the clock is on and a time zone is set.
+    clock: z.strictObject({ timeZone: timeZoneSchema }).optional(),
     avatar: assetSchema,
     banner: assetSchema,
     // Absent means no decoration, the draft default.
@@ -148,9 +187,19 @@ export const profileModelSchema = profileSchema
     links: z.array(linkSchema),
     // Present only when the profile has a resume; it also serves /resume.
     resume: fileSchema.optional(),
+    // Whether the portfolio has a contact section, for the Let's talk button.
+    contact: z.boolean().optional(),
   });
+// What the header shows: the address label as the wordmark and links to the
+// sections that exist. The resume link follows `profile.resume`.
+export const siteModelSchema = z.strictObject({
+  address: requestedSubdomainSchema.optional(),
+  projects: z.boolean(),
+});
+export type SiteModel = z.infer<typeof siteModelSchema>;
 export const portfolioModelSchema = z.strictObject({
   profile: profileModelSchema,
+  site: siteModelSchema.optional(),
   components: z.array(componentModelSchema),
   // Absent means the approved defaults (Leaf, DM Sans, system).
   appearance: appearanceModelSchema.optional(),
@@ -171,6 +220,12 @@ export type ProjectionOptions = {
   graph?: "live" | GraphPreview | null | undefined;
   // `live` only in published output. Absent renders the preview-only form.
   contact?: "live" | undefined;
+  // The address label for the header wordmark. Only the owner's own preview
+  // passes it; other projections leave the draft's address out.
+  address?: string | undefined;
+  // Cleaned skill logo SVG by `skillLogoKey`. A skill without an entry shows
+  // its name alone.
+  skillLogos?: ReadonlyMap<string, string> | undefined;
 };
 export type GraphPreview = {
   username: string;
@@ -209,10 +264,27 @@ export function modelAssetUrls(
       ? component.data.entries.flatMap((entry) =>
           entry.image.state === "ready" ? [entry.image.url] : [],
         )
-      : [],
+      : component.type === "work-experience"
+        ? component.data.entries.flatMap((entry) =>
+            entry.logo ? [entry.logo.url] : [],
+          )
+        : [],
   );
 }
 
+// Blank roles are drafts in progress and never show. Publication applies the
+// same rules when it reads the candidate (publication-preparation.ts).
+export function displayRoleAndClock(
+  profile: DraftDoc["profile"],
+): Pick<ProfileModel, "roles" | "clock"> {
+  const roles = (profile.roles ?? []).filter((role) => role.trim());
+  return {
+    ...(roles.length ? { roles } : {}),
+    ...(profile.clock && profile.timeZone
+      ? { clock: { timeZone: profile.timeZone } }
+      : {}),
+  };
+}
 // Every ready profile asset URL: the images, including the enabled Face
 // Reveal photo, and the resume's download and viewing URLs.
 export function profileAssetUrls(profile: ProfileModel): string[] {
@@ -289,24 +361,27 @@ const adapters = {
     );
     return { id, type: "projects", data: { entries } };
   },
-  *skills({ id, data }) {
+  *skills({ id, data }, _draft, options) {
+    type Skill = { name: string; logo?: string };
     const groups = yield* mapRows(data.categories, (category) => ({
       name: category.name,
-      skills: [] as string[],
+      skills: [] as Skill[],
     }));
-    const byId = new Map<string, { name: string; skills: string[] }>();
+    const byId = new Map<string, { name: string; skills: Skill[] }>();
     for (let i = 0; i < data.categories.length; i++) {
       yield;
       const category = data.categories[i];
       const group = groups[i];
       if (category && group) byId.set(category.id, group);
     }
-    const ungrouped = { name: "", skills: [] as string[] };
+    const ungrouped = { name: "", skills: [] as Skill[] };
     groups.push(ungrouped);
     for (const entry of data.entries) {
       yield;
       const group = entry.categoryId ? byId.get(entry.categoryId) : ungrouped;
-      group?.skills.push(entry.name);
+      const key = skillLogoKey(entry);
+      const logo = key ? options.skillLogos?.get(key) : undefined;
+      group?.skills.push({ name: entry.name, ...(logo ? { logo } : {}) });
     }
     const visible = [];
     for (const group of groups) {
@@ -315,7 +390,7 @@ const adapters = {
     }
     return { id, type: "skills", data: { groups: visible } };
   },
-  *"work-experience"({ id, data }) {
+  *"work-experience"({ id, data }, _draft, options) {
     const entries = yield* mapRows(
       data.entries,
       ({
@@ -326,15 +401,26 @@ const adapters = {
         current,
         description,
         organizationUrl,
-      }) => ({
-        role,
-        organization,
-        startDate,
-        current,
-        description,
-        ...(endDate !== undefined ? { endDate } : {}),
-        ...(organizationUrl !== undefined ? { organizationUrl } : {}),
-      }),
+        logo,
+        favicon,
+      }) => {
+        // An uploaded logo wins. A fetched favicon shows only while it still
+        // belongs to the organization's current site.
+        const shown =
+          logo ??
+          (favicon?.sourceUrl === organizationUrl ? favicon : undefined);
+        const url = shown ? resolveImage(shown, "logo", options) : undefined;
+        return {
+          role,
+          organization,
+          startDate,
+          current,
+          description,
+          ...(endDate !== undefined ? { endDate } : {}),
+          ...(organizationUrl !== undefined ? { organizationUrl } : {}),
+          ...(url?.state === "ready" ? { logo: { url: url.url } } : {}),
+        };
+      },
     );
     return { id, type: "work-experience", data: { entries } };
   },
@@ -360,12 +446,15 @@ const adapters = {
       data: { username: component.data.username, graph },
     };
   },
-  *contact(component, _draft, options) {
+  *contact(component, draft, options) {
     yield;
     return {
       id: component.id,
       type: "contact",
-      data: { mode: options.contact === "live" ? "live" : "preview" },
+      data: {
+        mode: options.contact === "live" ? "live" : "preview",
+        links: yield* displayLinks(draft.links),
+      },
     };
   },
 } satisfies Adapters;
@@ -398,10 +487,12 @@ function* projectSteps(
         components.push(yield* adapters.projects(component, draft, options));
         break;
       case "skills":
-        components.push(yield* adapters.skills(component));
+        components.push(yield* adapters.skills(component, draft, options));
         break;
       case "work-experience":
-        components.push(yield* adapters["work-experience"](component));
+        components.push(
+          yield* adapters["work-experience"](component, draft, options),
+        );
         break;
       case "text":
         components.push(yield* adapters.text(component));
@@ -425,6 +516,7 @@ function* projectSteps(
       ...(draft.profile.location !== undefined
         ? { location: draft.profile.location }
         : {}),
+      ...displayRoleAndClock(draft.profile),
       avatar: resolveImage(
         draft.samples["profile.avatar"] ? undefined : draft.profile.avatar,
         "avatar",
@@ -451,6 +543,14 @@ function* projectSteps(
       ...(draft.profile.resume
         ? { resume: resolveFile(draft.profile.resume, options) }
         : {}),
+      contact: components.some((component) => component.type === "contact"),
+    },
+    site: {
+      ...(options.address &&
+      requestedSubdomainSchema.safeParse(options.address).success
+        ? { address: options.address }
+        : {}),
+      projects: components.some((component) => component.type === "projects"),
     },
     components,
     appearance: displayAppearance(draft.appearance),

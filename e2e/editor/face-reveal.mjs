@@ -294,7 +294,7 @@ export async function checkFaceRevealJourney({
         const reloaded = await snapshot(tab);
         assert.equal(reloaded.reveal.photo, "false");
         assert.equal(reloaded.reveal.label, "Reveal face");
-        assert.equal(reloaded.playback, "playing");
+        assert.equal(reloaded.playback, null);
         assert.deepEqual(errors, []);
 
         // Warm the second photo in a real browser cache through the plain
@@ -320,7 +320,8 @@ export async function checkFaceRevealJourney({
         assert.ok(!after.includes("data-face-reveal"));
         assert.ok(!after.includes(faceAsset));
         assert.ok(!after.includes("My real face"));
-        assert.ok(after.includes("data-avatar-playback"));
+        assert.ok(after.includes('data-decoration="hands"'));
+        assert.ok(!after.includes("data-avatar-playback"));
         for (const url of [faceUrl, `${faceUrl}?variant=warm`]) {
           for (const method of ["GET", "HEAD"]) {
             const gone = await publicRead(url, method);
@@ -412,10 +413,8 @@ export async function checkFaceRevealJourney({
         assert.equal(withdrawn.reveal, null);
         assert.equal(withdrawn.secondImage, false);
         assert.equal(withdrawn.cue, false);
-        assert.deepEqual(withdrawn.control, {
-          hidden: false,
-          name: "Pause animation",
-        });
+        assert.equal(withdrawn.buttons, 0);
+        assert.equal(withdrawn.decoration, "hands");
         assert.ok(!requested.some((url) => url.includes(faceAsset)));
       } finally {
         await visitor.close();

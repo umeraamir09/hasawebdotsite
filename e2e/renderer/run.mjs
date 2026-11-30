@@ -116,6 +116,9 @@ const media = {
     "apps/web/public/assets/ed716e56-02ad-4f30-a9e8-803c79346a83.png",
   "banner.png": "apps/web/public/auth/assembly-desktop.png",
   "face.png": "apps/web/public/auth/assembly-mobile.png",
+  "work-logo.png":
+    "apps/web/public/assets/ed716e56-02ad-4f30-a9e8-803c79346a83.png",
+  "work-icon.png": "apps/web/public/auth/assembly-mobile.png",
 };
 function authorized(request) {
   return request.headers.cookie
@@ -421,6 +424,7 @@ if (process.argv.includes("--serve")) {
                   const rect = image.getBoundingClientRect();
                   return {
                     decoration: frame.dataset.decoration,
+                    profile: frame.closest(".pf-profile") !== null,
                     state: slot.dataset.assetState,
                     width: rect.width,
                     height: rect.height,
@@ -437,8 +441,24 @@ if (process.argv.includes("--serve")) {
             for (const item of geometry) {
               const label = `${item.decoration} ${state} actual avatar image at ${width}px`;
               try {
-                const inset = item.decoration === "cat" ? 0 : 6;
-                const expectedSize = (width <= 760 ? 104 : 124) - inset * 2;
+                // The profile card follows Figma: 112 px on desktop and
+                // tablet, 72 px on phones, with a 6 px (phone 4 px) ring.
+                // The cat portrait has no border: on the profile card it
+                // shrinks by the ring and draws the ring outside, and the
+                // standalone specimens keep the source sizes.
+                const phone = width <= 640;
+                const ring = item.profile && phone ? 4 : 6;
+                const cat = item.decoration === "cat";
+                const inset = cat ? 0 : ring;
+                const outer = item.profile
+                  ? phone
+                    ? 72
+                    : 112
+                  : width <= 760
+                    ? 104
+                    : 124;
+                const expectedSize =
+                  cat && !item.profile ? outer : outer - ring * 2;
                 assert.equal(item.width, expectedSize, `${label}: width`);
                 assert.equal(item.height, expectedSize, `${label}: height`);
                 assert.equal(
@@ -605,6 +625,19 @@ if (process.argv.includes("--serve")) {
           element.clientWidth,
           element.clientHeight,
         ]),
+        logos: [...content.querySelectorAll(".pf-work-logo")].map((element) => {
+          const style = getComputedStyle(element);
+          const image = element.querySelector("img");
+          return [
+            element.textContent,
+            image?.src.split("/").at(-1) ?? "",
+            element.clientWidth,
+            image?.clientWidth ?? 0,
+            style.borderTopColor,
+            style.backgroundColor,
+            style.borderRadius,
+          ];
+        }),
         boxes: [...content.querySelectorAll("[data-component]")].map(
           (element) => {
             const rect = element.getBoundingClientRect();
@@ -659,6 +692,44 @@ if (process.argv.includes("--serve")) {
         );
         assert.equal(preview.xss, false);
         if (name === "complete") {
+          // The uploaded logo wins over its favicon, a fetched icon fills the
+          // circle, and an icon fetched for another link falls back to the
+          // initial.
+          assert.deepEqual(
+            preview.logos.map(([text, file]) => [text, file]),
+            [
+              ["", "work-logo.png"],
+              ["", "work-icon.png"],
+              ["M", ""],
+            ],
+          );
+          for (const [, file, circle, image] of preview.logos)
+            if (file) assert.equal(image, circle, "the logo fills the circle");
+          if (width === 1280) {
+            await previewPage.emulateMedia({ colorScheme: "dark" });
+            await publicPage.emulateMedia({ colorScheme: "dark" });
+            for (const target of [frame, publicPage])
+              await target.waitForFunction(
+                () => document.documentElement.dataset.colorMode === "dark",
+              );
+            const dark = await frame.evaluate(semantic);
+            assert.deepEqual(
+              dark.logos,
+              (await publicPage.evaluate(semantic)).logos,
+              "work logos match in dark mode",
+            );
+            assert.notDeepEqual(
+              dark.logos[2]?.slice(4),
+              preview.logos[2]?.slice(4),
+              "the initial circle follows the color scheme",
+            );
+            await previewPage.emulateMedia({ colorScheme: "light" });
+            await publicPage.emulateMedia({ colorScheme: "light" });
+            for (const target of [frame, publicPage])
+              await target.waitForFunction(
+                () => document.documentElement.dataset.colorMode === "light",
+              );
+          }
           assert.deepEqual(
             preview.sections.map((entry) => entry[0]),
             [
@@ -680,9 +751,13 @@ if (process.argv.includes("--serve")) {
             ),
           );
           for (const [, href, rel] of preview.links) {
-            // Case-study cards link to a same-site generated page path.
+            // Case-study cards link to a same-site generated page path, and
+            // the profile's Let's talk button to the contact section.
             if (href.startsWith("/")) {
-              assert.match(href, /^\/projects\/[a-z0-9]+(?:-[a-z0-9]+)*$/);
+              assert.match(
+                href,
+                /^\/(?:#contact|resume|projects\/[a-z0-9]+(?:-[a-z0-9]+)*)$/,
+              );
               continue;
             }
             assert.match(href, /^(https?:|mailto:)/);
@@ -1150,7 +1225,7 @@ if (process.argv.includes("--serve")) {
             flipped,
           );
           assert.equal(
-            await button.textContent(),
+            await button.getAttribute("aria-label"),
             flipped === "dark" ? "Light mode" : "Dark mode",
           );
           await paintPage.reload();
@@ -1293,7 +1368,7 @@ if (process.argv.includes("--serve")) {
       { themeId: "violet", fontId: "lora", colorMode: "dark" },
       "Renamed owner",
     );
-    await previewFrame.getByText("Renamed owner").waitFor();
+    await previewFrame.getByText("Renamed owner", { exact: true }).waitFor();
     assert.equal(
       (await previewStyle()).mode,
       "light",

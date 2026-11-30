@@ -375,7 +375,7 @@ export async function checkAppearanceJourney({
             mode,
           );
           assert.equal(
-            await tab.locator("[data-theme-toggle]").textContent(),
+            await tab.locator("[data-theme-toggle]").getAttribute("aria-label"),
             mode === "dark" ? "Light mode" : "Dark mode",
           );
           return frames.length;
@@ -387,7 +387,7 @@ export async function checkAppearanceJourney({
         // Switch on the portfolio, then follow real links between page types.
         await toggle();
         await tab
-          .getByRole("link", { name: "Read case study: Theme demo" })
+          .getByRole("link", { name: "Case Study for Theme demo" })
           .click();
         navigation.push(
           await expectPainted(PAGES[1], "strawberry", "light", "Lora"),
@@ -395,7 +395,10 @@ export async function checkAppearanceJourney({
         await toggle();
         await tab.getByRole("link", { name: "Back to portfolio" }).click();
         navigation.push(await expectPainted("/", "strawberry", "dark", "Lora"));
-        await tab.getByRole("link", { name: "Resume", exact: true }).click();
+        await tab
+          .locator("#portfolio-content")
+          .getByRole("link", { name: "Resume", exact: true })
+          .click();
         navigation.push(
           await expectPainted("/resume", "strawberry", "dark", "Lora"),
         );
@@ -463,9 +466,10 @@ export async function checkAppearanceJourney({
             await tab.evaluate(() => localStorage.clear());
           }
         }
-        // A custom color: the preview applies the generated pair at once,
-        // and Publish retains the same values as a stylesheet that every
-        // page links, so visitors see them from the first frame.
+        // A custom color is the page of its own mode: #285acb is dark, so
+        // choosing it also selects Dark. The preview applies the generated
+        // pair at once, and Publish retains the same values as a stylesheet
+        // that every page links, so visitors see them from the first frame.
         await openPanel(page, "Style");
         await group("Theme").getByRole("radio", { name: "Custom" }).check();
         const hex = panel.getByLabel("Hex color", { exact: true });
@@ -505,14 +509,12 @@ export async function checkAppearanceJourney({
           customPreview.painted.light,
           rgb(theme("coffee").light.page),
         );
-        await panel
-          .getByRole("list", { name: "Automatic adjustments" })
-          .waitFor();
+        assert.equal(customPreview.painted.dark, rgb("#285acb"));
         await flush();
         assert.deepEqual((await saved()).appearance, {
           themeId: "coffee",
           fontId: "manrope",
-          colorMode: "system",
+          colorMode: "dark",
           customColor: "#285acb",
         });
         await publish();
@@ -523,7 +525,7 @@ export async function checkAppearanceJourney({
           const html = await response.text();
           assert.match(
             html,
-            /^<!doctype html><html lang="en" data-theme="coffee" data-font="manrope" data-initial-mode="system" data-custom-color="#285acb"><head>/,
+            /^<!doctype html><html lang="en" data-theme="coffee" data-font="manrope" data-initial-mode="dark" data-custom-color="#285acb"><head>/,
           );
           assert.doesNotMatch(html, /\bstyle=|<style/);
           const links = [
@@ -554,15 +556,67 @@ export async function checkAppearanceJourney({
           const frames = await paintedFrames(tab);
           assert.deepEqual(
             frames.filter(
-              (frame) => frame.background !== customPreview.painted[system],
+              (frame) => frame.background !== customPreview.painted.dark,
             ),
             [],
-            `custom ${system} paints the previewed color from the first frame`,
+            `custom on a ${system} system paints the chosen color from the first frame`,
           );
         }
         await tab.screenshot({
           path: join(evidence, "appearance-custom-dark.png"),
         });
+        // With the visitor toggle off, the button hides, System is
+        // unavailable and a visitor's stored choice no longer applies.
+        await openPanel(page, "Style");
+        await panel
+          .getByRole("switch", { name: "Visitors can switch" })
+          .click();
+        await preview().waitForFunction(
+          () => document.documentElement.dataset.modeToggle === "off",
+        );
+        assert.equal(
+          await preview().locator("[data-theme-toggle]").isVisible(),
+          false,
+        );
+        assert.equal(
+          await panel
+            .getByRole("radiogroup", { name: "Mode" })
+            .getByRole("radio", { name: "System" })
+            .isDisabled(),
+          true,
+        );
+        await flush();
+        assert.deepEqual((await saved()).appearance, {
+          themeId: "coffee",
+          fontId: "manrope",
+          colorMode: "dark",
+          customColor: "#285acb",
+          modeToggle: false,
+        });
+        await publish();
+        const locked = await (await publicRead(`${site}/`)).text();
+        assert.match(
+          locked,
+          /^<!doctype html><html lang="en" data-theme="coffee" data-font="manrope" data-initial-mode="dark" data-custom-color="#285acb" data-mode-toggle="off"><head>/,
+        );
+        await tab.emulateMedia({ colorScheme: "light" });
+        await tab.evaluate(() =>
+          localStorage.setItem("hasaweb-color-mode", "light"),
+        );
+        await tab.goto(`${site}/`);
+        await tab.waitForURL(`${site}/`);
+        assert.deepEqual(
+          (await paintedFrames(tab)).filter(
+            (frame) => frame.background !== customPreview.painted.dark,
+          ),
+          [],
+          "a fixed mode ignores the stored visitor choice",
+        );
+        assert.equal(
+          await tab.locator("[data-theme-toggle]").isVisible(),
+          false,
+        );
+        await tab.evaluate(() => localStorage.clear());
         // Reset restores the preset palette in the preview at once.
         await openPanel(page, "Style");
         await panel
