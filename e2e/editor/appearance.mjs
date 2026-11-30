@@ -317,11 +317,22 @@ export async function checkAppearanceJourney({
           path,
         );
         const scripts = [...html.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
-        assert.equal(scripts.length, 1, path);
+        // /resume also loads the sheet painter after the page.
+        assert.equal(scripts.length, path === "/resume" ? 2 : 1, path);
         assert.match(
           scripts[0],
           /^<script src="\/platform\/[a-f0-9]{64}\.js">$/,
         );
+        if (path === "/resume") {
+          assert.match(
+            scripts[1],
+            /^<script src="\/platform\/[a-f0-9]{64}\.js">$/,
+          );
+          assert.ok(
+            html.endsWith(`${scripts[1]}</script></body></html>`),
+            path,
+          );
+        }
         assert.ok(
           html.indexOf("<script") < html.indexOf("</head>"),
           "blocking script in head",
