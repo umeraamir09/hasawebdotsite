@@ -23,6 +23,7 @@ import {
   graphRevision,
   subscribeGraphRevision,
 } from "../lib/editor/github-graph";
+import { resolveDraftSkillLogos } from "../lib/editor/skill-logos";
 
 export type PreviewDevice = "desktop" | "mobile";
 const FRAME_WIDTH = { desktop: 1120, mobile: 390 } as const;
@@ -123,9 +124,10 @@ export function EditorPreview({
         signal,
         cache: images.cache,
       });
+      const skillLogos = await resolveDraftSkillLogos(ownerId, current, signal);
       return projectPortfolioCancellable(
         current,
-        { ...assets, address: current.requestedSubdomain },
+        { ...assets, skillLogos, address: current.requestedSubdomain },
         signal,
       );
     });
@@ -147,9 +149,10 @@ export function EditorPreview({
         signal,
         cache: images.cache,
       });
+      const skillLogos = await resolveDraftSkillLogos(ownerId, draft, signal);
       return projectPortfolioCancellable(
         draft,
-        { ...assets, address: draft.requestedSubdomain },
+        { ...assets, skillLogos, address: draft.requestedSubdomain },
         signal,
       );
     });

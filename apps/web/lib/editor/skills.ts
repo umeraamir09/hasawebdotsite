@@ -131,3 +131,23 @@ export function setSkillCategory(
     }),
   }));
 }
+
+/**
+ * Sets the logo of a skill: an Iconify ID, "none" for the name alone, or null
+ * to go back to matching the name automatically.
+ */
+export function setSkillIcon(
+  controller: DraftController,
+  componentId: string,
+  entryId: string,
+  iconId: string | null,
+): boolean {
+  return commit(controller, componentId, (data) => ({
+    ...data,
+    entries: data.entries.map((entry) => {
+      if (entry.id !== entryId) return entry;
+      const { iconId: _old, ...rest } = entry;
+      return iconId ? { ...rest, iconId } : rest;
+    }),
+  }));
+}

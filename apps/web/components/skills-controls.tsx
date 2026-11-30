@@ -14,6 +14,7 @@ import {
 } from "../lib/editor/skills";
 import { DraftTextField } from "./draft-text-field";
 import { OrderedItems } from "./ordered-items";
+import { SkillLogoPicker } from "./skill-logo-picker";
 
 export function SkillsControls(props: {
   controller: DraftController;
@@ -134,6 +135,11 @@ function Controls({
                 </select>
               </div>
             )}
+            <SkillLogoPicker
+              controller={controller}
+              componentId={componentId}
+              entry={entry}
+            />
             <button type="button" onClick={() => setRemoving(entry.id)}>
               Remove skill
             </button>

@@ -10,6 +10,7 @@ import {
   removeSkill,
   removeSkillCategory,
   setSkillCategory,
+  setSkillIcon,
 } from "./skills";
 
 const controllers: ReturnType<typeof createDraftController>[] = [];
@@ -89,4 +90,21 @@ it("refuses over-budget insertion without changing owner work", async () => {
   expect(addSkill(controller, componentId)).toBeNull();
   expect(addSkillCategory(controller, componentId)).toBeNull();
   expect(controller.store.getState().working).toEqual(draft);
+});
+
+it("picks a logo, turns it off and goes back to automatic matching", async () => {
+  const { controller, componentId } = await setup();
+  const id = addSkill(controller, componentId);
+  if (!id) throw new Error("Missing skill");
+  const iconId = () =>
+    skills(controller).entries.find((e) => e.id === id)?.iconId;
+  expect(setSkillIcon(controller, componentId, id, "devicon:react")).toBe(true);
+  expect(iconId()).toBe("devicon:react");
+  expect(setSkillIcon(controller, componentId, id, "none")).toBe(true);
+  expect(iconId()).toBe("none");
+  expect(setSkillIcon(controller, componentId, id, null)).toBe(true);
+  expect(skills(controller).entries[0]).not.toHaveProperty("iconId");
+  // An ID outside the four sets fails the draft schema and changes nothing.
+  expect(setSkillIcon(controller, componentId, id, "mdi:react")).toBe(false);
+  expect(skills(controller).entries[0]).not.toHaveProperty("iconId");
 });
