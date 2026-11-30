@@ -104,8 +104,24 @@ function memorySource(draft: DraftDoc): PreparationSource {
     async skill(path, category, index) {
       return entries(path, category)[index]?.index ?? null;
     },
-    async image(_path, purpose, side) {
+    async image(path, purpose, side) {
       if (side !== "open") return "";
+      if (purpose === "logo") {
+        const result = renderFragment(
+          {
+            kind: "asset",
+            usage: "logo",
+            asset: {
+              state: "ready",
+              url: `${ASSET_ORIGIN}/assets/${at(`${path}.assetId`)}`,
+              alt: "",
+            },
+          },
+          { assetOrigins: [ASSET_ORIGIN] },
+        );
+        if (result.status !== "ready") throw new Error("logo envelope");
+        return result.html.replace(/<link rel="preload"[^>]*\/>/g, "");
+      }
       const result = renderFragment({
         kind: "asset",
         asset: { state: "missing" },
@@ -115,6 +131,8 @@ function memorySource(draft: DraftDoc): PreparationSource {
     },
   };
 }
+
+const ASSET_ORIGIN = "https://assets.example";
 
 async function prepare(stack: Command[], source: PreparationSource) {
   let html = "";
@@ -358,6 +376,86 @@ describe("bounded publication markup", () => {
       await prepare(
         [{ kind: "view", view: "profile", path: "$.profile" }],
         memorySource(draft),
+      ),
+    ).toBe(expected);
+  });
+
+  it("matches the React work entries for uploaded logos and favicons", async () => {
+    const draft = sampleDraft();
+    const work = draft.components.find(
+      (component) => component.type === "work-experience",
+    );
+    if (work?.type !== "work-experience") throw new Error("missing work");
+    const site = "https://elan.example";
+    work.data.entries = [
+      {
+        id: "up",
+        role: "Lead",
+        organization: "Uploaded",
+        organizationUrl: site,
+        startDate: "2024-01",
+        current: true,
+        description: "",
+        logo: { assetId: "logo-upload" },
+        favicon: { assetId: "logo-favicon", sourceUrl: site },
+      },
+      {
+        id: "fav",
+        role: "Dev",
+        organization: "Favicon",
+        organizationUrl: site,
+        startDate: "2023-01",
+        current: true,
+        description: "",
+        favicon: { assetId: "logo-favicon", sourceUrl: site },
+      },
+      {
+        id: "old",
+        role: "Dev",
+        organization: "Moved",
+        organizationUrl: "https://moved.example",
+        startDate: "2022-01",
+        current: true,
+        description: "",
+        favicon: { assetId: "logo-favicon", sourceUrl: site },
+      },
+      {
+        id: "none",
+        role: "Dev",
+        organization: "Plain",
+        startDate: "2021-01",
+        current: true,
+        description: "",
+      },
+    ] as typeof work.data.entries;
+    const source = memorySource(draft);
+    const model = projectPortfolio(draft, {
+      assetOrigins: [ASSET_ORIGIN],
+      resolveAsset: ({ assetId }) => ({
+        state: "ready",
+        url: `${ASSET_ORIGIN}/assets/${assetId}`,
+      }),
+      graph: "live",
+      contact: "live",
+    });
+    const index = model.components.findIndex(
+      (component) => component.type === "work-experience",
+    );
+    const component = model.components[index];
+    if (!component) throw new Error("missing work component");
+    // React hoists image preloads. Published output carries none.
+    const expected = renderToStaticMarkup(
+      <PortfolioSection component={component} />,
+    ).replace(/<link rel="preload"[^>]*\/>/g, "");
+    expect(expected).toContain(
+      `<img src="${ASSET_ORIGIN}/assets/logo-upload" alt="" width="40" height="40" decoding="async"/>`,
+    );
+    expect(expected.match(/<img /g)).toHaveLength(2);
+    expect(expected).toContain(">M</span>");
+    expect(
+      await prepare(
+        [{ kind: "view", view: "component", path: `$.components[${index}]` }],
+        source,
       ),
     ).toBe(expected);
   });

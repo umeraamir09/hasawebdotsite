@@ -87,7 +87,7 @@ export const commandSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("image"),
     path,
-    purpose: z.enum(["avatar", "banner", "project", "case_study"]),
+    purpose: z.enum(["avatar", "banner", "project", "case_study", "logo"]),
     // "face" is the markup between the avatar and Face Reveal descriptions.
     side: z.enum(["open", "face", "close"]).default("open"),
   }),
@@ -125,7 +125,7 @@ export interface PreparationSource {
   ): Promise<number | null>;
   image(
     path: string,
-    purpose: "avatar" | "banner" | "project" | "case_study",
+    purpose: "avatar" | "banner" | "project" | "case_study" | "logo",
     side: "open" | "face" | "close",
   ): Promise<string>;
 }
@@ -350,6 +350,8 @@ export async function advancePreparation(
       ]);
     return "";
   }
+  if (command.kind === "image" && command.purpose === "logo")
+    return source.image(command.path, "logo", "open");
   if (command.kind === "image") {
     // An enabled Face Reveal photo adds its description after the avatar's.
     const face =
@@ -724,15 +726,36 @@ export async function advancePreparation(
         current = await value(".current"),
         organization = await value(".organization");
       const name = text(`${p}.organization`, "Organization not added");
+      // The uploaded logo wins. A fetched favicon shows only while it still
+      // belongs to the organization's current site.
+      const upload = await value(".logo.assetId");
+      const favicon =
+        !upload &&
+        (await value(".favicon.assetId")) &&
+        href &&
+        (await value(".favicon.sourceUrl")) === href;
+      const logoPath = upload ? `${p}.logo` : favicon ? `${p}.favicon` : null;
       push(
         wrap("article", [
-          ...wrap("work-logo", [
-            literal(
-              organizationInitial(
-                typeof organization === "string" ? organization : "",
-              ),
-            ),
-          ]),
+          ...wrap(
+            "work-logo",
+            logoPath
+              ? [
+                  {
+                    kind: "image",
+                    path: logoPath,
+                    purpose: "logo",
+                    side: "open",
+                  } satisfies Command,
+                ]
+              : [
+                  literal(
+                    organizationInitial(
+                      typeof organization === "string" ? organization : "",
+                    ),
+                  ),
+                ],
+          ),
           ...wrap("work-body", [
             ...wrap("work-head", [
               ...wrap(

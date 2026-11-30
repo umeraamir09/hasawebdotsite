@@ -421,6 +421,19 @@ export function preparationSource(
       const faceMarker = "S8_CONTROLLED_FACE_DESCRIPTION";
       const url = (id: unknown) =>
         `${row.asset_origin}/${root(row.id)}assets/${id}`;
+      if (purpose === "logo") {
+        const rendered = renderFragment(
+          {
+            kind: "asset",
+            usage: "logo",
+            asset: { state: "ready", url: url(ref.value), alt: "" },
+          },
+          { assetOrigins: [row.asset_origin] },
+        );
+        if (rendered.status !== "ready")
+          throw new Error("Asset renderer envelope");
+        return rendered.html.replace(/<link rel="preload"[^>]*\/>/g, "");
+      }
       const asset = ref.value
         ? { state: "ready", url: url(ref.value), alt: marker }
         : { state: "missing" };

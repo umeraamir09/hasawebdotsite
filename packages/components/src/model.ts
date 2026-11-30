@@ -71,9 +71,21 @@ export const projectModelSchema = z.strictObject({
   image: assetSchema,
   caseStudyPath: pagePathSchema.optional(),
 }) satisfies z.ZodType<ProjectDisplay>;
-const { id: _workId, ...workFields } =
-  componentRegistry["work-experience"].schema.shape.entries.element.shape;
-const workSchema = z.strictObject(workFields);
+const {
+  id: _workId,
+  logo: _workLogo,
+  favicon: _workFavicon,
+  ...workFields
+} = componentRegistry["work-experience"].schema.shape.entries.element.shape;
+// The logo is one picture in the 40 px circle: the uploaded file, else the
+// favicon fetched for the organization's own site. Absent shows the initial.
+export const workLogoSchema = z.strictObject({
+  url: z.string().refine(isWebUrl),
+});
+const workSchema = z.strictObject({
+  ...workFields,
+  logo: workLogoSchema.optional(),
+});
 const identity = { id: idSchema };
 // The graph a section can show. `ready` carries preview data the owner
 // already fetched. `live` is the published placeholder that the visitor's
@@ -238,7 +250,11 @@ export function modelAssetUrls(
       ? component.data.entries.flatMap((entry) =>
           entry.image.state === "ready" ? [entry.image.url] : [],
         )
-      : [],
+      : component.type === "work-experience"
+        ? component.data.entries.flatMap((entry) =>
+            entry.logo ? [entry.logo.url] : [],
+          )
+        : [],
   );
 }
 
@@ -357,7 +373,7 @@ const adapters = {
     }
     return { id, type: "skills", data: { groups: visible } };
   },
-  *"work-experience"({ id, data }) {
+  *"work-experience"({ id, data }, _draft, options) {
     const entries = yield* mapRows(
       data.entries,
       ({
@@ -368,15 +384,26 @@ const adapters = {
         current,
         description,
         organizationUrl,
-      }) => ({
-        role,
-        organization,
-        startDate,
-        current,
-        description,
-        ...(endDate !== undefined ? { endDate } : {}),
-        ...(organizationUrl !== undefined ? { organizationUrl } : {}),
-      }),
+        logo,
+        favicon,
+      }) => {
+        // An uploaded logo wins. A fetched favicon shows only while it still
+        // belongs to the organization's current site.
+        const shown =
+          logo ??
+          (favicon?.sourceUrl === organizationUrl ? favicon : undefined);
+        const url = shown ? resolveImage(shown, "logo", options) : undefined;
+        return {
+          role,
+          organization,
+          startDate,
+          current,
+          description,
+          ...(endDate !== undefined ? { endDate } : {}),
+          ...(organizationUrl !== undefined ? { organizationUrl } : {}),
+          ...(url?.state === "ready" ? { logo: { url: url.url } } : {}),
+        };
+      },
     );
     return { id, type: "work-experience", data: { entries } };
   },
@@ -446,7 +473,9 @@ function* projectSteps(
         components.push(yield* adapters.skills(component));
         break;
       case "work-experience":
-        components.push(yield* adapters["work-experience"](component));
+        components.push(
+          yield* adapters["work-experience"](component, draft, options),
+        );
         break;
       case "text":
         components.push(yield* adapters.text(component));

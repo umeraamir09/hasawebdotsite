@@ -64,4 +64,5 @@ export {
   RichText,
   SECTION_TITLES,
   siteLinks,
+  WorkLogoImage,
 } from "./portfolio";

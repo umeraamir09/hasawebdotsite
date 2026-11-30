@@ -460,6 +460,10 @@ export function PortfolioProject({
 export function organizationInitial(organization: string) {
   return (Array.from(organization.trim())[0] ?? "?").toLocaleUpperCase("en");
 }
+/** The picture inside a work entry's logo circle. Decorative: the name sits beside it. */
+export function WorkLogoImage({ url }: { url: string }) {
+  return <img src={url} alt="" width={40} height={40} decoding="async" />;
+}
 function WorkEntry({
   entry,
 }: {
@@ -472,7 +476,11 @@ function WorkEntry({
   return (
     <PortfolioFrame frame={{ name: "article" }}>
       <PortfolioFrame frame={{ name: "work-logo" }}>
-        {organizationInitial(entry.organization)}
+        {entry.logo ? (
+          <WorkLogoImage url={entry.logo.url} />
+        ) : (
+          organizationInitial(entry.organization)
+        )}
       </PortfolioFrame>
       <PortfolioFrame frame={{ name: "work-body" }}>
         <PortfolioFrame frame={{ name: "work-head" }}>

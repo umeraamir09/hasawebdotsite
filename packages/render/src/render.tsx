@@ -10,6 +10,7 @@ import {
   PortfolioProject,
   PortfolioResume,
   PortfolioSection,
+  WorkLogoImage,
 } from "@hasaweb/components";
 import {
   assetSchema,
@@ -38,7 +39,7 @@ export {
 const imagePartSchema = z.strictObject({
   kind: z.literal("asset"),
   asset: assetSchema,
-  usage: z.enum(["avatar", "banner", "image"]),
+  usage: z.enum(["avatar", "banner", "image", "logo"]),
   decoration: z.enum(["none", "cat", "hands"]).default("none"),
   // Avatar only: the enabled Face Reveal photo.
   faceReveal: assetSchema.optional(),
@@ -105,6 +106,13 @@ export function renderFragment(
       )
     )
       return { status: "invalid" };
+    if (usage === "logo")
+      return asset.state === "ready"
+        ? {
+            status: "ready",
+            html: renderToStaticMarkup(<WorkLogoImage url={asset.url} />),
+          }
+        : { status: "invalid" };
     const html = renderToStaticMarkup(
       usage === "avatar" ? (
         <PortfolioAvatar

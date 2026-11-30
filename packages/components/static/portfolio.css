@@ -773,6 +773,15 @@ main:focus {
   background: var(--pf-raised);
   font-size: 1.25rem;
   font-weight: 500;
+  overflow: hidden;
+}
+.pf-work-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* A logo with transparency sits on a light disc in both color schemes. */
+  background: #fff;
 }
 .pf-work-body {
   display: grid;
