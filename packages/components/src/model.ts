@@ -10,6 +10,7 @@ import {
   type DraftDoc,
   draftWebUrlSchema,
   idSchema,
+  isCleanSkillSvg,
   isSafeLink,
   isWebUrl,
   profileSchema,
@@ -17,6 +18,7 @@ import {
   ROLES_MAX,
   requestedSubdomainSchema,
   richTextContentSchema,
+  skillLogoKey,
   timeZoneSchema,
   URL_MAX_BYTES,
 } from "@hasaweb/schema";
@@ -114,7 +116,16 @@ const schemas = {
     type: z.literal("skills"),
     data: z.strictObject({
       groups: z.array(
-        z.strictObject({ name: z.string(), skills: z.array(z.string()) }),
+        z.strictObject({
+          name: z.string(),
+          skills: z.array(
+            z.strictObject({
+              name: z.string(),
+              // Cleaned SVG from the owner API's cache, drawn inline.
+              logo: z.string().refine(isCleanSkillSvg).optional(),
+            }),
+          ),
+        }),
       ),
     }),
   }),
@@ -212,6 +223,9 @@ export type ProjectionOptions = {
   // The address label for the header wordmark. Only the owner's own preview
   // passes it; other projections leave the draft's address out.
   address?: string | undefined;
+  // Cleaned skill logo SVG by `skillLogoKey`. A skill without an entry shows
+  // its name alone.
+  skillLogos?: ReadonlyMap<string, string> | undefined;
 };
 export type GraphPreview = {
   username: string;
@@ -347,24 +361,27 @@ const adapters = {
     );
     return { id, type: "projects", data: { entries } };
   },
-  *skills({ id, data }) {
+  *skills({ id, data }, _draft, options) {
+    type Skill = { name: string; logo?: string };
     const groups = yield* mapRows(data.categories, (category) => ({
       name: category.name,
-      skills: [] as string[],
+      skills: [] as Skill[],
     }));
-    const byId = new Map<string, { name: string; skills: string[] }>();
+    const byId = new Map<string, { name: string; skills: Skill[] }>();
     for (let i = 0; i < data.categories.length; i++) {
       yield;
       const category = data.categories[i];
       const group = groups[i];
       if (category && group) byId.set(category.id, group);
     }
-    const ungrouped = { name: "", skills: [] as string[] };
+    const ungrouped = { name: "", skills: [] as Skill[] };
     groups.push(ungrouped);
     for (const entry of data.entries) {
       yield;
       const group = entry.categoryId ? byId.get(entry.categoryId) : ungrouped;
-      group?.skills.push(entry.name);
+      const key = skillLogoKey(entry);
+      const logo = key ? options.skillLogos?.get(key) : undefined;
+      group?.skills.push({ name: entry.name, ...(logo ? { logo } : {}) });
     }
     const visible = [];
     for (const group of groups) {
@@ -470,7 +487,7 @@ function* projectSteps(
         components.push(yield* adapters.projects(component, draft, options));
         break;
       case "skills":
-        components.push(yield* adapters.skills(component));
+        components.push(yield* adapters.skills(component, draft, options));
         break;
       case "work-experience":
         components.push(

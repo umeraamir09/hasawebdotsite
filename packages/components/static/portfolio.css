@@ -640,12 +640,39 @@ main:focus {
   animation-direction: alternate-reverse;
 }
 .pf-marquee .pf-tags li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 0;
   background: none;
   color: var(--pf-ink);
   font-size: 0.875rem;
   line-height: 32px;
   white-space: nowrap;
+}
+/* A skill's logo. Neutral black and white logos follow the page's colors; the
+   cleaner marks them with sl-* classes. Brand colors stay as drawn. */
+.pf-skill-logo {
+  display: inline-flex;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.pf-skill-logo svg {
+  width: 100%;
+  height: 100%;
+}
+.pf-skill-logo .sl-fill-ink {
+  fill: var(--pf-ink);
+}
+.pf-skill-logo .sl-fill-page {
+  fill: var(--pf-page);
+}
+.pf-skill-logo .sl-stroke-ink {
+  stroke: var(--pf-ink);
+}
+.pf-skill-logo .sl-stroke-page {
+  stroke: var(--pf-page);
 }
 @keyframes pf-marquee {
   from {

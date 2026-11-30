@@ -65,6 +65,8 @@ export const commandSchema = z.discriminatedUnion("kind", [
     index: z.number().int().nonnegative(),
     category: z.string().nullable(),
   }),
+  // The logo span of one skills entry, or nothing when it has no cached logo.
+  z.strictObject({ kind: z.literal("skill-logo"), path }),
   z.strictObject({
     kind: z.literal("frame"),
     frame: frameInputSchema,
@@ -123,6 +125,8 @@ export interface PreparationSource {
     category: string | null,
     index: number,
   ): Promise<number | null>;
+  // The cleaned logo markup of the skills entry at `path`, from the cache.
+  skillLogo(path: string): Promise<string>;
   image(
     path: string,
     purpose: "avatar" | "banner" | "project" | "case_study" | "logo",
@@ -339,17 +343,19 @@ export async function advancePreparation(
       command.category,
       command.index,
     );
-    if (index !== null)
+    if (index !== null) {
+      const entry = `${command.path}.data.entries[${index}]`;
       push([
-        ...field(
-          "item",
-          `${command.path}.data.entries[${index}].name`,
-          "Unnamed skill",
-        ),
+        ...wrap("item", [
+          { kind: "skill-logo", path: entry },
+          text(`${entry}.name`, "Unnamed skill"),
+        ]),
         { ...command, index: command.index + 1 },
       ]);
+    }
     return "";
   }
+  if (command.kind === "skill-logo") return source.skillLogo(command.path);
   if (command.kind === "image" && command.purpose === "logo")
     return source.image(command.path, "logo", "open");
   if (command.kind === "image") {

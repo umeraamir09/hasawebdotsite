@@ -5,7 +5,13 @@ import {
   projectPortfolio,
 } from "@hasaweb/components";
 import { renderFragment } from "@hasaweb/render";
-import { createEmptyDraft, type DraftDoc, richText } from "@hasaweb/schema";
+import {
+  cleanSkillSvg,
+  createEmptyDraft,
+  type DraftDoc,
+  richText,
+  skillLogoKey,
+} from "@hasaweb/schema";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
@@ -18,7 +24,10 @@ import {
 // The bounded commands must emit exactly the markup the React renderer
 // produces for the same draft. This source answers the same paths as the
 // D1-backed one in publication-dispatch.ts, from an in-memory draft.
-function memorySource(draft: DraftDoc): PreparationSource {
+function memorySource(
+  draft: DraftDoc,
+  logos: ReadonlyMap<string, string> = new Map(),
+): PreparationSource {
   const profileLinks = draft.links
     .filter((link) => link.showInProfile)
     .map((link) => ({
@@ -103,6 +112,19 @@ function memorySource(draft: DraftDoc): PreparationSource {
     },
     async skill(path, category, index) {
       return entries(path, category)[index]?.index ?? null;
+    },
+    async skillLogo(path) {
+      const name = at(`${path}.name`);
+      const iconId = at(`${path}.iconId`);
+      if (typeof name !== "string") return "";
+      const key = skillLogoKey({
+        name,
+        ...(typeof iconId === "string" ? { iconId } : {}),
+      });
+      const svg = key ? logos.get(key) : undefined;
+      return svg
+        ? `<span aria-hidden="true" class="pf-skill-logo">${svg}</span>`
+        : "";
     },
     async image(path, purpose, side) {
       if (side !== "open") return "";
@@ -221,8 +243,8 @@ function sampleDraft(): DraftDoc {
         categories: [{ id: "lang", name: "Languages" }],
         entries: [
           { id: "ts", name: "TypeScript", categoryId: "lang" },
-          { id: "go", name: "Go", categoryId: "lang" },
-          { id: "figma", name: "Figma" },
+          { id: "go", name: "Go", categoryId: "lang", iconId: "logos:go" },
+          { id: "figma", name: "Figma", iconId: "none" },
         ],
       },
     },
@@ -275,7 +297,49 @@ function sampleDraft(): DraftDoc {
   return draft;
 }
 
+const SHAPES = (fill: string) =>
+  cleanSkillSvg(
+    `<svg viewBox="0 0 24 24"><path fill="${fill}" d="M0 0h24v24H0z"/><path fill="#000" d="M2 2h4v4z"/></svg>`,
+    "logos:example",
+  ) ?? "";
+
 describe("bounded publication markup", () => {
+  it("draws skill logos the way React does, and only where there is one", async () => {
+    const draft = sampleDraft();
+    const logos = new Map([
+      ["auto:typescript", SHAPES("#3178c6")],
+      ["logos:go", SHAPES("#00add8")],
+      // A cached logo the owner turned off must not show.
+      ["auto:figma", SHAPES("#f24e1e")],
+    ]);
+    const model = projectPortfolio(draft, {
+      assetOrigins: [],
+      resolveAsset: () => ({ state: "unavailable" }),
+      skillLogos: logos,
+    });
+    const index = model.components.findIndex(({ type }) => type === "skills");
+    const component = model.components[index];
+    if (!component) throw new Error("Skills section missing");
+    const expected = renderToStaticMarkup(
+      <PortfolioSection component={component} />,
+    );
+    expect(expected.match(/class="pf-skill-logo"/g)).toHaveLength(2);
+    expect(expected).toContain("sl-fill-ink");
+    expect(
+      await prepare(
+        [{ kind: "view", view: "component", path: `$.components[${index}]` }],
+        memorySource(draft, logos),
+      ),
+    ).toBe(expected);
+    // Without a cache the section is the name-only markup.
+    expect(
+      await prepare(
+        [{ kind: "view", view: "component", path: `$.components[${index}]` }],
+        memorySource(draft),
+      ),
+    ).not.toContain("pf-skill-logo");
+  });
+
   it("matches the React profile and sections exactly", async () => {
     const draft = sampleDraft();
     const source = memorySource(draft);

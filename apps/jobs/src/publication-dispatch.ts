@@ -27,6 +27,7 @@ import {
   type SourceNode,
 } from "./publication-preparation";
 import { putBoundedStream } from "./publication-stream";
+import { storedSkillLogo } from "./skill-logos";
 
 export type DispatchEnv = {
   DB: D1Database;
@@ -413,6 +414,18 @@ export function preparationSource(
         .bind(`${path}.data.entries`, row.id, category, index)
         .first<{ idx: number }>();
       return result?.idx ?? null;
+    },
+    async skillLogo(path) {
+      const name = await read(`${path}.name`);
+      const iconId = await read(`${path}.iconId`);
+      if (typeof name.value !== "string") return "";
+      const svg = await storedSkillLogo(env.DB, {
+        name: name.value,
+        ...(typeof iconId.value === "string" ? { iconId: iconId.value } : {}),
+      });
+      return svg
+        ? `<span aria-hidden="true" class="pf-skill-logo">${svg}</span>`
+        : "";
     },
     async image(path, purpose, side) {
       const ref = await read(`${path}.assetId`);

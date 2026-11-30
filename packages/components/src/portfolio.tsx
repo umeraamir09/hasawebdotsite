@@ -613,7 +613,17 @@ function SectionContent({
                 >
                   <ul className="pf-tags">
                     {group.skills.map((skill, skillIndex) => (
-                      <li key={skillIndex}>{skill || "Unnamed skill"}</li>
+                      <li key={skillIndex}>
+                        {skill.logo ? (
+                          <span
+                            aria-hidden="true"
+                            className="pf-skill-logo"
+                            // biome-ignore lint/security/noDangerouslySetInnerHtml: the model schema accepts only SVG that cleanSkillSvg produced
+                            dangerouslySetInnerHTML={{ __html: skill.logo }}
+                          />
+                        ) : null}
+                        {skill.name || "Unnamed skill"}
+                      </li>
                     ))}
                   </ul>
                 </PortfolioFrame>
