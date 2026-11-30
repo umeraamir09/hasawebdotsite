@@ -347,15 +347,16 @@ export async function checkSharingJourney({
         return {
           size: [bitmap.width, bitmap.height],
           // The fixture banner is black; System mode uses Leaf's light tokens.
+          // The card has no fill, so its body shows the page color.
           banner: at(900, 120),
-          surface: at(900, 600),
+          body: at(900, 600),
           page: at(4, 4),
         };
       }, generatedCard.bytes.toString("base64"));
       assert.deepEqual(pixels, {
         size: [1200, 630],
         banner: [0, 0, 0, 255],
-        surface: [239, 242, 235, 255],
+        body: [247, 248, 245, 255],
         page: [247, 248, 245, 255],
       });
 
