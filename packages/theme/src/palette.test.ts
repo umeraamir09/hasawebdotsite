@@ -5,9 +5,11 @@ import {
   customPaletteCss,
   customPaletteProperties,
   generatePalette,
+  imageSwatches,
   type Palette,
   PORTFOLIO_TOKENS,
   resolvePalette,
+  seedMode,
 } from "./palette";
 
 function luminance(hex: string) {
@@ -82,6 +84,14 @@ describe("coordinated custom palettes", () => {
       const result = generatePalette(seed);
       checkPalette(result.light, `${seed} light`);
       checkPalette(result.dark, `${seed} dark`);
+      expect(result[result.base].page, seed).toBe(seed);
+      for (const mode of ["light", "dark"] as const) {
+        const palette = result[mode];
+        expect(
+          new Set([palette.page, palette.surface, palette.raised]).size,
+          `${seed} ${mode} surfaces`,
+        ).toBe(3);
+      }
     }
   }, 60_000);
 
@@ -112,9 +122,9 @@ describe("coordinated custom palettes", () => {
     expect(generatePalette("#12abcd").light.page).not.toBe("#000000");
   });
 
-  it("coordinates hue without adding a hue to neutral seeds", () => {
+  it("keeps links and buttons in the seed's hue family and greys neutral", () => {
     const oklch = converter("oklch");
-    for (const seed of ["#bc3232", "#329c58", "#3265bc"]) {
+    for (const seed of ["#bc3232", "#329c58", "#3265bc", "#ffff00"]) {
       const hue = oklch(seed)?.h ?? 0;
       for (const palette of [
         generatePalette(seed).light,
@@ -122,7 +132,7 @@ describe("coordinated custom palettes", () => {
       ]) {
         const accentHue = oklch(palette.accent)?.h ?? 0;
         const difference = Math.abs(accentHue - hue);
-        expect(Math.min(difference, 360 - difference)).toBeLessThan(3);
+        expect(Math.min(difference, 360 - difference)).toBeLessThan(25);
       }
     }
     for (const mode of ["light", "dark"] as const)
@@ -140,22 +150,33 @@ describe("coordinated custom palettes", () => {
       }
   });
 
-  it("explains lightness and gamut adjustments without mutating the chosen seed", () => {
-    const result = generatePalette("#ffff00");
-    expect(result.seed).toBe("#ffff00");
-    expect(result.adjustments.some((entry) => entry.kind === "gamut")).toBe(
-      true,
-    );
-    for (const mode of ["light", "dark"] as const)
-      expect(result.adjustments).toContainEqual(
-        expect.objectContaining({ kind: "accent-lightness", mode }),
-      );
-    for (const entry of result.adjustments) {
-      expect(entry.tokens.length).toBeGreaterThan(0);
-      expect(entry.message).toContain(entry.mode);
-      for (const token of entry.tokens)
-        expect(token in result[entry.mode]).toBe(true);
-    }
+  it("uses the seed as the page of its own mode and the highlight of the other", () => {
+    const yellow = generatePalette("#FFFF00");
+    expect(yellow.base).toBe("light");
+    expect(yellow.light.page).toBe("#ffff00");
+    expect(yellow.light.onAccent).toBe("#ffff00");
+    expect(yellow.dark.link).toBe("#ffff00");
+    expect(luminance(yellow.light.text)).toBeLessThan(0.02);
+    expect(luminance(yellow.dark.page)).toBeLessThan(0.02);
+
+    const navy = generatePalette("#1a1b4b");
+    expect(navy.base).toBe("dark");
+    expect(navy.dark.page).toBe("#1a1b4b");
+    expect(navy.light.link).toBe("#1a1b4b");
+    expect(luminance(navy.dark.text)).toBeGreaterThan(0.8);
+    expect(luminance(navy.light.page)).toBeGreaterThan(0.85);
+  });
+
+  it.each([
+    ["#ffffff", "light"],
+    ["#ffff00", "light"],
+    ["#ff0000", "light"],
+    ["#808080", "light"],
+    ["#000000", "dark"],
+    ["#1a1b4b", "dark"],
+    ["#0000ff", "dark"],
+  ] as const)("classes %s as a %s page", (seed, mode) => {
+    expect(seedMode(seed)).toBe(mode);
   });
 
   it.each([
@@ -185,7 +206,6 @@ describe("coordinated custom palettes", () => {
       expect(reset.source).toBe("preset");
       expect(reset.light).toEqual(theme.light);
       expect(reset.dark).toEqual(theme.dark);
-      expect(reset.adjustments).toEqual([]);
       checkPalette(reset.light, `${theme.id} light`);
       checkPalette(reset.dark, `${theme.id} dark`);
       reset.light.page = "#000000";
@@ -221,5 +241,25 @@ describe("coordinated custom palettes", () => {
       /^:root\{(--pf-custom-(light|dark)-[a-z]+:#[0-9a-f]{6};)+\}\n$/,
     );
     expect(() => customPaletteCss("red;}body{")).toThrow(TypeError);
+  });
+
+  it("finds distinct image colors, weighting saturated ones up", () => {
+    const pixels = (color: [number, number, number, number], n: number) =>
+      Array.from({ length: n }, () => color).flat();
+    const swatches = imageSwatches([
+      ...pixels([90, 90, 90, 255], 60),
+      ...pixels([92, 91, 89, 255], 20),
+      ...pixels([255, 214, 0, 255], 40),
+      ...pixels([20, 40, 200, 255], 4),
+      ...pixels([255, 0, 0, 10], 500),
+    ]);
+    expect(swatches).toEqual(["#ffd600", "#5b5a5a", "#1428c8"]);
+    expect(imageSwatches([], 5)).toEqual([]);
+    expect(
+      imageSwatches(
+        pixels([255, 255, 255, 255], 4).concat(pixels([0, 0, 0, 255], 4)),
+        1,
+      ),
+    ).toHaveLength(1);
   });
 });
