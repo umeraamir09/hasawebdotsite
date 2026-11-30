@@ -27,6 +27,7 @@ import {
   addPublicationRoutes,
   type PublicationBindings,
 } from "./publication-routes";
+import { addSkillLogoRoutes } from "./skill-logo-routes";
 import { addTimeZoneRoutes, type GeocodingBindings } from "./time-zone";
 
 type Owner = NonNullable<Awaited<ReturnType<typeof currentOwner>>>;
@@ -70,7 +71,7 @@ export type OwnerBindings = {
     Partial<PublicationBindings> &
     Partial<GitHubBindings> &
     GeocodingBindings &
-    ContactBindings;
+    ContactBindings & { ICONIFY_ORIGIN?: string };
   Variables: { owner: Owner; identity: Owner["identity"] };
 };
 
@@ -223,6 +224,7 @@ export function createOwnerRouter() {
   addContactRoutes(app);
   addProviderRoutes(app);
   addTimeZoneRoutes(app);
+  addSkillLogoRoutes(app);
   addAccountRoutes(app);
   return app;
 }
