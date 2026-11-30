@@ -114,6 +114,10 @@ Source: [Skills and technologies](product.md#6-skills-and-technologies).
 1. Owners can add one skills component with multiple manually entered skill or technology names. It is optional for publication.
 2. Owners can add, edit, remove, and order entries and named categories. After Publish, the component displays the entered names, selected grouping, and order.
 3. Entries can appear without categories. Proficiency ratings, percentage bars, and automatic skill extraction are absent.
+4. A skill whose name matches a logo in the `logos`, `devicon`, `skill-icons` or `simple-icons` set (aliases such as "JS" or "Postgres" included) shows that logo in the editor and in the preview. A skill with no match shows its name only. The first set that has the icon wins, in the order listed.
+5. On a 390 px and a 1120 px screen, an owner can open a skill's logo control, search the four sets, choose another logo, choose No logo, or choose Automatic again. Each choice changes the preview at once and is saved with the draft.
+6. After Publish, the page shows the same logos as the preview, in both color schemes, with the SVG inside the page. Opening the page makes no request to Iconify or any other third party, and logos are hidden from assistive technology because the name is beside them.
+7. Logos that Iconify cannot supply (an outage, a rejected file) leave the skill with its name only and never block editing or Publish.
 
 ## 7. Work experience
 
