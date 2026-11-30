@@ -141,6 +141,21 @@ export async function checkRoleClockJourney({
       page().on("request", (request) => {
         if (/open-meteo/.test(request.url())) outside.push(request.url());
       });
+      // The fixture draft has roles, a location and a clock. Start from none.
+      await openSection(page(), "Profile");
+      await profile().getByLabel("Location", { exact: true }).fill("");
+      await zone().selectOption("");
+      const removeFirst = roles().getByRole("button", {
+        name: "Remove role 1",
+        exact: true,
+      });
+      while (await removeFirst.count()) await removeFirst.click();
+      const start = await saved();
+      assert.deepEqual(
+        [start.roles, start.timeZone, start.clock],
+        [undefined, undefined, undefined],
+      );
+      assert.ok(!start.location);
       await editRoles({ width: 1500, height: 1000 });
       for (const index of [2, 1])
         await roles()
