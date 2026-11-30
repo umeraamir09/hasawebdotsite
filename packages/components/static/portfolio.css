@@ -294,6 +294,7 @@ main:focus {
   --avatar-surface: var(--pf-page);
   --profile-avatar-size: 112px;
   --profile-avatar-radius: 24px;
+  --profile-avatar-ring: 6px;
   --profile-gutter: 32px;
   width: auto;
   min-height: 80px;
@@ -311,6 +312,12 @@ main:focus {
     (var(--profile-avatar-envelope) - var(--profile-avatar-size)) /
     2
   );
+}
+/* The cat portrait drops its border so the photo reaches under the fur, which
+   also drops the ring cut into the banner. A shadow in the page color puts it
+   back outside the photo. */
+.pf-profile .pf-avatar-frame[data-decoration="cat"] .pf-avatar-portraitButton {
+  box-shadow: 0 0 0 var(--profile-avatar-ring) var(--surface);
 }
 .pf-actions {
   grid-area: actions;
@@ -1119,6 +1126,7 @@ main:focus {
   .pf-profile .pf-avatar-envelope {
     --profile-avatar-size: 72px;
     --profile-avatar-radius: 15px;
+    --profile-avatar-ring: 4px;
     --profile-gutter: 8px;
     min-height: 48px;
   }
