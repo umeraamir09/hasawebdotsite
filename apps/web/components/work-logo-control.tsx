@@ -3,7 +3,6 @@
 import { organizationInitial } from "@hasaweb/components";
 import { isWebUrl } from "@hasaweb/schema";
 import { useEffect, useRef, useState } from "react";
-import { useStore } from "zustand";
 import { privateImageUrl, requestFavicon } from "../lib/assets/browser";
 import type { DraftController } from "../lib/draft/controller";
 import { setWorkLogo } from "../lib/editor/work-experience";
