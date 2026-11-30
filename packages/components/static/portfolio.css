@@ -173,6 +173,7 @@ main:focus {
 }
 .pf-theme-sun,
 :root[data-color-mode="dark"] .pf-theme-moon,
+:root[data-mode-toggle="off"] [data-theme-toggle],
 .pf-menu-button,
 .pf-menu-close,
 .pf-header[data-menu-open="true"] .pf-menu-open {

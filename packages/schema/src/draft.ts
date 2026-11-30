@@ -48,6 +48,8 @@ export const appearanceSchema = z.strictObject({
     .regex(/^#[0-9a-f]{6}$/i)
     .optional(),
   colorMode: z.enum(["light", "dark", "system"]),
+  // Whether visitors get the light/dark button. Absent means they do.
+  modeToggle: z.boolean().optional(),
 });
 export const seoSchema = z.strictObject({
   title: z.string().max(SEO_TITLE_MAX).optional(),

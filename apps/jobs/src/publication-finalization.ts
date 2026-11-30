@@ -472,7 +472,7 @@ export async function finalizePublication(
       // Search metadata reads bounded prefixes of the sealed source, so a
       // 1 MiB bio never enters this Worker. Clipping happens in resolveSeo.
       const packed = await env.DB.prepare(
-        `SELECT json_extract(x.value,'$.platform') AS pack,json_patch(json_object('themeId',json_extract(c.source,'$.appearance.themeId'),'fontId',json_extract(c.source,'$.appearance.fontId'),'colorMode',json_extract(c.source,'$.appearance.colorMode')),json_object('customColor',lower(json_extract(c.source,'$.appearance.customColor')))) AS appearance,
+        `SELECT json_extract(x.value,'$.platform') AS pack,json_patch(json_patch(json_object('themeId',json_extract(c.source,'$.appearance.themeId'),'fontId',json_extract(c.source,'$.appearance.fontId'),'colorMode',json_extract(c.source,'$.appearance.colorMode')),json_object('customColor',lower(json_extract(c.source,'$.appearance.customColor')))),CASE json_type(c.source,'$.appearance.modeToggle') WHEN 'false' THEN '{"modeToggle":false}' ELSE '{}' END) AS appearance,
           (SELECT json_extract(r.value,'$.path') FROM json_each(x.value,'$.receipts') r WHERE json_extract(r.value,'$.path') LIKE '/platform/%-palette.css' LIMIT 1) AS palette,
           json_object(
             'address',json_extract(c.facts,'$.address.name'),

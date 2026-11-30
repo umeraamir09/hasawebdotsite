@@ -3,7 +3,8 @@ import { customPaletteProperties } from "@hasaweb/theme/palette";
 import { z } from "zod";
 
 // Saved appearance as the renderer displays it: the preset, font and initial
-// mode, plus the custom color seed when the owner chose one. The selected
+// mode, the custom color seed when the owner chose one, and `modeToggle:
+// false` when visitors get no light/dark button. The selected
 // avatar decoration is projected with the profile (see `displayDecoration`).
 const ids = <T extends { id: string }>(items: readonly T[]) =>
   items.map((item) => item.id) as [string, ...string[]];
@@ -21,6 +22,7 @@ export const appearanceModelSchema = z.strictObject({
     .string()
     .regex(/^#[0-9a-f]{6}$/)
     .optional(),
+  modeToggle: z.literal(false).optional(),
 });
 export type AppearanceModel = z.infer<typeof appearanceModelSchema>;
 
@@ -43,6 +45,7 @@ export function displayAppearance(saved: {
   fontId: string;
   colorMode: string;
   customColor?: string | undefined;
+  modeToggle?: boolean | undefined;
 }): AppearanceModel {
   const customColor = saved.customColor?.toLowerCase();
   return {
@@ -58,6 +61,7 @@ export function displayAppearance(saved: {
     colorMode: (COLOR_MODES as readonly string[]).includes(saved.colorMode)
       ? (saved.colorMode as ColorMode)
       : DEFAULT_APPEARANCE.colorMode,
+    ...(saved.modeToggle === false ? { modeToggle: false as const } : {}),
   };
 }
 
@@ -65,7 +69,9 @@ export function displayAppearance(saved: {
 // present in the first HTML bytes, so presets, fonts and the owner's initial
 // mode need no script before first paint. `data-custom-color` switches the
 // theme rules to the `--pf-custom-*` properties, which a published page gets
-// from its retained palette stylesheet.
+// from its retained palette stylesheet. `data-mode-toggle="off"` hides the
+// visitor's light/dark button and makes the platform script ignore a stored
+// choice, so every visitor sees the owner's mode.
 export function appearanceAttributes(input: unknown): Record<string, string> {
   const appearance = appearanceModelSchema.parse(input);
   return {
@@ -75,6 +81,7 @@ export function appearanceAttributes(input: unknown): Record<string, string> {
     ...(appearance.customColor
       ? { "data-custom-color": appearance.customColor }
       : {}),
+    ...(appearance.modeToggle === false ? { "data-mode-toggle": "off" } : {}),
   };
 }
 
@@ -102,6 +109,8 @@ export function applyAppearance(
   const attributes = appearanceAttributes(appearance ?? DEFAULT_APPEARANCE);
   for (const [name, value] of Object.entries(attributes))
     element.setAttribute(name, value);
+  if (!attributes["data-mode-toggle"])
+    element.removeAttribute("data-mode-toggle");
   const custom = appearance?.customColor;
   if (custom) {
     for (const [name, value] of customPaletteProperties(custom))
@@ -114,7 +123,12 @@ function clearCustomPalette(element: AppearanceTarget) {
   if (!element.style.length) element.removeAttribute("style");
 }
 export function clearAppearance(element: AppearanceTarget): void {
-  for (const name of ["data-theme", "data-font", "data-initial-mode"])
+  for (const name of [
+    "data-theme",
+    "data-font",
+    "data-initial-mode",
+    "data-mode-toggle",
+  ])
     element.removeAttribute(name);
   clearCustomPalette(element);
 }

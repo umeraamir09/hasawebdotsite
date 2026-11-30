@@ -39,7 +39,8 @@ export type SharingCardProps = {
 
 /**
  * The theme tokens for the card: the generated palette of a custom color, or
- * the preset's. System mode uses the light palette.
+ * the preset's. System mode uses the custom color's own mode, so the card
+ * shows the color the owner picked, and a preset's light palette.
  */
 export function sharingCardPalette(
   themeId: string,
@@ -50,8 +51,13 @@ export function sharingCardPalette(
     appearanceCatalog.themes.find((entry) => entry.id === themeId) ??
     appearanceCatalog.themes[0];
   if (!theme) throw new Error("Theme catalog is empty");
-  const palette = customColor ? generatePalette(customColor) : theme;
-  const tokens = colorMode === "dark" ? palette.dark : palette.light;
+  const generated = customColor ? generatePalette(customColor) : undefined;
+  const palette = generated ?? theme;
+  const mode =
+    colorMode === "light" || colorMode === "dark"
+      ? colorMode
+      : (generated?.base ?? "light");
+  const tokens = palette[mode];
   return {
     page: tokens.page,
     surface: tokens.surface,

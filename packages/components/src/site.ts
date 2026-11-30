@@ -44,8 +44,15 @@ export function storedModeStore(view: Window | null | undefined): ModeStore {
 // Runs synchronously from the render-blocking platform script in <head>,
 // before the body is parsed, so a stored choice is present at first paint.
 export function applyStoredMode(document: Document): void {
+  if (modeLocked(document)) return;
   const stored = storedModeStore(document.defaultView).read();
   if (stored) document.documentElement.dataset.colorMode = stored;
+}
+
+// The owner turned the visitor's light/dark button off: their saved mode is
+// the only one.
+function modeLocked(document: Document): boolean {
+  return document.documentElement.dataset.modeToggle === "off";
 }
 
 // The owner's saved initial mode is a server-rendered attribute. System, or
@@ -73,12 +80,15 @@ export function installSite(
     const store = options.store ?? storedModeStore(view);
     let explicit = store.read();
     const sync = () => {
-      const mode = explicit ?? initialMode(document, system);
+      const mode =
+        (modeLocked(document) ? undefined : explicit) ??
+        initialMode(document, system);
       document.documentElement.dataset.colorMode = mode;
       const dark = mode === "dark";
       button.setAttribute("aria-label", dark ? "Light mode" : "Dark mode");
     };
     const toggle = () => {
+      if (modeLocked(document)) return;
       explicit =
         document.documentElement.dataset.colorMode === "dark"
           ? "light"
