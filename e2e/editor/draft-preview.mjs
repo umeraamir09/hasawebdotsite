@@ -44,8 +44,10 @@ function normalizedMarkup(target) {
     const url = (value) => {
       const asset = /\/assets\/([^/?#]+)(\/view)?/.exec(value);
       if (asset) return `asset:${asset[1]}${asset[2] ?? ""}`;
-      if (value.startsWith("/preview"))
-        return value.slice("/preview".length) || "/";
+      if (value.startsWith("/preview")) {
+        const rest = value.slice("/preview".length);
+        return rest.startsWith("/") ? rest : `/${rest}`;
+      }
       const platform =
         /\/(?:portfolio-)?platform\/(?:[a-f0-9]{16,64}-)?(.+)$/.exec(value);
       return platform ? `platform:${platform[1]}` : value;
@@ -634,7 +636,7 @@ export async function checkDraftPreviewJourney({
 
       // Case study: link, back link, body image and mode all work in preview.
       await tab
-        .getByRole("link", { name: "Case Study: Build pipeline" })
+        .getByRole("link", { name: "Case Study for Build pipeline" })
         .click();
       await tab.waitForURL(`${browserOrigin}/preview/projects/build-pipeline`);
       await ready(tab);
@@ -685,7 +687,10 @@ export async function checkDraftPreviewJourney({
       await ready(tab);
 
       // Resume: embedded viewer, download fallback and the same bytes.
-      await tab.getByRole("link", { name: "Resume", exact: true }).click();
+      await tab
+        .locator("#portfolio-content")
+        .getByRole("link", { name: "Resume", exact: true })
+        .click();
       await tab.waitForURL(`${browserOrigin}/preview/resume`);
       await ready(tab);
       const viewer = tab.locator("object.pf-resume-viewer");

@@ -405,7 +405,8 @@ export function PortfolioProject({
                 <PortfolioFrame frame={{ name: "icon", icon: "document" }} />
                 Case Study
                 <PortfolioFrame frame={{ name: "sr" }}>
-                  : {entry.title || "Untitled project"}
+                  {" for "}
+                  {entry.title || "Untitled project"}
                 </PortfolioFrame>
               </PortfolioFrame>
             )}

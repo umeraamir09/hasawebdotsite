@@ -692,7 +692,7 @@ describe("case-study pages", () => {
       <Portfolio model={projectPortfolio(projectDraft(), options)} />,
     );
     expect(html).toMatch(
-      /<a class="pf-page-link pf-button" href="\/projects\/case-title">.*?Case Study<span class="pf-sr">: Case &lt;b&gt;title&lt;\/b&gt;<\/span><\/a>/,
+      /<a class="pf-page-link pf-button" href="\/projects\/case-title">.*?Case Study<span class="pf-sr"> for Case &lt;b&gt;title&lt;\/b&gt;<\/span><\/a>/,
     );
     expect(html).not.toContain("Case study unavailable");
     expect(html.match(/href="\/projects\//g)).toHaveLength(1);

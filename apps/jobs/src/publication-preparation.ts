@@ -658,7 +658,7 @@ export async function advancePreparation(
                           ...icon("document"),
                           literal("Case Study"),
                           ...wrap("sr", [
-                            literal(": "),
+                            literal(" for "),
                             text(`${p}.title`, "Untitled project"),
                           ]),
                         ],

@@ -285,8 +285,8 @@ export async function assertPublishedProjects(page, html) {
   assert.match(cards[1].text, /TypeScript/);
   assert.match(cards[1].text, /SQLite/);
   assert.deepEqual(cards[1].links, [
-    "https://example.com/code",
     "https://example.com/demo",
+    "https://example.com/code",
   ]);
   assert.equal(cards[1].alt, "The owner project");
   assert.match(cards[1].image, /^https:\/\/assets\.hasaweb\.site\/candidate\//);

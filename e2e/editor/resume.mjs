@@ -374,7 +374,10 @@ export async function checkResumeJourney({
           .getByRole("link", { name: "Back to portfolio", exact: true })
           .click();
         await tab.waitForURL(`${site}/`);
-        await tab.getByRole("link", { name: "Resume", exact: true }).click();
+        await tab
+          .locator("#portfolio-content")
+          .getByRole("link", { name: "Resume", exact: true })
+          .click();
         await tab.waitForURL(`${site}/resume`);
         // When embedded viewing is unavailable, the fallback text shows and
         // the download control still serves the published file.
