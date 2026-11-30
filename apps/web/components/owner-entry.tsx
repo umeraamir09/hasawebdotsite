@@ -5,6 +5,7 @@ import { resumeAccountDeletion } from "../lib/account-deletion";
 import { resolveAccountEntry, signOutOwner } from "../lib/auth-client";
 import type { RecoveryCoordinator } from "../lib/draft/recovery-coordinator";
 import { linkReturnSearch } from "../lib/sign-in-methods";
+import { AccountOpening } from "./account-opening";
 import { Brand } from "./brand";
 import { EditorSession } from "./editor-session";
 import { SetupGuide } from "./setup-guide";
@@ -107,28 +108,25 @@ export function OwnerEntry({
         onReady={(recovery) => onEditorReady?.(recovery, resolved.scope)}
       />
     );
+  if (!error) return <AccountOpening />;
   return (
     <main className="editor-entry">
       <header>
         <Brand />
       </header>
-      {error ? (
-        <div className="auth-error" role="alert">
-          <p>We couldn't open your account. Check your connection and retry.</p>
-          <button
-            type="button"
-            className="ghost-button"
-            onClick={() => {
-              setError(false);
-              setAttempt((value) => value + 1);
-            }}
-          >
-            Retry
-          </button>
-        </div>
-      ) : (
-        <p role="status">Opening your account...</p>
-      )}
+      <div className="auth-error" role="alert">
+        <p>We couldn't open your account. Check your connection and retry.</p>
+        <button
+          type="button"
+          className="ghost-button"
+          onClick={() => {
+            setError(false);
+            setAttempt((value) => value + 1);
+          }}
+        >
+          Retry
+        </button>
+      </div>
     </main>
   );
 }

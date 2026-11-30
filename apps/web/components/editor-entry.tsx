@@ -7,6 +7,7 @@ import {
   resolveAccountEntry,
   signOutOwner,
 } from "../lib/auth-client";
+import { AccountOpening } from "./account-opening";
 import { Brand } from "./brand";
 
 export function EditorEntry({ entry = false }: { entry?: boolean }) {
@@ -77,6 +78,7 @@ export function EditorEntry({ entry = false }: { entry?: boolean }) {
     }
   }
 
+  if (!owner && !error) return <AccountOpening />;
   return (
     <main className="editor-entry">
       <header>
@@ -92,7 +94,7 @@ export function EditorEntry({ entry = false }: { entry?: boolean }) {
           </button>
         )}
       </header>
-      {owner ? (
+      {owner && (
         <section>
           <p className="caption">Your account</p>
           <h1>Welcome, {owner.user.name}.</h1>
@@ -102,8 +104,6 @@ export function EditorEntry({ entry = false }: { entry?: boolean }) {
               : "You're signed in. Your portfolio will start here."}
           </p>
         </section>
-      ) : (
-        !error && <p role="status">Opening your account...</p>
       )}
       {error && (
         <div className="auth-error" role="alert">
