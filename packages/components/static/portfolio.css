@@ -295,6 +295,7 @@ main:focus {
   --avatar-surface: var(--pf-page);
   --profile-avatar-size: 112px;
   --profile-avatar-radius: 24px;
+  --profile-avatar-ring: 6px;
   --profile-gutter: 32px;
   width: auto;
   min-height: 80px;
@@ -308,12 +309,23 @@ main:focus {
 }
 .pf-profile .pf-avatar-frame[data-decoration="cat"] {
   /* The envelope is wider than the portrait. Shift it so the portrait
-     lines up with the other avatars. The photo stays the full size and
-     the fur covers its edge. A page-colored ring shows through the mouth. */
+     lines up with the other avatars. */
   left: calc(
     var(--profile-gutter) -
     (var(--profile-avatar-envelope) - var(--profile-avatar-size)) /
     2
+  );
+}
+/* The cat uses the same page-colored ring as the other portraits, so the
+   cut into the banner matches. The fur is scaled to the photo inside it. */
+.pf-profile .pf-avatar-frame[data-decoration="cat"] .pf-avatar-portraitButton {
+  border: var(--profile-avatar-ring) solid var(--surface);
+  border-radius: var(--profile-avatar-radius);
+}
+.pf-profile .pf-avatar-catDecoration {
+  width: calc(
+    (var(--profile-avatar-size) - 12px - 2 * var(--profile-avatar-ring)) *
+    1.71521
   );
 }
 .pf-actions {
@@ -1123,6 +1135,7 @@ main:focus {
   .pf-profile .pf-avatar-envelope {
     --profile-avatar-size: 72px;
     --profile-avatar-radius: 15px;
+    --profile-avatar-ring: 4px;
     --profile-gutter: 8px;
     min-height: 48px;
   }
