@@ -8,6 +8,7 @@ export type SegmentOption<T extends string> = {
   value: T;
   label: string;
   icon?: IconName | undefined;
+  disabled?: boolean | undefined;
 };
 
 type SegmentedControlProps<T extends string> = {
@@ -38,22 +39,28 @@ export function SegmentedControl<T extends string>({
     options.findIndex((option) => option.value === value),
   );
 
+  // Arrow keys, Home and End skip disabled segments.
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const last = options.length - 1;
-    const next =
+    const enabled = options.flatMap((option, index) =>
+      option.disabled ? [] : [index],
+    );
+    const at = enabled.indexOf(selected);
+    const last = enabled.length - 1;
+    const position =
       event.key === "ArrowRight" || event.key === "ArrowDown"
-        ? selected === last
+        ? at === last
           ? 0
-          : selected + 1
+          : at + 1
         : event.key === "ArrowLeft" || event.key === "ArrowUp"
-          ? selected === 0
+          ? at <= 0
             ? last
-            : selected - 1
+            : at - 1
           : event.key === "Home"
             ? 0
             : event.key === "End"
               ? last
               : undefined;
+    const next = position === undefined ? undefined : enabled[position];
     if (next === undefined) return;
     event.preventDefault();
     refs.current[next]?.focus();
@@ -80,6 +87,7 @@ export function SegmentedControl<T extends string>({
           role="radio"
           aria-checked={index === selected}
           tabIndex={index === selected ? 0 : -1}
+          disabled={option.disabled}
           className="wb-segment"
           onClick={() => {
             if (option.value !== value) onChange(option.value);

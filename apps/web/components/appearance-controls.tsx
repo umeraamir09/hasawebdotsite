@@ -5,16 +5,19 @@ import { appearanceCatalog } from "@hasaweb/theme";
 import {
   type GeneratedPalette,
   generatePalette,
-  type PaletteAdjustment,
+  type PaletteMode,
+  seedMode,
 } from "@hasaweb/theme/palette";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useStore } from "zustand";
+import { privateImageUrl } from "../lib/assets/browser";
 import type { DraftController } from "../lib/draft/controller";
 import {
   catalogFontFamily,
   loadCatalogFont,
 } from "../lib/editor/catalog-fonts";
-import { Icon, IconButton, SegmentedControl } from "./workbench";
+import { useImageSwatches } from "../lib/editor/image-swatches";
+import { Icon, IconButton, SegmentedControl, Toggle } from "./workbench";
 import "./style-panel.css";
 
 type Appearance = DraftDoc["appearance"];
@@ -31,6 +34,28 @@ function withoutCustom(appearance: Appearance): Appearance {
   const { customColor: _, ...rest } = appearance;
   return rest;
 }
+// A custom color is the page background in its own mode, so choosing one
+// also shows that mode.
+function withSeed(appearance: Appearance, seed: string): Appearance {
+  return { ...appearance, customColor: seed, colorMode: seedMode(seed) };
+}
+// Without the visitor toggle every visitor sees one mode, so System (each
+// visitor's device setting) becomes the custom color's mode, or Light.
+export function withModeToggle(
+  appearance: Appearance,
+  enabled: boolean,
+): Appearance {
+  const { modeToggle: _, ...rest } = appearance;
+  if (enabled) return rest;
+  const fixed: PaletteMode = appearance.customColor
+    ? seedMode(appearance.customColor)
+    : "light";
+  return {
+    ...rest,
+    modeToggle: false,
+    colorMode: rest.colorMode === "system" ? fixed : rest.colorMode,
+  };
+}
 
 /** Style (Figma 413:6305): theme, custom color, mode and font. */
 export function AppearanceControls({
@@ -43,6 +68,7 @@ export function AppearanceControls({
   const id = useId();
   const state = useStore(controller.store);
   const appearance = state.working?.appearance;
+  const profile = state.working?.profile;
   const disabled =
     blocked ||
     !appearance ||
@@ -59,6 +85,7 @@ export function AppearanceControls({
     (theme) => theme.id === appearance.themeId,
   );
   const custom = appearance.customColor;
+  const toggle = appearance.modeToggle !== false;
   return (
     <div className="style-panel">
       <fieldset className="style-group" data-publication-field="themeId">
@@ -111,8 +138,7 @@ export function AppearanceControls({
               checked={Boolean(custom)}
               disabled={disabled || !preset}
               onChange={() =>
-                preset &&
-                save({ ...appearance, customColor: preset.light.accent })
+                preset && save(withSeed(appearance, preset.light.accent))
               }
             />
             <span
@@ -136,9 +162,20 @@ export function AppearanceControls({
         {custom && (
           <CustomColor
             seed={custom}
+            mode={appearance.colorMode}
             presetName={preset?.name ?? "preset"}
+            images={[
+              profile?.banner && {
+                kind: "banner" as const,
+                url: privateImageUrl(profile.banner.assetId, "banner"),
+              },
+              profile?.avatar && {
+                kind: "avatar" as const,
+                url: privateImageUrl(profile.avatar.assetId, "avatar"),
+              },
+            ]}
             disabled={disabled}
-            onSeed={(seed) => save({ ...appearance, customColor: seed })}
+            onSeed={(seed) => save(withSeed(appearance, seed))}
             onReset={() => save(withoutCustom(appearance))}
           />
         )}
@@ -154,9 +191,31 @@ export function AppearanceControls({
           options={[
             { value: "light", label: "Light", icon: "sun" },
             { value: "dark", label: "Dark", icon: "moon" },
-            { value: "system", label: "System", icon: "monitor" },
+            {
+              value: "system",
+              label: "System",
+              icon: "monitor",
+              disabled: !toggle,
+            },
           ]}
         />
+        <div className="style-switch">
+          <span className="style-switch-sample" aria-hidden="true">
+            <Icon
+              name={appearance.colorMode === "dark" ? "sun" : "moon"}
+              size={16}
+            />
+          </span>
+          <span className="style-switch-name" id={`${id}-mode-toggle`}>
+            Visitors can switch
+          </span>
+          <Toggle
+            aria-labelledby={`${id}-mode-toggle`}
+            checked={toggle}
+            disabled={disabled}
+            onCheckedChange={(next) => save(withModeToggle(appearance, next))}
+          />
+        </div>
       </div>
       <fieldset className="style-group" data-publication-field="fontId">
         <legend className="style-label">Font</legend>
@@ -195,15 +254,21 @@ export function AppearanceControls({
   );
 }
 
+type ImageSource = { kind: "banner" | "avatar"; url: string };
+
 function CustomColor({
   seed,
+  mode,
   presetName,
+  images,
   disabled,
   onSeed,
   onReset,
 }: {
   seed: string;
+  mode: Appearance["colorMode"];
   presetName: string;
+  images: (ImageSource | undefined | null | false)[];
   disabled: boolean;
   onSeed(seed: string): void;
   onReset(): void;
@@ -213,6 +278,12 @@ function CustomColor({
   const [typed, setTyped] = useState<string | null>(null);
   const text = typed ?? seed.toUpperCase();
   const invalid = typed !== null && !HEX.test(typed);
+  const dropper = useEyeDropper();
+  const choose = (next: string) => {
+    setTyped(null);
+    onSeed(next);
+  };
+  const shown = mode === "system" ? palette.base : mode;
   return (
     <fieldset className="style-custom" aria-label="Custom color">
       <div className="style-custom-seed">
@@ -222,10 +293,7 @@ function CustomColor({
             aria-label="Pick a color"
             value={seed.toLowerCase()}
             disabled={disabled}
-            onChange={(event) => {
-              setTyped(null);
-              onSeed(event.target.value);
-            }}
+            onChange={(event) => choose(event.target.value)}
           />
         </span>
         <input
@@ -246,6 +314,17 @@ function CustomColor({
           }}
           onBlur={() => setTyped(null)}
         />
+        {dropper && (
+          <IconButton
+            icon="pipette"
+            label="Pick from screen"
+            disabled={disabled}
+            onClick={async () => {
+              const picked = await dropper();
+              if (picked) choose(picked);
+            }}
+          />
+        )}
         <IconButton
           icon="reset"
           label={`Reset to ${presetName}`}
@@ -253,39 +332,104 @@ function CustomColor({
           onClick={onReset}
         />
       </div>
-      <div className="style-custom-modes">
-        <ModeSample palette={palette} mode="light" />
-        <ModeSample palette={palette} mode="dark" />
-      </div>
-      {palette.adjustments.length > 0 && (
-        <ul
-          className="style-custom-adjustments"
-          aria-label="Automatic adjustments"
-        >
-          {palette.adjustments.map((adjustment) => (
-            <li key={`${adjustment.mode}-${adjustment.kind}`}>
-              <Icon name="check-circle" size={14} />
-              {adjustmentLabel(adjustment, palette)}
-            </li>
-          ))}
-        </ul>
+      {images.map(
+        (image) =>
+          image && (
+            <ImageColors
+              key={image.kind}
+              image={image}
+              seed={seed}
+              disabled={disabled}
+              onSeed={choose}
+            />
+          ),
       )}
+      <div className="style-custom-modes">
+        <ModeSample palette={palette} mode="light" shown={shown === "light"} />
+        <ModeSample palette={palette} mode="dark" shown={shown === "dark"} />
+      </div>
     </fieldset>
   );
 }
 
-// The generated pair, drawn in its own colors (Figma 413:6437).
+// The banner or avatar beside the colors it is made of. Choosing one makes it
+// the page color.
+function ImageColors({
+  image,
+  seed,
+  disabled,
+  onSeed,
+}: {
+  image: ImageSource;
+  seed: string;
+  disabled: boolean;
+  onSeed(seed: string): void;
+}) {
+  const swatches = useImageSwatches(image.url);
+  if (!swatches.length) return null;
+  return (
+    <fieldset
+      className="style-custom-source"
+      aria-label={`Colors from your ${image.kind}`}
+    >
+      <img
+        className="style-custom-thumb"
+        data-kind={image.kind}
+        src={image.url}
+        alt=""
+      />
+      {swatches.map((color) => (
+        <button
+          key={color}
+          type="button"
+          className="style-custom-chip"
+          aria-label={`Use ${color.toUpperCase()}`}
+          aria-pressed={color === seed}
+          disabled={disabled}
+          style={{ "--chip": color } as React.CSSProperties}
+          onClick={() => onSeed(color)}
+        />
+      ))}
+    </fieldset>
+  );
+}
+
+type EyeDropperWindow = Window & {
+  EyeDropper?: new () => { open(): Promise<{ sRGBHex: string }> };
+};
+// The browser's screen color picker where it exists (Chromium). Cancelling
+// it rejects, which resolves to null here.
+function useEyeDropper(): (() => Promise<string | null>) | null {
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    setAvailable(Boolean((window as EyeDropperWindow).EyeDropper));
+  }, []);
+  if (!available) return null;
+  return async () => {
+    const EyeDropper = (window as EyeDropperWindow).EyeDropper;
+    if (!EyeDropper) return null;
+    const result = await new EyeDropper().open().catch(() => null);
+    const match = result && HEX.exec(result.sRGBHex);
+    return match ? `#${match[1]?.toLowerCase()}` : null;
+  };
+}
+
+// The generated pair, drawn in its own colors (Figma 413:6437). `shown` marks
+// the mode visitors see first.
 function ModeSample({
   palette,
   mode,
+  shown,
 }: {
   palette: GeneratedPalette;
   mode: "light" | "dark";
+  shown: boolean;
 }) {
   const tokens = palette[mode];
   return (
     <span
       className="style-custom-mode"
+      data-shown={shown || undefined}
       style={
         {
           "--sample-page": tokens.page,
@@ -306,30 +450,4 @@ function ModeSample({
       <span className="style-custom-mode-button" aria-hidden="true" />
     </span>
   );
-}
-
-const MODE_NAMES = { light: "Light", dark: "Dark" } as const;
-function luminance(hex: string): number {
-  const channel = (offset: number) => {
-    const value = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-}
-// A short line for each automatic change, so the owner sees why the
-// generated colors differ from the one they chose.
-export function adjustmentLabel(
-  adjustment: PaletteAdjustment,
-  palette: GeneratedPalette,
-): string {
-  const mode = MODE_NAMES[adjustment.mode];
-  if (adjustment.kind === "accent-lightness")
-    return `${mode} accent ${
-      luminance(palette[adjustment.mode].accent) > luminance(palette.seed)
-        ? "lightened"
-        : "darkened"
-    } for contrast`;
-  if (adjustment.kind === "gamut")
-    return `${mode} colors softened to stay displayable`;
-  return `${mode} text colors adjusted for contrast`;
 }

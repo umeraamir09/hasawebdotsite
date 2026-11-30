@@ -396,6 +396,7 @@ function Scope({
             icon={scheme === "dark" ? "moon" : "sun"}
             label="Dark preview"
             aria-pressed={scheme === "dark"}
+            disabled={draft?.appearance.modeToggle === false}
             onClick={() => setScheme(scheme === "dark" ? "light" : "dark")}
           />
         </div>
