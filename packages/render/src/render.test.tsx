@@ -817,14 +817,17 @@ describe("profile resume and page", () => {
     );
     expect(result.status).toBe("ready");
     const html = result.status === "ready" ? result.html : "";
-    expect(html).toMatch(
-      /^<nav class="pf-page-nav" aria-label="Portfolio"><a class="pf-page-link" href="\/">Back to portfolio<\/a><\/nav>/,
-    );
     expect(html).toContain(
-      `<object class="pf-resume-viewer" data="${url}/view" type="application/pdf" aria-label="Resume PDF"><p class="pf-muted" data-resume-fallback="">`,
+      '<nav class="pf-page-nav" aria-label="Portfolio"><a class="pf-page-link pf-back-link" href="/">',
     );
-    // The embedded file and every download control use the same asset.
-    expect(html.match(new RegExp(`href="${url}"`, "g"))).toHaveLength(1);
+    expect(html).toContain("Back to portfolio");
+    expect(html).toContain(
+      `<object class="pf-resume-viewer" data="${url}/view" type="application/pdf" aria-label="Resume PDF"><div class="pf-resume-fallback" data-resume-fallback="">`,
+    );
+    expect(html).toContain("The PDF can't be shown here.");
+    expect(html).toContain("Download PDF");
+    // The title control and the embed fallback use the same asset.
+    expect(html.match(new RegExp(`href="${url}"`, "g"))).toHaveLength(2);
     expect(html).not.toMatch(/<iframe|<script/);
   });
   it("rejects resume URLs outside the published asset origin", () => {

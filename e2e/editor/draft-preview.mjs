@@ -707,7 +707,8 @@ export async function checkDraftPreviewJourney({
       );
       const downloading = tab.waitForEvent("download");
       await tab
-        .getByRole("link", { name: "Download resume (PDF)", exact: true })
+        .getByRole("link", { name: "Download PDF", exact: true })
+        .first()
         .click();
       const file = await downloading;
       assert.equal(file.suggestedFilename(), "resume.pdf");

@@ -26,7 +26,7 @@ function parse(page, html) {
       downloads: [...doc.querySelectorAll("a[data-resume-download]")].map(
         (link) => ({
           href: link.getAttribute("href"),
-          text: link.textContent,
+          text: link.textContent?.replace(/\s+/g, " ").trim(),
         }),
       ),
       view: doc
@@ -36,7 +36,7 @@ function parse(page, html) {
       fallback: !!doc.querySelector("[data-resume-fallback]"),
       back: [...doc.querySelectorAll("nav.pf-page-nav a")].map((link) => ({
         href: link.getAttribute("href"),
-        text: link.textContent,
+        text: link.textContent?.replace(/\s+/g, " ").trim(),
       })),
       heading: doc.querySelector("h1")?.textContent,
     };
@@ -277,7 +277,7 @@ export async function checkResumeJourney({
       assert.equal(resume.status, 200);
       assert.deepEqual(resume.back, [{ href: "/", text: "Back to portfolio" }]);
       assert.equal(resume.downloads.length, 1);
-      assert.equal(resume.downloads[0].text, "Download resume (PDF)");
+      assert.equal(resume.downloads[0].text, "Download PDF");
       const download = resume.downloads[0].href;
       assert.match(
         download,
@@ -358,7 +358,7 @@ export async function checkResumeJourney({
         assert.equal(await viewer.getAttribute("data"), `${download}/view`);
         const downloading = tab.waitForEvent("download");
         await tab
-          .getByRole("link", { name: "Download resume (PDF)", exact: true })
+          .getByRole("link", { name: "Download PDF", exact: true })
           .last()
           .click();
         const file = await downloading;
@@ -389,7 +389,7 @@ export async function checkResumeJourney({
           .waitFor({ state: "visible" });
         const fallbackDownload = blocked.waitForEvent("download");
         await blocked
-          .getByRole("link", { name: "Download resume (PDF)", exact: true })
+          .getByRole("link", { name: "Download PDF", exact: true })
           .click();
         const fallbackFile = join(evidence, "visitor-fallback-resume.pdf");
         await (await fallbackDownload).saveAs(fallbackFile);
