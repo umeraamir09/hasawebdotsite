@@ -42,6 +42,7 @@ import {
   linkReturnNotice,
 } from "../lib/sign-in-methods";
 import { AccountDeleted, AccountDeletionDialog } from "./account-deletion";
+import { AccountOpening } from "./account-opening";
 import { AppearanceControls } from "./appearance-controls";
 import { DraftRecovery } from "./draft-recovery";
 import { EditorFields } from "./editor-fields";
@@ -112,8 +113,7 @@ function Session({
     };
   }, [scope]);
   if (deleted) return <AccountDeleted elsewhere={deleted === "elsewhere"} />;
-  if (!recovery)
-    return <main className="editor-entry">Opening your editor...</main>;
+  if (!recovery) return <AccountOpening label="Opening your editor..." />;
   return (
     <Workspace
       recovery={recovery}

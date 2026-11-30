@@ -1,0 +1,102 @@
+@font-face {
+  font-family: "Host Grotesk";
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url("../fonts/host-grotesk/HostGrotesk-Variable.ttf") format("truetype");
+}
+
+.screen {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  margin: 0;
+  background: #f6f5f1;
+  color: #151515;
+}
+
+.lockup {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: fit-content;
+  gap: 10px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.house {
+  display: block;
+  width: 36px;
+  height: auto;
+  image-rendering: pixelated;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.word {
+  font-family: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.line {
+  display: block;
+  height: 2px;
+  background: currentColor;
+}
+
+@media (prefers-color-scheme: dark) {
+  .screen {
+    background: #0e0e10;
+    color: #f4f4f2;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .house {
+    animation: account-bob 2.8s ease-in-out infinite;
+  }
+
+  .line {
+    background: transparent;
+  }
+
+  .line::after {
+    content: "";
+    display: block;
+    height: 2px;
+    background: currentColor;
+    animation: account-draw 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+}
+
+@keyframes account-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -2px;
+  }
+}
+
+@keyframes account-draw {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  46%,
+  64% {
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    clip-path: inset(0 0 0 100%);
+  }
+}

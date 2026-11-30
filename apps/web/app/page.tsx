@@ -3,7 +3,9 @@ import type { CSSProperties } from "react";
 import { AddressStart } from "../components/landing/address-start";
 import { BlockStack } from "../components/landing/block-stack";
 import { HeroDemo } from "../components/landing/hero-demo";
+import { LandingFooterAccount } from "../components/landing/landing-footer-account";
 import { LandingNav } from "../components/landing/landing-nav";
+import { LandingSession } from "../components/landing/landing-session";
 import { LandingMotion } from "../components/landing/motion";
 import { Receipt } from "../components/landing/receipt";
 import { ShareBar } from "../components/landing/share-bar";
@@ -240,6 +242,14 @@ function skyline(seed: number, columns: number) {
 const crowd = ["a_maya", "a_leo", "a_aisha", "a_sam"] as const;
 
 export default function HomePage() {
+  return (
+    <LandingSession>
+      <Home />
+    </LandingSession>
+  );
+}
+
+function Home() {
   return (
     <div className="landing" id="top">
       <style>{previewFontFaces()}</style>
@@ -735,8 +745,7 @@ export default function HomePage() {
             </div>
             <div>
               <p>account</p>
-              <Link href="/sign-in">start building</Link>
-              <Link href="/sign-in">sign in</Link>
+              <LandingFooterAccount />
               <a href={EXAMPLE_URL}>live example</a>
             </div>
           </nav>
