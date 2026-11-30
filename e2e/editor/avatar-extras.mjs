@@ -358,6 +358,7 @@ export async function checkAvatarExtrasJourney({
       );
       assert.equal(await card.locator(".pf-avatar-frame, button").count(), 0);
       // The photo fills the portrait rather than drawing at its own size.
+      // The cat portrait draws its 3px ring outside, inside the 52px card.
       assert.deepEqual(
         await cardAvatar.evaluate((frame) => {
           const box = (selector) => {
@@ -372,8 +373,8 @@ export async function checkAvatarExtrasJourney({
           ];
         }),
         [
-          [52, 52],
-          [52, 52],
+          [46, 46],
+          [46, 46],
         ],
       );
       await openSection(page, "Profile");

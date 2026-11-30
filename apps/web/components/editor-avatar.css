@@ -40,10 +40,16 @@
   background: var(--wb-bg-sunken);
 }
 
+/* The source cat portrait has no border. Shrink it by the 3px outline and
+   draw the outline as a shadow, so it cuts into the banner at the same size
+   as the other portraits. */
 .profile-editor-avatar
   .pf-avatar-frame[data-decoration="cat"]
   .pf-avatar-portraitButton {
+  width: calc(var(--profile-avatar-size) - 6px);
+  height: calc(var(--profile-avatar-size) - 6px);
   border-radius: calc(var(--profile-avatar-radius) - 3px);
+  box-shadow: 0 0 0 3px var(--surface);
 }
 
 /* The portrait draws the outline now, so the slot keeps its size without

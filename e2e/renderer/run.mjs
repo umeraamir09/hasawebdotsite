@@ -442,11 +442,14 @@ if (process.argv.includes("--serve")) {
               const label = `${item.decoration} ${state} actual avatar image at ${width}px`;
               try {
                 // The profile card follows Figma: 112 px on desktop and
-                // tablet, 72 px on phones, with a 6 px (phone 4 px) ring the
-                // cat replaces. Standalone specimens keep the source sizes.
+                // tablet, 72 px on phones, with a 6 px (phone 4 px) ring.
+                // The cat portrait has no border: on the profile card it
+                // shrinks by the ring and draws the ring outside, and the
+                // standalone specimens keep the source sizes.
                 const phone = width <= 640;
-                const inset =
-                  item.decoration === "cat" ? 0 : item.profile && phone ? 4 : 6;
+                const ring = item.profile && phone ? 4 : 6;
+                const cat = item.decoration === "cat";
+                const inset = cat ? 0 : ring;
                 const outer = item.profile
                   ? phone
                     ? 72
@@ -454,7 +457,8 @@ if (process.argv.includes("--serve")) {
                   : width <= 760
                     ? 104
                     : 124;
-                const expectedSize = outer - inset * 2;
+                const expectedSize =
+                  cat && !item.profile ? outer : outer - ring * 2;
                 assert.equal(item.width, expectedSize, `${label}: width`);
                 assert.equal(item.height, expectedSize, `${label}: height`);
                 assert.equal(
