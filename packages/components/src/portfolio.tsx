@@ -515,18 +515,24 @@ function WorkEntry({
 // attribute is ignored, so the response header decides the download.
 function ResumeDownload({
   file,
+  marked = false,
 }: {
   file: Extract<DisplayFile, { state: "ready" }>;
+  // The title control is the one the published page's checks count.
+  marked?: boolean;
 }) {
   return (
     <a
-      className="pf-button pf-button-primary"
+      className="pf-button pf-button-primary pf-resume-download"
       href={file.url}
       download="resume.pdf"
       type="application/pdf"
-      data-resume-download=""
+      {...(marked ? { "data-resume-download": "" } : {})}
     >
-      Download resume (PDF)
+      Download PDF
+      <span className="pf-icon">
+        <Icon name="arrow-right" />
+      </span>
     </a>
   );
 }
@@ -539,39 +545,53 @@ function BackLink() {
     </PortfolioFrame>
   );
 }
-// The body of /resume after the shared profile header. It embeds the same
-// published PDF that every download control uses. Browsers that cannot
-// display PDFs inline render the fallback and keep the download control.
-export function PortfolioResume({ file }: { file: DisplayFile }) {
+function ResumeBackLink() {
   return (
-    <>
-      <BackLink />
-      <PortfolioFrame
-        frame={{ name: "section", component: "resume", id: "resume-page" }}
-      >
-        <h2>Resume</h2>
-        {file.state === "ready" ? (
-          <>
+    <nav className="pf-page-nav" aria-label="Portfolio">
+      <a className="pf-page-link pf-back-link" href="/">
+        <span className="pf-icon">
+          <Icon name="arrow-left" />
+        </span>
+        Back to portfolio
+      </a>
+    </nav>
+  );
+}
+// The body of /resume. It embeds the same published PDF that every download
+// control uses. Browsers that cannot display PDFs inline render the fallback
+// and keep a download control.
+export function PortfolioResume({ file }: { file: DisplayFile }) {
+  const ready = file.state === "ready";
+  return (
+    <div className="pf-resume-page">
+      <ResumeBackLink />
+      <section className="pf-resume" data-component="resume" id="resume-page">
+        <div className="pf-resume-head">
+          <h2>Resume</h2>
+          {ready ? <ResumeDownload file={file} marked /> : null}
+        </div>
+        {ready ? (
+          <div className="pf-resume-stage">
             <object
               className="pf-resume-viewer"
               data={file.viewUrl}
               type="application/pdf"
               aria-label="Resume PDF"
             >
-              <p className="pf-muted" data-resume-fallback="">
-                This browser cannot show the resume here. Use Download resume
-                (PDF) instead.
-              </p>
+              <div className="pf-resume-fallback" data-resume-fallback="">
+                <span className="pf-icon" aria-hidden="true">
+                  <Icon name="document" />
+                </span>
+                <p>The PDF can't be shown here.</p>
+                <ResumeDownload file={file} />
+              </div>
             </object>
-            <p className="pf-links">
-              <ResumeDownload file={file} />
-            </p>
-          </>
+          </div>
         ) : (
           <Empty>Resume unavailable.</Empty>
         )}
-      </PortfolioFrame>
-    </>
+      </section>
+    </div>
   );
 }
 export const SECTION_TITLES = {
@@ -898,14 +918,16 @@ export function Portfolio({
 }
 
 // One document of the full-page draft preview. It composes the same views as
-// the published pages: the profile followed by the portfolio sections, one
-// case study or the resume page.
+// the published pages: the profile followed by the portfolio sections or one
+// case study. /resume is the viewer frame, without the profile card.
 export function PortfolioPage({ model, page }: PreviewPageModel) {
   const path =
     page.kind === "portfolio" ? "/" : page.kind === "resume" ? "/resume" : "";
   return (
     <PortfolioLayout layout={layoutModel(model, path)}>
-      <PortfolioProfile profile={model.profile} />
+      {page.kind === "resume" ? null : (
+        <PortfolioProfile profile={model.profile} />
+      )}
       {page.kind === "portfolio" ? (
         model.components.map((component) => (
           <PortfolioSection key={component.id} component={component} />

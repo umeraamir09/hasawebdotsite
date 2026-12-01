@@ -233,7 +233,7 @@ export function EditorPreview({
               height: fit.height || undefined,
               transform: fit.scale < 1 ? `scale(${fit.scale})` : undefined,
             }}
-            sandbox="allow-scripts allow-same-origin"
+            sandbox="allow-scripts allow-same-origin allow-downloads"
           />
         </div>
       </section>
@@ -280,7 +280,7 @@ export function EditorPreview({
           title="Your private portfolio preview"
           src={`${documentUrl}#channel=${encodeURIComponent(channel)}`}
           className={`editor-preview-frame editor-preview-${width}`}
-          sandbox="allow-scripts allow-same-origin"
+          sandbox="allow-scripts allow-same-origin allow-downloads"
         />
       </section>
     </section>

@@ -47,6 +47,9 @@ const imagePartSchema = z.strictObject({
 export type PlatformAssets = {
   cssUrl: string;
   scriptUrl: string;
+  // Published /resume only. It paints the PDF into the sheet. Other pages
+  // do not load it.
+  resumeScriptUrl?: string;
   // The retained stylesheet of a custom palette (`customPaletteCss`). It is
   // required exactly when the appearance has a custom color.
   paletteUrl?: string;
@@ -247,7 +250,10 @@ export function documentShell({
   const palette = assets.paletteUrl
     ? `<link rel="stylesheet" href="${platformUrl(assets.paletteUrl, assets.origin)}">`
     : "";
-  return `<!doctype html><html lang="en"${attributes}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${context === "preview" ? '<meta name="robots" content="noindex,nofollow,noarchive">' : ""}<title>${escapeText(title)}</title>${metadata ? metadataTags(title, metadata) : ""}<link rel="stylesheet" href="${platformUrl(assets.cssUrl, assets.origin)}">${palette}<script src="${platformUrl(assets.scriptUrl, assets.origin)}"></script></head><body>${markup}</body></html>`;
+  const resumeScript = assets.resumeScriptUrl
+    ? `<script src="${platformUrl(assets.resumeScriptUrl, assets.origin)}"></script>`
+    : "";
+  return `<!doctype html><html lang="en"${attributes}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${context === "preview" ? '<meta name="robots" content="noindex,nofollow,noarchive">' : ""}<title>${escapeText(title)}</title>${metadata ? metadataTags(title, metadata) : ""}<link rel="stylesheet" href="${platformUrl(assets.cssUrl, assets.origin)}">${palette}<script src="${platformUrl(assets.scriptUrl, assets.origin)}"></script></head><body>${markup}${resumeScript}</body></html>`;
 }
 // The header and footer of one published page. Finalization reads the
 // layout fields from the sealed source; the preview derives the same fields

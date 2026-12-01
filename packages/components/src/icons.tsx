@@ -16,6 +16,7 @@ export const iconSchema = z.enum([
   "location",
   "clock",
   "document",
+  "arrow-left",
   "arrow-right",
   "arrow-up-right",
   "chevron-right",
@@ -113,6 +114,7 @@ const shapes: Record<IconName, ReactNode> = {
       <path d="M14 3v5h5M9 13h6M9 17h4" />
     </g>
   ),
+  "arrow-left": <path {...stroke} d="M19 12H5m5 5-5-5 5-5" />,
   "arrow-right": <path {...stroke} d="M5 12h14m-5-5 5 5-5 5" />,
   "arrow-up-right": <path {...stroke} d="M7 17 17 7M8 7h9v9" />,
   "chevron-right": <path {...stroke} d="m10 7 5 5-5 5" />,

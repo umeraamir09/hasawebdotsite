@@ -1004,18 +1004,110 @@ main:focus {
   opacity: 0.6;
 }
 
-/* Resume page */
-.pf-resume-viewer {
-  display: block;
-  width: 100%;
-  height: min(80vh, 1100px);
-  min-height: 320px;
+/* Resume page (Figma 528:12585). The sheet is the embedded PDF. The fallback
+   replaces it when the browser cannot show a PDF. */
+.pf-resume-page {
+  display: grid;
+  gap: 32px;
+}
+.pf-resume-page > .pf-page-nav {
+  margin: 0;
+}
+.pf-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 6px;
+  border-radius: 8px;
+  color: var(--pf-muted);
+  font-size: 0.875rem;
+  line-height: 20px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.pf-back-link .pf-icon {
+  width: 16px;
+  height: 16px;
+}
+.pf-resume {
+  display: grid;
+  gap: 32px;
+}
+.pf-resume-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.pf-resume-head h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 2.25rem;
+  line-height: 42px;
+}
+.pf-resume-download {
+  flex: none;
+}
+.pf-resume-stage {
+  display: flex;
+  justify-content: center;
+  padding: 40px 16px;
   border: 2px dashed var(--pf-border);
   border-radius: 20px;
-  background: var(--pf-raised);
+  background: var(--pf-surface);
 }
-.pf-resume-viewer > p {
-  padding: 24px;
+.pf-resume-viewer {
+  display: block;
+  width: min(100%, 680px);
+  height: 880px;
+  border: 0;
+  background: #fff;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.18);
+}
+.pf-resume-pages {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 680px);
+  animation: pf-resume-in 420ms ease-out both;
+}
+.pf-resume-pages canvas {
+  width: 100%;
+  height: auto;
+  background: #fff;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.18);
+}
+.pf-resume-stage[data-resume-rendered] > .pf-resume-viewer {
+  display: none;
+}
+@keyframes pf-resume-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pf-resume-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  height: 100%;
+  padding: 64px 24px;
+  background: var(--pf-surface);
+  color: var(--pf-ink);
+  text-align: center;
+}
+.pf-resume-fallback .pf-icon {
+  width: 40px;
+  height: 40px;
+  color: var(--pf-muted);
+}
+.pf-resume-fallback p {
+  font-size: 1rem;
+  line-height: 25px;
 }
 
 /* Images */
@@ -1226,11 +1318,31 @@ main:focus {
     flex-direction: column;
     justify-content: flex-start;
   }
+  .pf-resume-head {
+    display: contents;
+  }
+  .pf-resume-head h2 {
+    font-size: 1.75rem;
+    line-height: 34px;
+  }
+  .pf-resume-head .pf-resume-download {
+    order: 1;
+    width: 100%;
+  }
+  .pf-resume-stage {
+    padding: 18px 16px;
+  }
+  .pf-resume-viewer {
+    height: 402px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     scroll-behavior: auto;
+  }
+  .pf-resume-pages {
+    animation: none;
   }
 }

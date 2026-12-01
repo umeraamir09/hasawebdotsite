@@ -416,7 +416,6 @@ export async function advancePreparation(
     if (page)
       push([
         { kind: "page-start", ordinal: page.ordinal, path: "/resume" },
-        visit("profile", "$.profile"),
         { kind: "resume-file", path: page.path },
         { kind: "page-end" },
       ]);

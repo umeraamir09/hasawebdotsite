@@ -837,7 +837,15 @@ try {
             `<main id="portfolio-content" tabindex="-1">${page.html}</main>`,
           ),
         );
-        assert.equal((document.match(/<script/g) ?? []).length, 1);
+        assert.equal(
+          (document.match(/<script/g) ?? []).length,
+          page.path === "/resume" ? 2 : 1,
+        );
+        if (page.path === "/resume")
+          assert.match(
+            document,
+            /<script src="\/platform\/[a-f0-9]+\.js"><\/script><\/body><\/html>$/,
+          );
         // Saved appearance is on <html>; the platform script is
         // render-blocking in <head> and never inline.
         assert.ok(

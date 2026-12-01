@@ -34,6 +34,9 @@ export function portfolioHeaders(
   const objects = checked(objectOrigins);
   const frames = [...objects, ...(turnstile ? [TURNSTILE_ORIGIN] : [])];
   const embed = `object-src ${objects.length ? objects.join(" ") : "'none'"}${frames.length ? `; frame-src ${frames.join(" ")}` : ""}`;
+  // The resume sheet reads the PDF bytes to draw the page. Only a document
+  // that already embeds that file may fetch it.
+  const connect = [...(connectSelf ? ["'self'"] : []), ...objects];
   const scripts = [...origins, ...(turnstile ? [TURNSTILE_ORIGIN] : [])];
   if (
     parentOrigin &&
@@ -46,7 +49,7 @@ export function portfolioHeaders(
       context === "preview"
         ? "private, no-store"
         : "public, max-age=0, must-revalidate",
-    "Content-Security-Policy": `default-src 'none'; script-src 'self' ${scripts.join(" ")}; style-src 'self' ${origins.join(" ")}; img-src 'self' ${origins.join(" ")}; font-src 'self' ${origins.join(" ")}; connect-src ${connectSelf ? "'self'" : "'none'"}; ${embed}; base-uri 'none'; form-action 'none'; frame-ancestors ${context === "preview" && parentOrigin ? parentOrigin : "'none'"}`,
+    "Content-Security-Policy": `default-src 'none'; script-src 'self' ${scripts.join(" ")}; style-src 'self' ${origins.join(" ")}; img-src 'self' ${origins.join(" ")}; font-src 'self' ${origins.join(" ")}; connect-src ${connect.length ? connect.join(" ") : "'none'"}; ${embed}; base-uri 'none'; form-action 'none'; frame-ancestors ${context === "preview" && parentOrigin ? parentOrigin : "'none'"}`,
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
