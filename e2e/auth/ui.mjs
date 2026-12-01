@@ -704,7 +704,7 @@ export async function checkAuthUi({
       assert.ok(icon.w > 0 && icon.h > 0);
     }
     checks.push(
-      "desktop splits the page in half with the pixel-town scene and shows the provider assets",
+      "desktop splits the page in half with the generated scene and shows the provider assets",
     );
     await evaluate(`
       window.cancelledFixtureController = new AbortController();

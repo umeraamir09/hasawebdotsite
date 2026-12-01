@@ -92,107 +92,15 @@ body:has(.signin) {
 .signin-scene {
   position: relative;
   overflow: hidden;
-  background: var(--lime);
-  isolation: isolate;
+  background: #7fb82b;
 }
-.signin-scene::before {
-  content: "";
+.signin-scene img {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(
-      circle at 50% 46%,
-      var(--lime-soft) 0 28%,
-      transparent 28.2%
-    ),
-    repeating-linear-gradient(
-      0deg,
-      transparent 0 31px,
-      rgb(21 21 21 / 6%) 31px 32px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 31px,
-      rgb(21 21 21 / 6%) 31px 32px
-    );
-}
-.signin-scene .sprite {
-  position: absolute;
-  filter: drop-shadow(0 6px 0 rgb(21 21 21 / 18%));
-}
-.signin-scene .scene-house {
-  width: clamp(180px, 22vw, 320px);
-  left: 50%;
-  top: 50%;
-  translate: -50% -52%;
-}
-.signin-scene .scene-key {
-  width: clamp(64px, 7vw, 110px);
-  left: 14%;
-  top: 14%;
-  rotate: -12deg;
-}
-.signin-scene .scene-laptop {
-  width: clamp(80px, 9vw, 140px);
-  right: 10%;
-  top: 12%;
-  rotate: 8deg;
-}
-.signin-scene .scene-star {
-  width: clamp(70px, 8vw, 120px);
-  left: 10%;
-  bottom: 16%;
-  rotate: 10deg;
-}
-.signin-scene .scene-cat {
-  width: clamp(70px, 8vw, 120px);
-  right: 12%;
-  bottom: 12%;
-}
-.signin-scene .scene-sparkles {
-  width: clamp(48px, 5vw, 80px);
-  left: 30%;
-  top: 8%;
-}
-.signin-scene .scene-rocket {
-  width: clamp(56px, 6vw, 96px);
-  right: 28%;
-  bottom: 6%;
-  rotate: -8deg;
-}
-.signin-scene .scene-address {
-  position: absolute;
-  left: 50%;
-  bottom: 9%;
-  translate: -50% 0;
-  padding: 10px 14px;
-  clip-path: var(--px-md);
-  background: var(--ink);
-  color: #fff;
-  font: 500 14px / 1 var(--mono);
-  white-space: nowrap;
-}
-.signin-scene .scene-address span {
-  color: var(--lime);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .signin-scene .sprite:not(.scene-house) {
-    animation: scene-bob 4s ease-in-out infinite;
-  }
-  .signin-scene .scene-star,
-  .signin-scene .scene-rocket {
-    animation-delay: -1.3s;
-  }
-  .signin-scene .scene-laptop,
-  .signin-scene .scene-sparkles {
-    animation-delay: -2.6s;
-  }
-}
-@keyframes scene-bob {
-  50% {
-    translate: 0 -8px;
-  }
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
 }
 
 @media (max-width: 860px) {
@@ -211,18 +119,7 @@ body:has(.signin) {
     order: -1;
     height: 200px;
   }
-  .signin-scene .scene-house {
-    width: 130px;
-  }
-  .signin-scene .scene-key,
-  .signin-scene .scene-laptop,
-  .signin-scene .scene-star,
-  .signin-scene .scene-cat {
-    width: 56px;
-  }
-  .signin-scene .scene-sparkles,
-  .signin-scene .scene-rocket,
-  .signin-scene .scene-address {
-    display: none;
+  .signin-scene img {
+    object-position: center 58%;
   }
 }

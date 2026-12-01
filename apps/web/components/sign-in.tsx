@@ -129,16 +129,7 @@ export function SignIn() {
         </div>
       </section>
       <aside className="signin-scene" aria-hidden="true">
-        <Sprite name="s_sparkles" className="scene-sparkles" eager />
-        <Sprite name="s_key" className="scene-key" eager />
-        <Sprite name="s_laptop" className="scene-laptop" eager />
-        <Sprite name="s_house" className="scene-house" eager />
-        <Sprite name="s_star" className="scene-star" eager />
-        <Sprite name="s_cat" className="scene-cat" eager />
-        <Sprite name="s_rocket" className="scene-rocket" eager />
-        <p className="scene-address">
-          you<span>.hasaweb.site</span>
-        </p>
+        <img src="/auth/signin-scene.jpg" alt="" width="1024" height="1024" />
       </aside>
     </main>
   );
