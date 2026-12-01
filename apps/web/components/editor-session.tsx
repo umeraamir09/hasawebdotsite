@@ -625,6 +625,7 @@ function Scope({
                 disabled={disabled}
                 publicationKey={publicationKey}
                 githubNotice={githubNotice}
+                reveal={publishOpen}
               />
             </div>
           )

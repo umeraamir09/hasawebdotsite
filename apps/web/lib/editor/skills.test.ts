@@ -7,6 +7,7 @@ import { editEditorField } from "./fields";
 import {
   addSkill,
   addSkillCategory,
+  duplicateSkill,
   removeSkill,
   removeSkillCategory,
   setSkillCategory,
@@ -79,6 +80,22 @@ it("assigns, clears, reorders and removes with stable IDs; category removal keep
   removeSkill(controller, componentId, b);
   expect(skills(controller).entries.map((entry) => entry.id)).toEqual([a]);
   expect(Object.keys(controller.store.getState().inputs)).toEqual([]);
+});
+it("copies a skill after the original", async () => {
+  const { controller, componentId } = await setup();
+  const id = addSkill(controller, componentId);
+  if (!id) throw new Error("Missing skill");
+  editEditorField(
+    controller,
+    ["components", { id: componentId }, "data", "entries", { id }, "name"],
+    "Go",
+  );
+  const copy = duplicateSkill(controller, componentId, id);
+  expect(skills(controller).entries.map((entry) => entry.name)).toEqual([
+    "Go",
+    "Go",
+  ]);
+  expect(skills(controller).entries[1]?.id).toBe(copy);
 });
 it("refuses over-budget insertion without changing owner work", async () => {
   const { controller, componentId } = await setup();

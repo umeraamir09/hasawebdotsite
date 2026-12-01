@@ -26,7 +26,11 @@ export function EditorFields(props: Parameters<typeof SectionFields>[0]) {
     props.controller.store
       .getState()
       .working?.components.some(
-        (item) => item.id === selected.id && item.type === "github",
+        (item) =>
+          item.id === selected.id &&
+          (item.type === "github" ||
+            item.type === "projects" ||
+            item.type === "skills"),
       );
   if (modern) return <SectionFields {...props} />;
   return (
@@ -42,6 +46,7 @@ function SectionFields({
   disabled,
   publicationKey,
   githubNotice = "",
+  reveal = false,
 }: {
   controller: DraftController;
   selection: PreviewSelection;
@@ -49,6 +54,8 @@ function SectionFields({
   publicationKey?: string | undefined;
   // A refused GitHub link that started in the graph section.
   githubNotice?: string;
+  // Publish is open, so deferred entry errors show.
+  reveal?: boolean;
 }) {
   const state = useStore(controller.store);
   const draft = state.working;
@@ -63,6 +70,7 @@ function SectionFields({
         componentId={component.id}
         disabled={disabled}
         publicationKey={publicationKey}
+        reveal={reveal}
       />
     );
   if (component.type === "github")
@@ -97,6 +105,7 @@ function SectionFields({
         controller={controller}
         componentId={component.id}
         disabled={disabled}
+        reveal={reveal}
       />
     );
   if (component.type === "work-experience")

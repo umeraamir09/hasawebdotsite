@@ -626,3 +626,58 @@
 .skill-logo-results button {
   width: 100%;
 }
+
+/* Entry cards. The list is the entries, with the handle on the card. */
+.entry-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.entry-card {
+  background: var(--px-fill);
+  clip-path: var(--px-md);
+}
+.entry-card-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 4px;
+}
+.entry-card-summary {
+  flex: 1;
+  min-width: 80px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--px-ink);
+  font-family: var(--wb-font-mono);
+  font-size: 13px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.entry-card-summary:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--px-ink);
+}
+.entry-card-body {
+  display: grid;
+  gap: 8px;
+  padding: 0 8px 8px;
+}
+.editor-legacy .wb-field-input,
+.editor-legacy .wb-field-input:focus-visible {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  outline: none;
+  padding: 0;
+}

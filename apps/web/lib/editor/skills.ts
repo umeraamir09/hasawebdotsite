@@ -71,6 +71,30 @@ export function addSkill(
   return added ? id : null;
 }
 
+export function duplicateSkill(
+  controller: DraftController,
+  componentId: string,
+  entryId: string,
+): string | null {
+  const found = current(controller, componentId);
+  const index = found?.component.data.entries.findIndex(
+    (entry) => entry.id === entryId,
+  );
+  const source =
+    found && index !== undefined && index >= 0
+      ? found.component.data.entries[index]
+      : undefined;
+  if (!found || !source || index === undefined) return null;
+  const id = crypto.randomUUID();
+  const entries = [...found.component.data.entries];
+  entries.splice(index + 1, 0, { ...source, id });
+  const added = commit(controller, componentId, (data) => ({
+    ...data,
+    entries,
+  }));
+  return added ? id : null;
+}
+
 export function removeSkill(
   controller: DraftController,
   componentId: string,

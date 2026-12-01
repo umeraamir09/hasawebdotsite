@@ -135,18 +135,18 @@ export async function checkSkillsControls({
         { name: "Languages", skills: ["Go", "TypeScript"] },
         { name: "", skills: ["Zig", "Rust"] },
       ]);
-      // Skill removal is confirmed; a blank name is flagged before Publish.
+      // Skill removal is confirmed. A blank name stays quiet until it is touched.
       await page
         .getByRole("button", { name: "Add skill", exact: true })
         .click();
-      assert.equal(
-        await page
-          .locator("[data-skill-id]")
-          .last()
-          .getByLabel("Skill name", { exact: true })
-          .getAttribute("aria-invalid"),
-        "true",
-      );
+      const blank = page
+        .locator("[data-skill-id]")
+        .last()
+        .getByLabel("Skill name", { exact: true });
+      assert.equal(await blank.getAttribute("aria-invalid"), null);
+      await blank.focus();
+      await blank.press("Tab");
+      assert.equal(await blank.getAttribute("aria-invalid"), "true");
       await page
         .locator("[data-skill-id]")
         .last()

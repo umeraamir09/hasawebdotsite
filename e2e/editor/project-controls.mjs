@@ -35,12 +35,11 @@ export async function checkProjectControls({
       await page
         .getByLabel("Project title", { exact: true })
         .fill("First project");
-      assert.equal(
-        await page
-          .getByLabel("Summary", { exact: true })
-          .getAttribute("aria-invalid"),
-        "true",
-      );
+      const summary = page.getByLabel("Summary", { exact: true });
+      assert.equal(await summary.getAttribute("aria-invalid"), null);
+      await summary.focus();
+      await summary.press("Tab");
+      assert.equal(await summary.getAttribute("aria-invalid"), "true");
       await page
         .getByLabel("Code URL (optional)", { exact: true })
         .fill("https://");

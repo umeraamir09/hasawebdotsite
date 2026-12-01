@@ -46,7 +46,7 @@ The editor shell (top bar, rail, panel, canvas outline, Add section gallery and 
 - **Share** shows the address card (the field before the first Publish; the host, status, Copy and Open after it), the link preview with Title and Description, the sharing image and Unpublish.
 - **The account menu** opens from the avatar with the owner's name and address, the sign-in methods, Sign out and Delete account.
 
-The sharing image upload and the content editors still use the earlier bordered controls until phase 51.3 moves them onto this layer. Phase 51.6 covers that move and the remaining editor behavior.
+Projects and skills use the shared controls. Each entry is a card with its reorder handle on the card, and a new empty field stays quiet until it is touched or Publish is open. Work experience, text, contact, resume and the sharing image still use the earlier bordered controls until phase 51.3 moves them onto this layer. Phase 51.6 covers that move and the remaining editor behavior.
 
 ## Initial setup
 

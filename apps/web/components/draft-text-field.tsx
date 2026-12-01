@@ -1,10 +1,14 @@
 "use client";
 
-import { useId } from "react";
+import { useState } from "react";
 import { useStore } from "zustand";
 import type { DraftController } from "../lib/draft/controller";
 import type { FieldPath } from "../lib/draft/types";
 import { editEditorField, readEditorField } from "../lib/editor/fields";
+import { Area, Field } from "./workbench";
+
+const UNFINISHED =
+  "Unfinished input stays in this browser. The preview keeps the last valid value.";
 
 export function DraftTextField({
   controller,
@@ -13,6 +17,8 @@ export function DraftTextField({
   path,
   multiline = false,
   error,
+  reveal = false,
+  deferError = false,
   onEdited,
 }: {
   controller: DraftController;
@@ -21,39 +27,49 @@ export function DraftTextField({
   path: FieldPath;
   multiline?: boolean;
   error?: string | undefined;
+  // Publish was opened, so a deferred error shows even before the field is touched.
+  reveal?: boolean;
+  // An empty new entry stays quiet until the owner edits it or Publish opens.
+  deferError?: boolean;
   onEdited?: (() => void) | undefined;
 }) {
-  const id = useId();
+  const [touched, setTouched] = useState(false);
   const state = useStore(controller.store);
   const raw = Boolean(state.inputs[JSON.stringify(path)]);
-  const props = {
-    id,
-    value: readEditorField(state, path),
-    disabled,
-    "aria-invalid": raw || Boolean(error),
-    "aria-describedby": raw || error ? `${id}-note` : undefined,
-    onChange: (
-      event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-    ) => {
-      if (editEditorField(controller, path, event.target.value)) onEdited?.();
-    },
+  const shown = error && (!deferError || touched || reveal) ? error : undefined;
+  const message = raw ? UNFINISHED : shown;
+  const value = readEditorField(state, path);
+  const onChange = (
+    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
+    setTouched(true);
+    if (editEditorField(controller, path, event.target.value)) onEdited?.();
   };
-  return (
-    <div
-      className="editor-field"
-      data-publication-field={
-        path[0] === "profile" ? String(path[1]) : undefined
-      }
-    >
-      <label htmlFor={id}>{label}</label>
-      {multiline ? <textarea {...props} rows={4} /> : <input {...props} />}
-      {(raw || error) && (
-        <span className="editor-input-note" id={`${id}-note`}>
-          {raw
-            ? "Unfinished input stays in this browser. The preview keeps the last valid value."
-            : error}
-        </span>
-      )}
-    </div>
+  const onBlur = () => setTouched(true);
+  const publication = path[0] === "profile" ? String(path[1]) : undefined;
+  const control = multiline ? (
+    <Area
+      label={label}
+      value={value}
+      disabled={disabled}
+      rows={4}
+      error={message}
+      onChange={onChange}
+      onBlur={onBlur}
+    />
+  ) : (
+    <Field
+      label={label}
+      value={value}
+      disabled={disabled}
+      error={message}
+      onChange={onChange}
+      onBlur={onBlur}
+    />
+  );
+  return publication ? (
+    <div data-publication-field={publication}>{control}</div>
+  ) : (
+    control
   );
 }

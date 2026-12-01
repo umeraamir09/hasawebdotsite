@@ -4,7 +4,7 @@ import { createDraftController } from "../draft/controller";
 import { fixtureTransport, memoryStorage } from "../draft/test-fixtures";
 import { addEditorComponent, moveEditorItem } from "./components";
 import { editEditorField } from "./fields";
-import { addProject, removeProject } from "./projects";
+import { addProject, duplicateProject, removeProject } from "./projects";
 
 const controllers: ReturnType<typeof createDraftController>[] = [];
 afterEach(() => {
@@ -76,6 +76,24 @@ it("keeps partial project entries durable and raw edits attached by ID across or
   expect((await storage.list("owner-a", "portfolio-a"))[0]?.working).toEqual(
     record.working,
   );
+});
+it("copies a project after the original and drops its case study", async () => {
+  const { controller, componentId } = await setup();
+  const id = addProject(controller, componentId);
+  if (!id) throw new Error("Missing project");
+  const base = ["components", { id: componentId }, "data", "entries"];
+  editEditorField(controller, [...base, { id }, "title"], "Original");
+  const copy = duplicateProject(controller, componentId, id);
+  const entries = controller.store
+    .getState()
+    .working?.components.find((item) => item.type === "projects")?.data.entries;
+  expect(entries?.map((entry) => entry.title)).toEqual([
+    "Original",
+    "Original",
+  ]);
+  expect(entries?.[1]?.id).toBe(copy);
+  expect(entries?.[1]?.id).not.toBe(id);
+  expect(entries?.[1]).not.toHaveProperty("caseStudy");
 });
 it("refuses over-budget project insertion without changing owner work", async () => {
   const { controller, componentId } = await setup();

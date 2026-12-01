@@ -8,18 +8,22 @@ import { readEditorField } from "../lib/editor/fields";
 import {
   addSkill,
   addSkillCategory,
+  duplicateSkill,
   removeSkill,
   removeSkillCategory,
   setSkillCategory,
 } from "../lib/editor/skills";
 import { DraftTextField } from "./draft-text-field";
+import { EntryList } from "./entry-card";
 import { OrderedItems } from "./ordered-items";
 import { SkillLogoPicker } from "./skill-logo-picker";
+import { Button } from "./workbench";
 
 export function SkillsControls(props: {
   controller: DraftController;
   componentId: string;
   disabled: boolean;
+  reveal?: boolean;
 }) {
   return (
     <Controls
@@ -33,16 +37,19 @@ function Controls({
   controller,
   componentId,
   disabled,
+  reveal = false,
 }: {
   controller: DraftController;
   componentId: string;
   disabled: boolean;
+  reveal?: boolean;
 }) {
   const state = useStore(controller.store);
   const prefix = useId();
   const section = useRef<HTMLElement>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const [openIds, setOpenIds] = useState<Record<string, boolean>>({});
   const component = state.working?.components.find(
     (item) => item.id === componentId,
   );
@@ -63,122 +70,158 @@ function Controls({
       aria-label="Skills and technologies controls"
       className="skills-controls"
     >
-      <p className="editor-muted">
-        Add the skills and technologies you choose to list. Each skill needs a
-        name before Publish. Categories are optional and uncategorized skills
-        appear after the categories. Edits stay private until Publish.
-      </p>
-      {entries.length > 0 && (
-        <OrderedItems
-          label="Skill order"
-          disabled={inactive}
-          items={entries.map((entry, index) => ({
+      <EntryList
+        label="Skills"
+        disabled={inactive}
+        onMove={(id, target) =>
+          moveEditorItem(controller, id, target, {
+            componentId,
+            collection: "entries",
+          })
+        }
+        items={entries.map((entry, index) => {
+          const path = [...base, "entries", { id: entry.id }];
+          const summary = entry.name || `Skill ${index + 1}`;
+          const raw = Object.keys(state.inputs).some((key) =>
+            key.includes(entry.id),
+          );
+          return {
             id: entry.id,
-            label: entry.name || `Skill ${index + 1}`,
-          }))}
-          onMove={(id, target) =>
-            moveEditorItem(controller, id, target, {
-              componentId,
-              collection: "entries",
-            })
-          }
-        />
-      )}
-      {entries.map((entry, index) => {
-        const path = [...base, "entries", { id: entry.id }];
-        return (
-          <fieldset
-            key={entry.id}
-            disabled={inactive}
-            className="skill-entry"
-            data-skill-id={entry.id}
-          >
-            <legend>
-              Skill {index + 1}
-              {entry.name ? ` · ${entry.name}` : ""}
-            </legend>
-            <DraftTextField
-              controller={controller}
-              disabled={inactive}
-              label="Skill name"
-              path={[...path, "name"]}
-              error={
-                !readEditorField(state, [...path, "name"]).trim()
-                  ? "Add a skill name before Publish."
-                  : undefined
-              }
-            />
-            {categories.length > 0 && (
-              <div className="editor-field">
-                <label htmlFor={`${prefix}-${entry.id}-category`}>
-                  Category (optional)
-                </label>
-                <select
-                  id={`${prefix}-${entry.id}-category`}
-                  value={entry.categoryId ?? ""}
-                  onChange={(event) =>
-                    setSkillCategory(
+            summary,
+            expanded: openIds[entry.id] ?? raw,
+            onToggle: () =>
+              setOpenIds((current) => ({
+                ...current,
+                [entry.id]: !(current[entry.id] ?? raw),
+              })),
+            extra: { "data-skill-id": entry.id },
+            actions: (
+              <>
+                <Button
+                  kind="secondary"
+                  size="s"
+                  disabled={inactive}
+                  onClick={() => {
+                    const id = duplicateSkill(
                       controller,
                       componentId,
                       entry.id,
-                      event.target.value || null,
-                    )
-                  }
-                >
-                  <option value="">Uncategorized</option>
-                  {categories.map((category, categoryIndex) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name || `Category ${categoryIndex + 1}`}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-            <SkillLogoPicker
-              controller={controller}
-              componentId={componentId}
-              entry={entry}
-            />
-            <button type="button" onClick={() => setRemoving(entry.id)}>
-              Remove skill
-            </button>
-            {removing === entry.id && (
-              <fieldset aria-label="Confirm skill removal">
-                <p>
-                  Remove this skill and its entered content? Your public site
-                  changes after Publish.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    removeSkill(controller, componentId, entry.id);
-                    setRemoving(null);
-                    focus("[data-add-skill]");
+                    );
+                    setMessage(id ? "Skill copied." : full);
+                    if (id)
+                      setOpenIds((current) => ({ ...current, [id]: true }));
                   }}
                 >
-                  Confirm remove skill
-                </button>
-                <button type="button" onClick={() => setRemoving(null)}>
-                  Keep skill
-                </button>
-              </fieldset>
-            )}
-          </fieldset>
-        );
-      })}
-      <button
-        type="button"
+                  Duplicate skill
+                </Button>
+                <Button
+                  kind="secondary"
+                  size="s"
+                  onClick={() => setRemoving(entry.id)}
+                >
+                  Remove skill
+                </Button>
+                {removing === entry.id && (
+                  <fieldset aria-label="Confirm skill removal">
+                    <p>
+                      Remove this skill and its entered content? Your public
+                      site changes after Publish.
+                    </p>
+                    <Button
+                      kind="danger"
+                      size="s"
+                      onClick={() => {
+                        removeSkill(controller, componentId, entry.id);
+                        setRemoving(null);
+                        focus("[data-add-skill]");
+                      }}
+                    >
+                      Confirm remove skill
+                    </Button>
+                    <Button
+                      kind="secondary"
+                      size="s"
+                      onClick={() => setRemoving(null)}
+                    >
+                      Keep skill
+                    </Button>
+                  </fieldset>
+                )}
+              </>
+            ),
+            body: (
+              <>
+                <DraftTextField
+                  controller={controller}
+                  disabled={inactive}
+                  label="Skill name"
+                  path={[...path, "name"]}
+                  deferError
+                  reveal={reveal}
+                  error={
+                    !readEditorField(state, [...path, "name"]).trim()
+                      ? "Add a skill name before Publish."
+                      : undefined
+                  }
+                />
+                {categories.length > 0 && (
+                  <div className="wb-field">
+                    <label
+                      className="wb-field-label"
+                      htmlFor={`${prefix}-${entry.id}-category`}
+                    >
+                      Category (optional)
+                    </label>
+                    <div className="wb-field-box">
+                      <select
+                        className="wb-field-input"
+                        id={`${prefix}-${entry.id}-category`}
+                        value={entry.categoryId ?? ""}
+                        onChange={(event) =>
+                          setSkillCategory(
+                            controller,
+                            componentId,
+                            entry.id,
+                            event.target.value || null,
+                          )
+                        }
+                      >
+                        <option value="">Uncategorized</option>
+                        {categories.map((category, categoryIndex) => (
+                          <option key={category.id} value={category.id}>
+                            {category.name || `Category ${categoryIndex + 1}`}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
+                <SkillLogoPicker
+                  controller={controller}
+                  componentId={componentId}
+                  entry={entry}
+                />
+              </>
+            ),
+          };
+        })}
+      />
+      <Button
+        kind="secondary"
         data-add-skill
         disabled={inactive}
         onClick={() => {
           const id = addSkill(controller, componentId);
           setMessage(id ? "Skill ready to edit." : full);
-          if (id) focus(`[data-skill-id="${id}"] input`);
+          if (id) {
+            setOpenIds((current) => ({ ...current, [id]: true }));
+            focus(`[data-skill-id="${id}"] input`);
+          }
         }}
       >
         Add skill
-      </button>
-      <h3>Categories (optional)</h3>
+      </Button>
+      <h3 className="wb-kicker">Categories</h3>
       {categories.length > 1 && (
         <OrderedItems
           label="Category order"
@@ -216,18 +259,21 @@ function Controls({
               disabled={inactive}
               label="Category name"
               path={[...path, "name"]}
+              deferError
+              reveal={reveal}
               error={
                 !readEditorField(state, [...path, "name"]).trim()
                   ? "Add a category name before Publish."
                   : undefined
               }
             />
-            <button
-              type="button"
+            <Button
+              kind="secondary"
+              size="s"
               onClick={() => setRemoving(`category:${category.id}`)}
             >
               Remove category
-            </button>
+            </Button>
             {removing === `category:${category.id}` && (
               <fieldset aria-label="Confirm category removal">
                 <p>
@@ -237,8 +283,9 @@ function Controls({
                     : "It has no skills."}{" "}
                   Your public site changes after Publish.
                 </p>
-                <button
-                  type="button"
+                <Button
+                  kind="danger"
+                  size="s"
                   onClick={() => {
                     removeSkillCategory(controller, componentId, category.id);
                     setRemoving(null);
@@ -246,17 +293,21 @@ function Controls({
                   }}
                 >
                   Confirm remove category
-                </button>
-                <button type="button" onClick={() => setRemoving(null)}>
+                </Button>
+                <Button
+                  kind="secondary"
+                  size="s"
+                  onClick={() => setRemoving(null)}
+                >
                   Keep category
-                </button>
+                </Button>
               </fieldset>
             )}
           </fieldset>
         );
       })}
-      <button
-        type="button"
+      <Button
+        kind="secondary"
         data-add-category
         disabled={inactive}
         onClick={() => {
@@ -266,7 +317,7 @@ function Controls({
         }}
       >
         Add category
-      </button>
+      </Button>
       <p role="status">{message}</p>
     </section>
   );

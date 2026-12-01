@@ -34,6 +34,35 @@ export function addProject(
   return entry.id;
 }
 
+export function duplicateProject(
+  controller: DraftController,
+  componentId: string,
+  entryId: string,
+): string | null {
+  const draft = controller.store.getState().working;
+  const component = draft?.components.find((item) => item.id === componentId);
+  if (!draft || component?.type !== "projects") return null;
+  const index = component.data.entries.findIndex(
+    (entry) => entry.id === entryId,
+  );
+  const source = index < 0 ? undefined : component.data.entries[index];
+  if (!source) return null;
+  const { caseStudy: _caseStudy, ...rest } = source;
+  const entry: Project = { ...rest, id: crypto.randomUUID() };
+  const entries = [...component.data.entries];
+  entries.splice(index + 1, 0, entry);
+  const next = draftSchema.safeParse({
+    ...draft,
+    components: draft.components.map((item) =>
+      item.id === componentId ? { ...component, data: { entries } } : item,
+    ),
+  });
+  if (!next.success) return null;
+  delete next.data.samples[`components.${componentId}`];
+  controller.update(next.data);
+  return entry.id;
+}
+
 export function removeProject(
   controller: DraftController,
   componentId: string,
