@@ -42,10 +42,6 @@ function Controls({
         label="Section title"
         path={["components", { id: componentId }, "data", "title"]}
       />
-      <p className="editor-muted">
-        Use headings, paragraphs, lists and links. Edits stay private until
-        Publish.
-      </p>
       <RichTextEditor
         controller={controller}
         path={["components", { id: componentId }, "data", "body"]}

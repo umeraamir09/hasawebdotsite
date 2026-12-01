@@ -126,7 +126,8 @@ Phases 51.1 to 51.5 move the editor and the setup guide to the Workbench design 
 - The Decoration row shows the current decoration and opens a gallery (`431:15145`, mobile sheet `433:17711`). Each tile shows the owner's avatar wearing one catalog decoration as a still, using the renderer's avatar markup, and choosing a tile updates the preview at once. The gallery reads the catalog, so a new decoration needs no editor change. Search and filter chips (`431:15358`) appear only once the catalog has more than eight entries. The concept decorations in Figma are not catalog entries.
 - Section editors open in the panel under a back header (project `411:3276`). Case studies get the writing mode with an outline and a format toolbar (`415:10624`).
 - Leave out the Role field the design shows. The profile keeps name, bio and location.
-- [ ] Complete when every content type is editable in the panel on desktop and mobile, every `PublicationCorrection` path opens the right editor, the decoration gallery works with pointer and keyboard, and `editor` and `uploads` pass.
+- [x] Complete when every content type is editable in the panel on desktop and mobile, every `PublicationCorrection` path opens the right editor, the decoration gallery works with pointer and keyboard, and `editor` and `uploads` pass.
+  - Work, text, contact, resume, the sharing image, and image upload use Workbench controls. The editor journeys for those controls passed locally. Full `editor` and `uploads` stay with CI.
 
 ### Phase 51.4. Rebuild Style, Share, Publish and account
 

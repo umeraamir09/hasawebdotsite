@@ -6,6 +6,7 @@ import { addEditorComponent, moveEditorItem } from "./components";
 import { editEditorField } from "./fields";
 import {
   addWorkEntry,
+  duplicateWorkEntry,
   removeWorkEntry,
   setCurrentRole,
 } from "./work-experience";
@@ -138,6 +139,22 @@ it("clears the end date and its raw input when the role becomes current", async 
   expect(entries(controller)[0]).not.toHaveProperty("endDate");
   setCurrentRole(controller, componentId, id, false);
   expect(entries(controller)[0]).toMatchObject({ current: false });
+});
+
+it("copies a role after the original", async () => {
+  const { controller, componentId } = await setup();
+  const id = addWorkEntry(controller, componentId);
+  if (!id) throw new Error("Missing entry");
+  expect(
+    editEditorField(controller, [...base(componentId, id), "role"], "Engineer"),
+  ).toBe(true);
+  const copy = duplicateWorkEntry(controller, componentId, id);
+  if (!copy) throw new Error("Missing copy");
+  expect(entries(controller).map((entry) => entry.role)).toEqual([
+    "Engineer",
+    "Engineer",
+  ]);
+  expect(copy).not.toBe(id);
 });
 
 it("refuses over-budget insertion without changing owner work", async () => {

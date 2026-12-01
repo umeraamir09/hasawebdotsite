@@ -21,13 +21,14 @@ import {
   useEditor,
 } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
 import { privateImageUrl } from "../lib/assets/browser";
 import type { DraftController } from "../lib/draft/controller";
 import { getAt, resolveField } from "../lib/draft/planner";
 import type { FieldPath } from "../lib/draft/types";
 import { ImageUpload } from "./image-upload";
+import { Button, Field } from "./workbench";
 
 // Persist only the destination. Browser-only link attributes belong to rendering.
 const SafeLink = Link.extend({
@@ -145,7 +146,6 @@ export function RichTextEditor({
   );
   const body: RichTextDocument | CaseStudyDocument | undefined =
     recovered?.success ? recovered.data : saved;
-  const id = useId();
   const [destination, setDestination] = useState("");
   const [linkError, setLinkError] = useState("");
   const editor = useEditor({
@@ -273,50 +273,56 @@ export function RichTextEditor({
   return (
     <>
       <fieldset disabled={inactive || !editor} className="rich-text-tools">
-        <legend>Text formatting</legend>
-        <button
-          type="button"
+        <legend className="wb-visually-hidden">Text formatting</legend>
+        <Button
+          kind="secondary"
+          size="s"
           aria-pressed={editor?.isActive("paragraph") ?? false}
           onClick={() => editor?.chain().focus().setParagraph().run()}
         >
           Paragraph
-        </button>
+        </Button>
         {([2, 3, 4, 5, 6] as const).map((level) => (
-          <button
+          <Button
             key={level}
-            type="button"
+            kind="secondary"
+            size="s"
             aria-pressed={editor?.isActive("heading", { level }) ?? false}
             onClick={() => editor?.chain().focus().setHeading({ level }).run()}
           >
             Heading {level}
-          </button>
+          </Button>
         ))}
-        <button
-          type="button"
+        <Button
+          kind="secondary"
+          size="s"
           aria-pressed={editor?.isActive("bulletList") ?? false}
           onClick={() => editor?.chain().focus().toggleBulletList().run()}
         >
           Bullet list
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          kind="secondary"
+          size="s"
           aria-pressed={editor?.isActive("orderedList") ?? false}
           onClick={() => editor?.chain().focus().toggleOrderedList().run()}
         >
           Numbered list
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          kind="secondary"
+          size="s"
           onClick={() => editor?.chain().focus().undo().run()}
         >
           Undo
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          kind="secondary"
+          size="s"
           onClick={() => editor?.chain().focus().redo().run()}
         >
           Redo
-        </button>
+        </Button>
       </fieldset>
       <EditorContent editor={editor} />
       {raw && (
@@ -325,25 +331,20 @@ export function RichTextEditor({
           or repair it before Publish.
         </p>
       )}
-      <fieldset disabled={inactive || !editor} className="editor-field">
-        <legend>Link selected text</legend>
-        <label htmlFor={id}>Link destination</label>
-        <input
-          id={id}
+      <fieldset disabled={inactive || !editor} className="rich-text-link">
+        <legend className="wb-visually-hidden">Link selected text</legend>
+        <Field
+          label="Link destination"
           value={destination}
-          aria-invalid={Boolean(linkError)}
-          aria-describedby={`${id}-note`}
+          error={linkError || undefined}
           onChange={(event) => {
             setDestination(event.target.value);
             setLinkError("");
           }}
         />
-        <p id={`${id}-note`}>
-          {linkError ||
-            "Select text, then enter an http://, https:// or mailto: destination."}
-        </p>
-        <button
-          type="button"
+        <Button
+          kind="secondary"
+          size="s"
           onClick={() => {
             const parsed = safeLinkSchema.safeParse(destination);
             if (!parsed.success) {
@@ -366,15 +367,16 @@ export function RichTextEditor({
           }}
         >
           Apply link
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          kind="secondary"
+          size="s"
           onClick={() =>
             editor?.chain().focus().extendMarkRange("link").unsetLink().run()
           }
         >
           Remove link
-        </button>
+        </Button>
       </fieldset>
       {images && (
         <fieldset
@@ -382,11 +384,7 @@ export function RichTextEditor({
           className="case-study-images"
           aria-label="Case study images"
         >
-          <legend>Images</legend>
-          <p className="editor-muted">
-            Uploaded images appear after the paragraph, heading or list that
-            holds your cursor. Pasted or dropped images are not added.
-          </p>
+          <legend className="wb-visually-hidden">Images</legend>
           {blocks?.map((image, index) => (
             <ImageUpload
               // Asset IDs are immutable, so a replacement remounts the control.

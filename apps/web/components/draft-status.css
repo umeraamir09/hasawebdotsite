@@ -4,15 +4,15 @@
   gap: 12px;
   max-width: 100%;
   overflow-wrap: anywhere;
-  padding: 20px;
-  border: 1px solid var(--border-control);
-  border-radius: 12px;
-  background: var(--bg-raised);
+  padding: 16px;
+  background: var(--px-fill);
+  color: var(--px-ink);
+  clip-path: var(--px-md);
   font-size: 14px;
   line-height: 20px;
 }
 .draft-message {
-  color: var(--text-secondary);
+  color: var(--wb-text-secondary);
 }
 .draft-recovery,
 .draft-confirm {
@@ -26,28 +26,12 @@
   flex: 1 0 100%;
 }
 .draft-confirm {
-  padding: 16px;
-  background: var(--bg-surface);
-  border-radius: 12px;
-}
-.draft-status label {
-  display: grid;
-  gap: 8px;
-  width: 100%;
-}
-.draft-status input {
-  min-height: 48px;
-  max-width: 100%;
   padding: 12px;
-  border: 1px solid var(--border-control);
-  border-radius: 12px;
-  background: var(--bg-page);
-  color: var(--text-primary);
-  font: inherit;
+  background: var(--px-surface);
+  clip-path: var(--px-sm);
 }
-.draft-status input:focus-visible {
-  outline: 2px solid var(--text-primary);
-  outline-offset: 4px;
+.draft-status .wb-field {
+  width: 100%;
 }
 .draft-recovery-layout {
   display: grid;
@@ -66,9 +50,10 @@
 .draft-review-item {
   min-width: 0;
   width: 100%;
-  padding: 16px;
-  border: 1px solid var(--border-control);
-  border-radius: 12px;
+  padding: 12px;
+  border: 0;
+  background: var(--px-surface);
+  clip-path: var(--px-sm);
 }
 .draft-review-item legend {
   max-width: 100%;
@@ -84,7 +69,7 @@
   flex: 0 0 24px;
   width: 24px;
   min-height: 24px;
-  accent-color: var(--text-primary);
+  accent-color: var(--px-ink);
 }
 .draft-review dl {
   display: grid;

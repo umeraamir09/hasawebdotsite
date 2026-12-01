@@ -8,6 +8,8 @@ import {
   uploadResume,
 } from "../lib/assets/browser";
 import type { DraftController } from "../lib/draft/controller";
+import { Button } from "./workbench";
+import "./profile-images.css";
 
 type UploadState =
   | { kind: "idle" }
@@ -139,19 +141,22 @@ export function ResumeUpload({
       aria-label="Resume PDF"
       data-publication-field="resume"
     >
-      <h3>Resume PDF</h3>
-      <p className="editor-muted" data-resume-state={file ? "ready" : "empty"}>
-        {file
-          ? "A PDF is attached to your draft. Visitors see it after Publish."
-          : "No PDF attached."}
+      <p className="wb-kicker">Resume PDF</p>
+      <p data-resume-state={file ? "ready" : "empty"}>
+        {file ? "A PDF is attached." : "No PDF attached."}
       </p>
       <div className="profile-image-actions">
-        <label className="profile-image-file" htmlFor={`${id}-file`}>
+        <label
+          className="wb-button profile-image-file"
+          data-kind="secondary"
+          htmlFor={`${id}-file`}
+        >
           {file ? "Replace resume PDF" : "Upload resume PDF"}
         </label>
         <input
           ref={input}
           id={`${id}-file`}
+          className="wb-visually-hidden"
           type="file"
           accept="application/pdf,.pdf"
           disabled={disabled || busy}
@@ -165,13 +170,15 @@ export function ResumeUpload({
         {file && (
           <>
             <a
+              className="wb-button"
+              data-kind="secondary"
               href={privateImageUrl(file.assetId, "resume")}
               download="resume.pdf"
             >
               Download draft PDF
             </a>
-            <button
-              type="button"
+            <Button
+              kind="secondary"
               disabled={disabled || busy}
               onClick={() => {
                 cancel();
@@ -187,7 +194,7 @@ export function ResumeUpload({
               }}
             >
               Remove resume PDF
-            </button>
+            </Button>
           </>
         )}
       </div>
@@ -203,9 +210,9 @@ export function ResumeUpload({
                 : "Confirming upload..."}
             </label>
             <progress id={`${id}-progress`} value={upload.progress} max="100" />
-            <button type="button" onClick={cancel}>
+            <Button kind="secondary" onClick={cancel}>
               Cancel upload
-            </button>
+            </Button>
           </>
         )}
         {upload.kind === "complete" && (
@@ -217,16 +224,16 @@ export function ResumeUpload({
           <p>{upload.message}</p>
           {upload.kind === "failed" && (
             <>
-              <button
-                type="button"
+              <Button
+                kind="secondary"
                 disabled={disabled}
                 onClick={() => void send(upload.blob)}
               >
                 Retry upload
-              </button>
-              <button type="button" disabled={disabled} onClick={cancel}>
+              </Button>
+              <Button kind="secondary" disabled={disabled} onClick={cancel}>
                 Cancel upload
-              </button>
+              </Button>
             </>
           )}
         </div>

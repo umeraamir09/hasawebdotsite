@@ -22,7 +22,11 @@ import {
   openLocalImage,
 } from "../lib/assets/crop";
 import { ImageCropDialog } from "./image-crop-dialog";
+import { Button, Field } from "./workbench";
 import "./profile-images.css";
+
+const UNFINISHED =
+  "Unfinished input stays in this browser. The preview keeps the last valid description.";
 
 type UploadState =
   | { kind: "idle" }
@@ -299,12 +303,10 @@ export function ImageUpload({
   // supplied. Avatar, banner, Face Reveal and sharing images have fixed
   // crop shapes.
   const uncropped = UNCROPPED.has(purpose);
+  const region = / image$/i.test(label) ? label : `${label} image`;
   return (
-    <section
-      className="profile-image-control"
-      aria-label={/ image$/i.test(label) ? label : `${label} image`}
-    >
-      <h3>{label}</h3>
+    <section className="profile-image-control" aria-label={region}>
+      <p className="wb-kicker">{label}</p>
       <div className={`profile-image-preview profile-image-preview-${purpose}`}>
         {value && unavailable !== value.assetId ? (
           <img
@@ -324,29 +326,34 @@ export function ImageUpload({
       </div>
       <div className="profile-image-actions">
         {providerPortfolioId && (
-          <button
-            type="button"
+          <Button
+            kind="secondary"
             disabled={disabled || busy}
             onClick={() => void importPhoto()}
           >
             Use my account photo
-          </button>
+          </Button>
         )}
         {value && unavailable === value.assetId && (
-          <button
-            type="button"
+          <Button
+            kind="secondary"
             disabled={disabled || busy}
             onClick={() => setUnavailable(null)}
           >
             Retry {noun} preview
-          </button>
+          </Button>
         )}
-        <label className="profile-image-file" htmlFor={`${id}-file`}>
+        <label
+          className="wb-button profile-image-file"
+          data-kind="secondary"
+          htmlFor={`${id}-file`}
+        >
           {value ? `Replace ${noun}` : `Upload ${noun}`}
         </label>
         <input
           ref={file}
           id={`${id}-file`}
+          className="wb-visually-hidden"
           type="file"
           accept="image/jpeg,image/png,image/webp"
           disabled={disabled || busy}
@@ -356,16 +363,16 @@ export function ImageUpload({
         {value && (
           <>
             {!uncropped && (
-              <button
-                type="button"
+              <Button
+                kind="secondary"
                 disabled={disabled || busy}
                 onClick={() => void cropExisting()}
               >
                 Crop {noun}
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
+              kind="secondary"
               disabled={disabled || busy}
               onClick={() => {
                 cancel();
@@ -374,52 +381,29 @@ export function ImageUpload({
             >
               Remove {noun}
               {purpose === "project" ? " image" : ""}
-            </button>
+            </Button>
           </>
         )}
       </div>
       <p id={`${id}-formats`} className="profile-image-note">
-        JPEG, PNG or WebP. Up to 5 MiB.{" "}
-        {uncropped
-          ? "The supplied image is saved without cropping."
-          : "Only the finished crop is saved."}
+        JPEG, PNG or WebP. Up to 5 MiB.
       </p>
-      {providerPortfolioId && (
-        <p className="profile-image-note">
-          Review your sign-in photo in the crop dialog. Apply crop accepts it
-          for your avatar. Cancel keeps your current image.
-        </p>
-      )}
       {value && describe && (
-        <div className="editor-field">
-          <label htmlFor={`${id}-description`}>{label} description</label>
-          <input
-            id={`${id}-description`}
-            value={description}
-            disabled={disabled}
-            onChange={(event) => onDescription(event.target.value)}
-            aria-invalid={descriptionInvalid}
-            aria-describedby={`${id}-description-note${descriptionInvalid ? ` ${id}-description-local` : ""}`}
-          />
-          <p className="profile-image-note" id={`${id}-description-note`}>
-            Describe meaningful content. Leave this empty if the image is
-            decorative.
-          </p>
-          {descriptionInvalid && (
-            <p className="editor-input-note" id={`${id}-description-local`}>
-              Unfinished input stays in this browser. The preview keeps the last
-              valid description.
-            </p>
-          )}
-        </div>
+        <Field
+          label={`${label} description`}
+          value={description}
+          disabled={disabled}
+          error={descriptionInvalid ? UNFINISHED : undefined}
+          onChange={(event) => onDescription(event.target.value)}
+        />
       )}
       <div aria-live="polite" role="status">
         {state.kind === "loading" && (
           <>
             <p>Opening image...</p>
-            <button type="button" onClick={cancel}>
+            <Button kind="secondary" onClick={cancel}>
               Cancel image selection
-            </button>
+            </Button>
           </>
         )}
         {state.kind === "uploading" && (
@@ -430,9 +414,9 @@ export function ImageUpload({
                 : "Confirming upload..."}
             </label>
             <progress id={`${id}-progress`} value={state.progress} max="100" />
-            <button type="button" onClick={cancel}>
+            <Button kind="secondary" onClick={cancel}>
               Cancel upload
-            </button>
+            </Button>
           </>
         )}
         {state.kind === "complete" && (
@@ -444,16 +428,16 @@ export function ImageUpload({
           <p>{state.message}</p>
           {state.kind === "failed" && (
             <>
-              <button
-                type="button"
+              <Button
+                kind="secondary"
                 disabled={disabled}
                 onClick={() => void upload(state.blob)}
               >
                 Retry upload
-              </button>
-              <button type="button" disabled={disabled} onClick={cancel}>
+              </Button>
+              <Button kind="secondary" disabled={disabled} onClick={cancel}>
                 Cancel upload
-              </button>
+              </Button>
             </>
           )}
         </div>

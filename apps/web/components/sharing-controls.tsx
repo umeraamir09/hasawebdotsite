@@ -265,7 +265,7 @@ export function SharingControls({
             resolved.overridden.description ? "" : resolved.description
           }
         />
-        <div className="editor-legacy" data-publication-field="seo-ogImage">
+        <div data-publication-field="seo-ogImage">
           <ImageUpload
             key={`${controller.scopeKey}:og`}
             label="Sharing image"

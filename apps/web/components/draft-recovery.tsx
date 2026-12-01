@@ -8,6 +8,7 @@ import {
 } from "../lib/draft/auth-recovery";
 import type { RecoveryCoordinator } from "../lib/draft/recovery-coordinator";
 import { DraftStatus } from "./draft-status";
+import { Button } from "./workbench";
 import "./draft-status.css";
 
 const display = (value: unknown) =>
@@ -77,8 +78,7 @@ export function DraftRecovery({ recovery }: { recovery: RecoveryCoordinator }) {
             tab.
           </p>
           {(["github", "google"] as const).map((provider) => (
-            <button
-              className="ghost-button"
+            <Button
               type="button"
               disabled={state.busy || authPending}
               key={provider}
@@ -100,7 +100,7 @@ export function DraftRecovery({ recovery }: { recovery: RecoveryCoordinator }) {
               }}
             >
               Sign in with {provider === "github" ? "GitHub" : "Google"}
-            </button>
+            </Button>
           ))}
         </section>
       )}
@@ -117,22 +117,20 @@ export function DraftRecovery({ recovery }: { recovery: RecoveryCoordinator }) {
                 Your local values remain available for review. Loading the newer
                 version replaces the active working values.
               </p>
-              <button
-                className="ghost-button"
+              <Button
                 type="button"
                 disabled={state.busy}
                 onClick={() => run(() => recovery.start(undefined, "load"))}
               >
                 Load newer version
-              </button>
-              <button
-                className="ghost-button"
+              </Button>
+              <Button
                 type="button"
                 disabled={state.busy}
                 onClick={() => run(() => recovery.start())}
               >
                 Keep my edits for review
-              </button>
+              </Button>
             </section>
           )}
           {unresolved.map((entry) => (
@@ -145,42 +143,37 @@ export function DraftRecovery({ recovery }: { recovery: RecoveryCoordinator }) {
                 Preserved {entry.context} input is ready for explicit recovery.
               </p>
               {entry.review ? (
-                <button
-                  className="ghost-button"
+                <Button
                   type="button"
                   disabled={state.busy}
                   onClick={() => run(() => recovery.reopen(entry.id))}
                 >
                   Reopen review
-                </button>
+                </Button>
               ) : (
                 <>
-                  <button
-                    className="ghost-button"
+                  <Button
                     type="button"
                     disabled={state.busy}
                     onClick={() => run(() => recovery.continueRecord(entry.id))}
                   >
                     Continue preserved edits
-                  </button>
-                  <button
-                    className="ghost-button"
+                  </Button>
+                  <Button
                     type="button"
                     disabled={state.busy}
                     onClick={() => run(() => recovery.start(entry.id, "load"))}
                   >
                     Load newer version
-                  </button>
-                  <button
-                    className="ghost-button"
+                  </Button>
+                  <Button
                     type="button"
                     disabled={state.busy}
                     onClick={() => run(() => recovery.start(entry.id))}
                   >
                     Keep my edits for review
-                  </button>
-                  <button
-                    className="ghost-button"
+                  </Button>
+                  <Button
                     type="button"
                     disabled={state.busy}
                     onClick={() =>
@@ -188,7 +181,7 @@ export function DraftRecovery({ recovery }: { recovery: RecoveryCoordinator }) {
                     }
                   >
                     Discard local recovery
-                  </button>
+                  </Button>
                 </>
               )}
             </section>
@@ -276,23 +269,21 @@ export function DraftRecovery({ recovery }: { recovery: RecoveryCoordinator }) {
             </details>
           )}
           {state.review.review.choice === "review" && (
-            <button
-              className="ghost-button"
+            <Button
               type="button"
               disabled={state.busy}
               onClick={() => run(() => recovery.apply())}
             >
               Apply selected changes
-            </button>
+            </Button>
           )}
-          <button
-            className="ghost-button"
+          <Button
             type="button"
             disabled={state.busy}
             onClick={() => setConfirm(true)}
           >
             Load newer version
-          </button>
+          </Button>
           {confirm && (
             <fieldset className="draft-confirm">
               <legend>Replace local working values?</legend>
@@ -300,21 +291,16 @@ export function DraftRecovery({ recovery }: { recovery: RecoveryCoordinator }) {
                 The newer saved values become active. Your local values stay in
                 a review-only copy until you dismiss it.
               </p>
-              <button
-                className="ghost-button"
+              <Button
                 type="button"
                 disabled={state.busy}
                 onClick={() => run(() => recovery.apply(true))}
               >
                 Confirm load newer version
-              </button>
-              <button
-                className="ghost-button"
-                type="button"
-                onClick={() => setConfirm(false)}
-              >
+              </Button>
+              <Button type="button" onClick={() => setConfirm(false)}>
                 Cancel
-              </button>
+              </Button>
             </fieldset>
           )}
         </section>
@@ -323,22 +309,20 @@ export function DraftRecovery({ recovery }: { recovery: RecoveryCoordinator }) {
         <details className="draft-status" key={entry.id}>
           <summary>Retained recovery copy</summary>
           <p>Review-only values do not block this active draft.</p>
-          <button
-            className="ghost-button"
+          <Button
             type="button"
             disabled={state.busy}
             onClick={() => run(() => recovery.reopen(entry.id))}
           >
             Review retained edits
-          </button>
-          <button
-            className="ghost-button"
+          </Button>
+          <Button
             type="button"
             disabled={state.busy}
             onClick={() => run(() => recovery.dismiss(entry.id))}
           >
             Dismiss review copy
-          </button>
+          </Button>
         </details>
       ))}
     </div>

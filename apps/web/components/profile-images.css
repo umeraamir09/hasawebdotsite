@@ -3,20 +3,15 @@
   gap: 28px;
   margin-block: 28px;
 }
-.profile-image-control h3 {
-  margin-block: 0 12px;
-  font-size: 1rem;
-  font-weight: 500;
-}
 .profile-image-preview {
   display: grid;
   place-items: center;
   width: 100%;
   overflow: hidden;
-  border: 1px solid #dde2d8;
-  border-radius: 16px;
-  background: #eff2eb;
-  color: #596053;
+  border: 0;
+  background: var(--px-fill);
+  color: var(--wb-text-secondary);
+  clip-path: var(--px-md);
 }
 .profile-image-preview-avatar,
 .profile-image-preview-face {
@@ -44,34 +39,22 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
   align-items: center;
-}
-.profile-image-actions button,
-.profile-image-file,
-.profile-image-control button {
-  min-height: 44px;
-  border: 1px solid #7a856e;
-  border-radius: 999px;
-  background: #fcfdf9;
-  color: #20241e;
-  padding: 10px 14px;
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
 }
 .profile-image-file {
   display: inline-flex;
   align-items: center;
+  cursor: pointer;
 }
-.profile-image-actions input[type="file"] {
-  width: 100%;
-  max-width: 100%;
-  font: inherit;
-  font-size: 12px;
+.profile-image-actions:has(input:disabled) .profile-image-file {
+  color: var(--px-text-tertiary);
+  pointer-events: none;
+}
+.profile-image-actions:has(input:focus-visible) .profile-image-file {
+  box-shadow: inset 0 0 0 3px var(--px-ink);
 }
 .profile-image-note {
-  color: #596053;
+  color: var(--wb-text-secondary);
   font-size: 12px;
   line-height: 1.5;
   margin-block: 8px 12px;
@@ -79,7 +62,7 @@
 .profile-image-control progress {
   display: block;
   width: 100%;
-  accent-color: #536348;
+  accent-color: var(--px-moss);
   margin-block: 8px;
 }
 .image-crop-dialog {
@@ -88,15 +71,15 @@
   max-height: calc(100dvh - 32px);
   overflow: auto;
   padding: 32px;
-  border: 1px solid #dde2d8;
+  border: 1px solid var(--wb-line-hairline);
   border-radius: 24px;
-  background: #f7f8f5;
-  color: #20241e;
-  font-family: "DM Sans", sans-serif;
-  box-shadow: 0 16px 32px -8px #5363481f;
+  background: var(--px-fill);
+  color: var(--px-ink);
+  font-family: inherit;
+  box-shadow: none;
 }
 .image-crop-dialog::backdrop {
-  background: #20241e99;
+  background: var(--wb-overlay-scrim);
 }
 .image-crop-header {
   display: flex;
@@ -129,9 +112,9 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid #dde2d8;
+  border: 1px solid var(--wb-line-hairline);
   border-radius: 999px;
-  background: #fcfdf9;
+  background: var(--px-raised);
 }
 .image-crop-dialog button:disabled,
 .profile-image-control button:disabled {
@@ -144,7 +127,7 @@
   place-items: center;
   overflow: hidden;
   border-radius: 16px;
-  background: #eff2eb;
+  background: var(--px-surface);
 }
 .image-crop-banner .image-crop-stage,
 .image-crop-og .image-crop-stage {
@@ -180,13 +163,13 @@
 .image-crop-mask {
   position: absolute;
   inset: 0;
-  border: 4px solid #fcfdf9;
+  border: 4px solid var(--px-raised);
   border-radius: inherit;
-  box-shadow: 0 0 0 100vmax #0009;
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--px-ink) 60%, transparent);
   pointer-events: none;
 }
 .image-crop-help {
-  color: #596053;
+  color: var(--wb-text-secondary);
   font-size: 12px;
   line-height: 18px;
   margin-block: 10px 0;
@@ -201,11 +184,11 @@
   min-width: 0;
   width: 100%;
   height: 44px;
-  accent-color: #536348;
+  accent-color: var(--px-moss);
 }
 .image-crop-zoom output {
   flex: none;
-  color: #596053;
+  color: var(--wb-text-secondary);
   font-size: 14px;
   width: 44px;
   text-align: right;
@@ -214,8 +197,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #eff2eb;
-  color: #596053;
+  background: var(--px-surface);
+  color: var(--wb-text-secondary);
   border-radius: 12px;
   padding: 12px 14px;
   margin: 0 0 20px;
@@ -239,13 +222,13 @@
 .image-crop-dialog .image-crop-footer button {
   min-height: 48px;
   padding: 10px 24px;
-  border: 1px solid #7a856e;
+  border: 1px solid var(--wb-line-strong);
   border-radius: 999px;
-  background: #fcfdf9;
+  background: var(--px-raised);
 }
 .image-crop-dialog .image-crop-footer .image-crop-apply {
-  background: #bdeb70;
-  border-color: #bdeb70;
+  background: var(--px-lime-500);
+  border-color: var(--px-lime-500);
 }
 .image-crop-dialog .image-crop-footer .image-crop-reset {
   border: 0;
@@ -254,7 +237,7 @@
 }
 .image-crop-dialog :focus-visible,
 .profile-image-control :focus-visible {
-  outline: 3px solid #536348;
+  outline: 3px solid var(--px-moss);
   outline-offset: 3px;
 }
 .image-crop-sr {
@@ -307,7 +290,7 @@
 .profile-image-preview-logo {
   width: 48px;
   height: 48px;
-  border-radius: 999px;
+  clip-path: circle(50%);
   font-size: 20px;
   font-weight: 500;
 }

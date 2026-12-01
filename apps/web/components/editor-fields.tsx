@@ -11,33 +11,13 @@ import { SkillsControls } from "./skills-controls";
 import { TextControls } from "./text-controls";
 import { WorkExperienceControls } from "./work-experience-controls";
 
-// The Build panel's editor for the selected section. The profile editor is
-// built from Workbench controls; the section editors still use the earlier
-// controls until they move over.
+// The Build panel's editor for the selected section.
 export function EditorFields(props: Parameters<typeof SectionFields>[0]) {
   if (props.selection.kind === "profile")
     return (
       <ProfileEditor controller={props.controller} disabled={props.disabled} />
     );
-  // Sections on Workbench controls render without the earlier styles.
-  const selected = props.selection;
-  const modern =
-    selected.kind === "component" &&
-    props.controller.store
-      .getState()
-      .working?.components.some(
-        (item) =>
-          item.id === selected.id &&
-          (item.type === "github" ||
-            item.type === "projects" ||
-            item.type === "skills"),
-      );
-  if (modern) return <SectionFields {...props} />;
-  return (
-    <div className="editor-legacy">
-      <SectionFields {...props} />
-    </div>
-  );
+  return <SectionFields {...props} />;
 }
 
 function SectionFields({
@@ -114,6 +94,7 @@ function SectionFields({
         controller={controller}
         componentId={component.id}
         disabled={disabled}
+        reveal={reveal}
       />
     );
   // Every registry type has a panel above; the type check proves it.

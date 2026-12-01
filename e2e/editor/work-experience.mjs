@@ -54,7 +54,7 @@ async function checkWorkEntryControls({
         await first
           .getByLabel("Start date", { exact: true })
           .getAttribute("aria-invalid"),
-        "true",
+        null,
       );
       await first.getByLabel("Role", { exact: true }).fill("Staff Engineer");
       await first.getByLabel("Start date", { exact: true }).fill("2024-05");

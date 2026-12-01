@@ -46,6 +46,34 @@ export function addWorkEntry(
   return entry.id;
 }
 
+/** Copies one role, including its logo, and inserts the copy after it. */
+export function duplicateWorkEntry(
+  controller: DraftController,
+  componentId: string,
+  entryId: string,
+): string | null {
+  const draft = controller.store.getState().working;
+  const component = draft?.components.find((item) => item.id === componentId);
+  if (!draft || component?.type !== "work-experience") return null;
+  const index = component.data.entries.findIndex(
+    (entry) => entry.id === entryId,
+  );
+  const source = index < 0 ? undefined : component.data.entries[index];
+  if (!source) return null;
+  const entry: WorkEntry = { ...source, id: crypto.randomUUID() };
+  const entries = [...component.data.entries];
+  entries.splice(index + 1, 0, entry);
+  const next = draftSchema.safeParse({
+    ...draft,
+    components: draft.components.map((item) =>
+      item.id === componentId ? { ...component, data: { entries } } : item,
+    ),
+  });
+  if (!next.success) return null;
+  controller.update(clearSample(next.data, `components.${componentId}`));
+  return entry.id;
+}
+
 /** Removes one entry and only that entry's raw local inputs. */
 export function removeWorkEntry(
   controller: DraftController,
