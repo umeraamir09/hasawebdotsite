@@ -40,6 +40,7 @@ export function EditorPreview({
   onScheme,
   onAction,
   canvasActions = true,
+  reveal = null,
 }: {
   owner: PreviewIdentity;
   draft: DraftDoc;
@@ -57,6 +58,9 @@ export function EditorPreview({
   onAction?(action: PreviewAction, id: string): void;
   // False while the mobile dock holds the section actions.
   canvasActions?: boolean;
+  // Each new object scrolls the preview to its section once. Typing in the
+  // section does not repeat it.
+  reveal?: { selection: PreviewSelection; instant: boolean } | null;
 }) {
   const [channel] = useState(() => crypto.randomUUID());
   const [ownWidth, setWidth] = useState<PreviewDevice>("desktop");
@@ -160,6 +164,14 @@ export function EditorPreview({
   useEffect(() => {
     if (selection) connection.current?.select(selection, canvasActions);
   }, [selection, canvasActions]);
+  useEffect(() => {
+    if (reveal)
+      connection.current?.select(
+        reveal.selection,
+        showActions.current,
+        reveal.instant ? "instant" : "smooth",
+      );
+  }, [reveal]);
   useEffect(() => {
     if (scheme && scheme !== reported.current)
       connection.current?.scheme(scheme);

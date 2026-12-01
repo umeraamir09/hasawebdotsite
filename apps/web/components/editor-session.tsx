@@ -276,6 +276,10 @@ function Scope({
         ?.focus();
     });
   }
+  const [reveal, setReveal] = useState<{
+    selection: PreviewSelection;
+    instant: boolean;
+  } | null>(null);
   const choose = (value: PreviewSelection, from: SelectSource) => {
     if (
       value.kind === "component" &&
@@ -287,6 +291,9 @@ function Scope({
     setSelection(value);
     setPanel("build");
     if (from === "keyboard") return;
+    // The canvas already shows what the owner clicked. A phone hides the
+    // preview behind the sheet, so it jumps there before the sheet closes.
+    if (from !== "canvas") setReveal({ selection: value, instant: compact });
     if (compact && from === "canvas") {
       setDocked(true);
       return;
@@ -668,6 +675,7 @@ function Scope({
               onScheme={setScheme}
               onAction={act}
               canvasActions={!compact}
+              reveal={reveal}
             />
           </div>
         )}
