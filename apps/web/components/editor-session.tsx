@@ -262,11 +262,23 @@ function Scope({
     }
   }
   // Moves focus to the new view's first control: the back button of an
-  // editor, or the selected outline row. A field focused before the next
-  // frame keeps focus, so keys typed into it are not sent to the button.
+  // editor, or the selected outline row. If focus has already moved to
+  // another control, or a field is focused, it stays there. Otherwise Delete
+  // on the next outline row can land on the row this frame focuses.
   function focusView(next: BuildView) {
+    const opener = document.activeElement;
     requestAnimationFrame(() => {
-      if (document.activeElement?.matches("input, textarea, select")) return;
+      const active = document.activeElement;
+      const abandoned =
+        active === opener ||
+        active === document.body ||
+        active === document.documentElement;
+      if (!abandoned) return;
+      if (
+        active instanceof Element &&
+        active.matches("input, textarea, select")
+      )
+        return;
       panelRef.current
         ?.querySelector<HTMLElement>(
           next === "edit"
