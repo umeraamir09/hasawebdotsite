@@ -1,0 +1,125 @@
+/* Sign-in page. Split layout: the form on white, a pixel-town scene on lime.
+   Tokens, pixel corners and buttons come from landing.css (.landing). */
+
+body:has(.signin) {
+  background: #ffffff;
+}
+.signin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100svh;
+  background: var(--paper);
+}
+.signin-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+}
+.signin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+  max-width: 400px;
+}
+.signin-form .landing-logo {
+  align-self: center;
+}
+.signin-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+.signin-intro h1 {
+  text-wrap: balance;
+  font-size: 40px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.signin-intro p {
+  color: var(--text-2);
+}
+.signin-providers {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.signin-providers .px-button {
+  width: 100%;
+  height: 48px;
+  font-size: 15px;
+}
+.signin-providers .px-button:disabled {
+  cursor: wait;
+  color: var(--text-2);
+}
+.signin-providers .px-button svg,
+.signin-providers .px-button > img {
+  width: 24px;
+  height: 24px;
+}
+
+.signin-error {
+  padding: 12px 14px;
+  clip-path: var(--px-md);
+  background: var(--pink-soft);
+  font-size: 14px;
+}
+.signin-error p:first-child {
+  font-weight: 600;
+}
+.signin-back {
+  align-self: center;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.signin-back:hover {
+  color: var(--ink);
+}
+.signin .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.signin-scene {
+  position: relative;
+  overflow: hidden;
+  background: #7fb82b;
+}
+.signin-scene img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+@media (max-width: 860px) {
+  .signin {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 200px 1fr;
+  }
+  .signin-panel {
+    justify-content: flex-start;
+    padding: 32px 20px 40px;
+  }
+  .signin-intro h1 {
+    font-size: 34px;
+  }
+  .signin-scene {
+    order: -1;
+    height: 200px;
+  }
+  .signin-scene img {
+    object-position: center 58%;
+  }
+}

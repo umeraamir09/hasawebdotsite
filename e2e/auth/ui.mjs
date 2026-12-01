@@ -677,7 +677,7 @@ export async function checkAuthUi({
     await command("Input.insertText", { text: "Umer" });
     await evaluate("document.querySelector('.address-start button').click()");
     await until(
-      "location.pathname === '/sign-in' && document.querySelectorAll('.provider-button').length === 2",
+      "location.pathname === '/sign-in' && document.querySelectorAll('.signin-providers .px-button').length === 2",
     );
     assert.equal(
       await evaluate("sessionStorage.getItem('hasaweb-address-suggestion-v1')"),
@@ -688,23 +688,23 @@ export async function checkAuthUi({
     );
     await navigate("/sign-in");
     await until(
-      "document.querySelectorAll('.provider-button').length === 2 && document.fonts.status === 'loaded'",
+      "document.querySelectorAll('.signin-providers .px-button').length === 2 && document.fonts.status === 'loaded'",
     );
     await until(
       "Array.from(document.images).filter(i=>getComputedStyle(i).display !== 'none').every(i=>i.complete && i.naturalWidth>0)",
     );
     await screenshot("sign-in-desktop");
     const desktop = await evaluate(
-      "({overflow:document.documentElement.scrollWidth>innerWidth,visual:document.querySelector('.auth-visual').getBoundingClientRect().toJSON(),fonts:[...document.fonts].map(f=>({family:f.family,status:f.status,weight:f.weight})),icons:Array.from(document.querySelectorAll('.provider-button img')).map(i=>({src:i.getAttribute('src'),w:i.getBoundingClientRect().width,h:i.getBoundingClientRect().height}))})",
+      "({overflow:document.documentElement.scrollWidth>innerWidth,visual:document.querySelector('.signin-scene').getBoundingClientRect().toJSON(),fonts:[...document.fonts].map(f=>({family:f.family,status:f.status,weight:f.weight})),icons:Array.from(document.querySelectorAll('.signin-providers .px-button img')).map(i=>({src:i.getAttribute('src'),w:i.getBoundingClientRect().width,h:i.getBoundingClientRect().height}))})",
     );
     assert.equal(desktop.overflow, false);
-    assert.equal(desktop.visual.width, 576);
+    assert.equal(desktop.visual.width, 640);
     assert.equal(desktop.icons.length, 5);
     for (const icon of desktop.icons) {
       assert.ok(icon.w > 0 && icon.h > 0);
     }
     checks.push(
-      "desktop follows Figma artwork, typography, 576px visual and provider assets",
+      "desktop splits the page in half with the generated scene and shows the provider assets",
     );
     await evaluate(`
       window.cancelledFixtureController = new AbortController();
@@ -737,7 +737,9 @@ export async function checkAuthUi({
       /unknown paused request/,
     );
     assert.equal(
-      await evaluate("document.querySelectorAll('.provider-button').length"),
+      await evaluate(
+        "document.querySelectorAll('.signin-providers .px-button').length",
+      ),
       2,
     );
     checks.push(
@@ -756,20 +758,20 @@ export async function checkAuthUi({
       );
       assert.equal(
         await evaluate(
-          "getComputedStyle(document.querySelector('.auth-visual')).display",
+          "getComputedStyle(document.querySelector('.signin-scene')).display",
         ),
-        "none",
+        "block",
       );
       assert.equal(
         await evaluate(
-          "document.querySelector('.assembly-mobile').getBoundingClientRect().height",
+          "document.querySelector('.signin-scene').getBoundingClientRect().height",
         ),
-        180,
+        200,
       );
       if (width === 360) await screenshot("sign-in-mobile");
     }
     checks.push(
-      "360px, 390px and 768px layouts have no overflow and show the mobile artwork",
+      "360px, 390px and 768px layouts have no overflow and show the scene above the form",
     );
     await command("Page.navigate", {
       url: "https://hasaweb.site/sign-in?error=access_denied",
@@ -782,17 +784,17 @@ export async function checkAuthUi({
     nextFailure = true;
     holdSignIn = true;
     await evaluate(
-      "document.querySelector('.provider-button').click();document.querySelector('.provider-button').click()",
+      "document.querySelector('.signin-providers .px-button').click();document.querySelector('.signin-providers .px-button').click()",
     );
     await until(
-      "Array.from(document.querySelectorAll('.provider-button')).every(b=>b.disabled) && document.querySelector('[role=status]').textContent.includes('Connecting')",
+      "Array.from(document.querySelectorAll('.signin-providers .px-button')).every(b=>b.disabled) && document.querySelector('[role=status]').textContent.includes('Connecting')",
     );
     assert.equal(signInCalls, 1);
     await screenshot("sign-in-connecting");
     holdSignIn = false;
     held();
     await until(
-      "document.querySelector('[role=alert]')?.textContent.includes('connection') && !document.querySelector('.provider-button').disabled",
+      "document.querySelector('[role=alert]')?.textContent.includes('connection') && !document.querySelector('.signin-providers .px-button').disabled",
     );
     checks.push(
       "pending status is announced, duplicate requests are blocked, and a failed start re-enables retry",
@@ -800,10 +802,12 @@ export async function checkAuthUi({
     // Keyboard Enter starts Google sign-in, with a cancelled consent fixture.
     providerMode = "cancel";
     await command("Page.bringToFront");
-    await evaluate("document.querySelectorAll('.provider-button')[1].focus()");
+    await evaluate(
+      "document.querySelectorAll('.signin-providers .px-button')[1].focus()",
+    );
     assert.equal(
       await evaluate(
-        "document.activeElement === document.querySelectorAll('.provider-button')[1]",
+        "document.activeElement === document.querySelectorAll('.signin-providers .px-button')[1]",
       ),
       true,
     );
@@ -830,7 +834,9 @@ export async function checkAuthUi({
     );
     providerMode = "success";
     loseInitializationResponse = true;
-    await evaluate("document.querySelector('.provider-button').click()");
+    await evaluate(
+      "document.querySelector('.signin-providers .px-button').click()",
+    );
     await until(
       "location.pathname === '/auth/entry' && document.querySelector('[role=alert]')?.textContent.includes('retry')",
     );
@@ -849,9 +855,11 @@ export async function checkAuthUi({
     await screenshot("editor-entry");
     await evaluate("document.querySelector('button').click()");
     await until(
-      "location.pathname === '/sign-in' && document.querySelectorAll('.provider-button').length === 2",
+      "location.pathname === '/sign-in' && document.querySelectorAll('.signin-providers .px-button').length === 2",
     );
-    await evaluate("document.querySelectorAll('.provider-button')[1].click()");
+    await evaluate(
+      "document.querySelectorAll('.signin-providers .px-button')[1].click()",
+    );
     await until(
       "location.pathname === '/auth/entry' && document.querySelector('h1')?.textContent.includes('Welcome, explicit.')",
     );

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { SignIn } from "../../components/sign-in";
+import "../landing.css";
+import "./sign-in.css";
 
 export const metadata: Metadata = { title: "Sign in | hasaweb.site" };
 export default function SignInPage() {
