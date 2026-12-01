@@ -397,8 +397,14 @@ export function attachPreviewReceiver(options: {
     const box = section.getBoundingClientRect();
     if (box.top >= 0 && box.bottom <= window.innerHeight) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    section.scrollIntoView({
-      block: "start",
+    // Scroll this document only. scrollIntoView also scrolls the editor
+    // that embeds the preview. The profile is the first section, so it scrolls
+    // to the top and keeps the page header in view.
+    window.scrollTo({
+      top:
+        selection.kind === "profile"
+          ? 0
+          : Math.max(0, window.scrollY + box.top - 16),
       behavior: mode === "instant" || still ? "instant" : "smooth",
     });
   }

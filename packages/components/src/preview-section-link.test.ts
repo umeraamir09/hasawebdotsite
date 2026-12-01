@@ -159,7 +159,10 @@ describe("editor preview section links", () => {
       if (!section) throw new Error("section");
       section.getBoundingClientRect = () => ({ top, bottom }) as DOMRect;
       const scroll = vi.fn();
-      section.scrollIntoView = scroll;
+      const into = vi.fn();
+      section.scrollIntoView = into;
+      vi.stubGlobal("scrollTo", scroll);
+      vi.stubGlobal("scrollY", 300);
       return scroll;
     }
     const reduced = (matches: boolean) =>
@@ -173,10 +176,7 @@ describe("editor preview section links", () => {
       select();
       expect(scroll).not.toHaveBeenCalled();
       select("smooth");
-      expect(scroll).toHaveBeenCalledWith({
-        block: "start",
-        behavior: "smooth",
-      });
+      expect(scroll).toHaveBeenCalledWith({ top: 2284, behavior: "smooth" });
       expect(scroll).toHaveBeenCalledTimes(1);
     });
 
@@ -194,11 +194,11 @@ describe("editor preview section links", () => {
       reduced(false);
       select("instant");
       expect(scroll).toHaveBeenNthCalledWith(1, {
-        block: "start",
+        top: 0,
         behavior: "instant",
       });
       expect(scroll).toHaveBeenNthCalledWith(2, {
-        block: "start",
+        top: 0,
         behavior: "instant",
       });
     });
