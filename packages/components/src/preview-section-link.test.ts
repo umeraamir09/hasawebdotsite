@@ -140,4 +140,67 @@ describe("editor preview section links", () => {
     expect(event.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(section);
   });
+
+  describe("reveal on open", () => {
+    const select = (reveal?: "smooth" | "instant") =>
+      deliver({
+        protocol: 1,
+        channel,
+        kind: "select",
+        selection: { kind: "component", id: "contact-1" },
+        ...(reveal && { reveal }),
+      });
+    async function setup(top: number, bottom: number) {
+      const root = document.createElement("div");
+      root.innerHTML = `<section data-component="contact" data-component-id="contact-1"></section>`;
+      document.body.append(root);
+      detach = await show(root);
+      const section = root.querySelector<HTMLElement>("section");
+      if (!section) throw new Error("section");
+      section.getBoundingClientRect = () => ({ top, bottom }) as DOMRect;
+      const scroll = vi.fn();
+      section.scrollIntoView = scroll;
+      return scroll;
+    }
+    const reduced = (matches: boolean) =>
+      vi.stubGlobal("matchMedia", () => ({ matches }));
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("scrolls a hidden section into view, once per request", async () => {
+      reduced(false);
+      const scroll = await setup(2000, 2400);
+      select();
+      expect(scroll).not.toHaveBeenCalled();
+      select("smooth");
+      expect(scroll).toHaveBeenCalledWith({
+        block: "start",
+        behavior: "smooth",
+      });
+      expect(scroll).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves a fully visible section alone", async () => {
+      reduced(false);
+      const scroll = await setup(100, 400);
+      select("smooth");
+      expect(scroll).not.toHaveBeenCalled();
+    });
+
+    it("jumps with reduced motion or an instant request", async () => {
+      reduced(true);
+      const scroll = await setup(-500, -100);
+      select("smooth");
+      reduced(false);
+      select("instant");
+      expect(scroll).toHaveBeenNthCalledWith(1, {
+        block: "start",
+        behavior: "instant",
+      });
+      expect(scroll).toHaveBeenNthCalledWith(2, {
+        block: "start",
+        behavior: "instant",
+      });
+    });
+  });
 });

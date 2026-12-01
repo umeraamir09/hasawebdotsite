@@ -24,6 +24,11 @@ html {
   font-size: 16px;
   line-height: 1.5625;
 }
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
 body {
   margin: 0;
 }

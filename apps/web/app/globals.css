@@ -16,6 +16,11 @@
   --border-control: #7a856e;
   --error: #9d302b;
 }
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    scroll-behavior: smooth;
+  }
+}
 * {
   box-sizing: border-box;
 }

@@ -13,6 +13,10 @@ const sequenceSchema = z
   .int()
   .nonnegative()
   .max(Number.MAX_SAFE_INTEGER);
+// "smooth" animates the scroll; "instant" jumps, for reduced motion or a
+// preview the owner cannot see yet.
+const revealSchema = z.enum(["smooth", "instant"]);
+export type PreviewReveal = z.infer<typeof revealSchema>;
 const selectionSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("profile") }),
   z.strictObject({
@@ -99,6 +103,7 @@ const wireSchema = z.discriminatedUnion("kind", [
     kind: z.literal("select"),
     selection: selectionSchema,
     actions: z.boolean().optional(),
+    reveal: revealSchema.optional(),
   }),
   z.strictObject({
     ...common,
@@ -324,6 +329,12 @@ export function attachPreviewReceiver(options: {
           section.tabIndex = 0;
         overlay?.refresh();
         reportScheme();
+        if (pendingReveal && selected(parsedModel, pendingReveal.selection)) {
+          const { selection, mode } = pendingReveal;
+          pendingReveal = null;
+          markSelection(selection);
+          revealSelection(selection, mode);
+        }
         clear();
         send({
           protocol: 1,
@@ -338,9 +349,13 @@ export function attachPreviewReceiver(options: {
       message.kind === "select" &&
       displayed &&
       selected(displayed, message.selection)
-    )
+    ) {
       markSelection(message.selection, message.actions ?? true);
-    else if (message.kind === "scheme") {
+      if (message.reveal) revealSelection(message.selection, message.reveal);
+    } else if (message.kind === "select" && message.reveal) {
+      // The section is new and its render is still in flight.
+      pendingReveal = { selection: message.selection, mode: message.reveal };
+    } else if (message.kind === "scheme") {
       const toggle = options.root.querySelector<HTMLButtonElement>(
         "[data-theme-toggle]",
       );
@@ -365,6 +380,28 @@ export function attachPreviewReceiver(options: {
     attributeFilter: ["data-color-mode"],
   });
   let actions = true;
+  let pendingReveal: {
+    selection: PreviewSelection;
+    mode: PreviewReveal;
+  } | null = null;
+  // Scrolls once, when the owner opens a section. A section already fully in
+  // view stays put.
+  function revealSelection(selection: PreviewSelection, mode: PreviewReveal) {
+    const section =
+      selection.kind === "profile"
+        ? options.root.querySelector<HTMLElement>("[data-component=profile]")
+        : options.root.querySelector<HTMLElement>(
+            `[data-component-id="${CSS.escape(selection.id)}"]`,
+          );
+    if (!section) return;
+    const box = section.getBoundingClientRect();
+    if (box.top >= 0 && box.bottom <= window.innerHeight) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    section.scrollIntoView({
+      block: "start",
+      behavior: mode === "instant" || still ? "instant" : "smooth",
+    });
+  }
   function markSelection(selection: PreviewSelection, showActions = actions) {
     actions = showActions;
     for (const element of options.root.querySelectorAll<HTMLElement>(
@@ -645,9 +682,20 @@ export function connectPreviewBridge(options: {
       state(ready ? "preparing" : "connecting");
       if (ready) void render(sequence, prepare, abort.signal);
     },
-    select(selection: PreviewSelection, actions = true) {
+    select(
+      selection: PreviewSelection,
+      actions = true,
+      reveal?: PreviewReveal,
+    ) {
       if (!closed)
-        send({ protocol: 1, channel, kind: "select", selection, actions });
+        send({
+          protocol: 1,
+          channel,
+          kind: "select",
+          selection,
+          actions,
+          ...(reveal && { reveal }),
+        });
     },
     scheme(mode: PreviewScheme) {
       if (!closed) send({ protocol: 1, channel, kind: "scheme", mode });
