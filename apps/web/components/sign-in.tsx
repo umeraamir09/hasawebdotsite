@@ -11,7 +11,7 @@ import {
   readOwner,
   startSignIn,
 } from "../lib/auth-client";
-import { Brand } from "./brand";
+import { Sprite } from "./landing/sprite";
 
 function ProviderIcon({ provider }: { provider: Provider }) {
   if (provider === "github")
@@ -72,89 +72,74 @@ export function SignIn() {
   }
 
   return (
-    <main className="auth-layout">
-      <aside className="auth-visual" aria-label="Make room for your work">
-        <img
-          className="assembly-desktop"
-          src="/auth/assembly-desktop.png"
-          alt=""
-          width="512"
-          height="496"
-        />
-        <h2>
-          Make room
-          <br />
-          for your work.
-        </h2>
-        <p>
-          Your profile, projects, and personality.
-          <br />
-          All at one address.
+    <main className="landing signin">
+      <section className="signin-panel" aria-labelledby="sign-in-title">
+        <div className="signin-form">
+          <Link
+            className="landing-logo"
+            href="/"
+            aria-label="hasaweb.site home"
+          >
+            <Sprite name="s_house" eager className="landing-logo-mark" />
+            <span>hasaweb.site</span>
+          </Link>
+          <div className="signin-intro">
+            <h1 id="sign-in-title">
+              {returning ? "Welcome back" : "Your website starts here"}
+            </h1>
+            <p>
+              {returning
+                ? "Sign in to reopen your saved portfolio."
+                : "Sign up or sign in to build your portfolio."}
+            </p>
+          </div>
+          {message && (
+            <div className="signin-error" role="alert">
+              <p>Sign-in didn't finish.</p>
+              <p>{message}</p>
+            </div>
+          )}
+          <div className="signin-providers" aria-busy={!!pending}>
+            {(["github", "google"] as const).map((provider) => (
+              <button
+                className="px-button"
+                data-style="outline"
+                type="button"
+                key={provider}
+                disabled={!!pending}
+                onClick={() => connect(provider)}
+              >
+                <ProviderIcon provider={provider} />
+                <span>
+                  {pending === provider
+                    ? `Connecting to ${providerNames[provider]}...`
+                    : `Continue with ${providerNames[provider]}`}
+                </span>
+              </button>
+            ))}
+          </div>
+          <p className="sr-only" role="status">
+            {pending
+              ? `Connecting to ${providerNames[pending]}. Please wait.`
+              : ""}
+          </p>
+          <Link className="signin-back" href="/">
+            Back to home
+          </Link>
+        </div>
+      </section>
+      <aside className="signin-scene" aria-hidden="true">
+        <Sprite name="s_sparkles" className="scene-sparkles" eager />
+        <Sprite name="s_key" className="scene-key" eager />
+        <Sprite name="s_laptop" className="scene-laptop" eager />
+        <Sprite name="s_house" className="scene-house" eager />
+        <Sprite name="s_star" className="scene-star" eager />
+        <Sprite name="s_cat" className="scene-cat" eager />
+        <Sprite name="s_rocket" className="scene-rocket" eager />
+        <p className="scene-address">
+          you<span>.hasaweb.site</span>
         </p>
       </aside>
-      <section className="auth-panel" aria-labelledby="sign-in-title">
-        <Brand />
-        <img
-          className="assembly-mobile"
-          src="/auth/assembly-mobile.png"
-          alt=""
-          width="312"
-          height="180"
-        />
-        <div className="auth-intro">
-          <h1 id="sign-in-title">
-            {returning ? (
-              "Welcome back."
-            ) : (
-              <>
-                Your website
-                <br />
-                starts here.
-              </>
-            )}
-          </h1>
-          <p>
-            {returning
-              ? "Sign in to reopen your saved portfolio."
-              : "Sign up or sign in to build your portfolio."}
-          </p>
-        </div>
-        {message && (
-          <div className="auth-error" role="alert">
-            <p>Sign-in didn't finish.</p>
-            <p>{message}</p>
-          </div>
-        )}
-        <div className="providers" aria-busy={!!pending}>
-          {(["github", "google"] as const).map((provider) => (
-            <button
-              className="provider-button"
-              type="button"
-              key={provider}
-              disabled={!!pending}
-              onClick={() => connect(provider)}
-            >
-              <ProviderIcon provider={provider} />
-              <span>
-                {pending === provider
-                  ? `Connecting to ${providerNames[provider]}...`
-                  : `Continue with ${providerNames[provider]}`}
-              </span>
-            </button>
-          ))}
-        </div>
-        <p className="sr-only" role="status">
-          {pending
-            ? `Connecting to ${providerNames[pending]}. Please wait.`
-            : ""}
-        </p>
-        <p className="caption">
-          No password to remember. Use the same provider when you return.
-        </p>
-        <Link className="ghost-button" href="/">
-          Back to home
-        </Link>
-      </section>
     </main>
   );
 }
