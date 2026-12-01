@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
+import { heatColors } from "../../packages/theme/src/heat.js";
 import { createEvidenceDirectory } from "../support/evidence-directory.mjs";
 import { checkFaceRevealParity } from "../support/face-reveal-renderer.mjs";
 import {
@@ -237,6 +238,7 @@ async function handle(request, response) {
         themeId: url.searchParams.get("theme"),
         fontId: url.searchParams.get("font"),
         colorMode: url.searchParams.get("mode"),
+        ...(url.searchParams.get("graph") === "on" ? { graphTheme: true } : {}),
       },
     });
     if (url.searchParams.get("script") === "deferred")
@@ -1278,6 +1280,51 @@ if (process.argv.includes("--serve")) {
       check: "axe WCAG 2.2 AA passes for all six presets in light and dark",
       passed: true,
       combinations: presetAccessibility.length,
+    });
+    // The graph levels stay GitHub green unless data-graph-theme="on", which
+    // paints them from the preset in both modes.
+    const greens = {
+      light: ["#9be9a8", "#40c463", "#30a14e", "#216e39"],
+      dark: ["#033a16", "#196c2e", "#2ea043", "#56d364"],
+    };
+    const graphCases = [];
+    for (const theme of catalog.themes)
+      for (const mode of ["light", "dark"])
+        for (const graph of ["off", "on"]) {
+          await paintPage.goto(
+            `${origin}/appearance?theme=${theme.id}&font=dm-sans&mode=${mode}&graph=${graph}`,
+          );
+          const levels = await paintPage.evaluate(() => {
+            const probe = document.createElement("span");
+            document.body.append(probe);
+            const colors = [1, 2, 3, 4].map((level) => {
+              probe.style.background = `var(--pf-heat-${level})`;
+              return getComputedStyle(probe).backgroundColor;
+            });
+            probe.remove();
+            return {
+              colors,
+              attribute: document.documentElement.dataset.graphTheme ?? null,
+            };
+          });
+          assert.deepEqual(
+            levels,
+            {
+              colors: (graph === "on"
+                ? heatColors(theme[mode], mode)
+                : greens[mode]
+              ).map(rgb),
+              attribute: graph === "on" ? "on" : null,
+            },
+            `${theme.id} ${mode} graph ${graph}`,
+          );
+          graphCases.push({ theme: theme.id, mode, graph });
+        }
+    checks.push({
+      check:
+        "graph levels are GitHub green by default and follow every preset in both modes with data-graph-theme",
+      passed: true,
+      combinations: graphCases.length,
     });
     // Control: the same stored choice with the old deferred script placement
     // paints the owner's initial mode first, so the sampler detects a flash.
