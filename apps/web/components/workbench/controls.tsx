@@ -6,6 +6,8 @@ type ButtonProps = ComponentProps<"button"> & {
   kind?: "primary" | "secondary" | "ghost" | "danger";
   size?: "m" | "s";
   icon?: IconName | undefined;
+  /** Hard ink shadow on a wrapper. The button stays clipped. */
+  raised?: boolean | undefined;
 };
 
 /** Button (Figma 394:45). */
@@ -13,23 +15,26 @@ export function Button({
   kind = "secondary",
   size = "m",
   icon,
+  raised = false,
   type = "button",
   className,
   children,
   ...props
 }: ButtonProps) {
-  return (
+  const button = (
     <button
       {...props}
       type={type}
       className={join("wb-button", className)}
       data-kind={kind}
       data-size={size}
+      data-raised={raised ? "true" : undefined}
     >
       {icon ? <Icon name={icon} size={size === "s" ? 14 : 16} /> : null}
       {children}
     </button>
   );
+  return raised ? <span className="wb-raise">{button}</span> : button;
 }
 
 type IconButtonProps = Omit<ComponentProps<"button">, "children"> & {

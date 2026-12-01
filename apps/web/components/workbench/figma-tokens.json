@@ -57,5 +57,26 @@
     "overlay/scrim": "#00000099",
     "inverse/wash": "#00000024",
     "inverse/line": "#00000033"
+  },
+  "pixelTown": {
+    "ink": "#151515",
+    "on-lime": "#151515",
+    "paper-100": "#f4f4f0",
+    "paper-200": "#e9e8e2",
+    "paper-300": "#dfded7",
+    "lime-500": "#c4f25c",
+    "lime-300": "#ddf3b4",
+    "lime-100": "#eef9d9",
+    "red": "#d93a3a",
+    "red-400": "#ff7a6b",
+    "text-tertiary": "#a3a3a0",
+    "night-950": "#0e0e10",
+    "night-900": "#17171a",
+    "night-800": "#232327",
+    "night-700": "#2a2a2f",
+    "night-600": "#2c2c31",
+    "white": "#ffffff",
+    "green": "#7fd13b",
+    "moss": "#3d8a1f"
   }
 }

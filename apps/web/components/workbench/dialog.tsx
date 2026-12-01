@@ -119,28 +119,32 @@ function DialogLayer({
     >
       <div className="wb-dialog-scrim" aria-hidden="true" onClick={onClose} />
       <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className="wb-dialog"
+        className="wb-dialog-frame"
         style={
           width === undefined
             ? undefined
             : ({ "--wb-dialog-width": `${width}px` } as CSSProperties)
         }
-        onKeyDown={onKeyDown}
       >
-        <span className="wb-dialog-handle" aria-hidden="true" />
-        <div className="wb-dialog-header">
-          <h2 className="wb-dialog-title" id={titleId}>
-            {title}
-          </h2>
-          <IconButton icon="x" label={closeLabel} onClick={onClose} />
-        </div>
-        <div ref={bodyRef} className="wb-dialog-body">
-          {children}
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          tabIndex={-1}
+          className="wb-dialog"
+          onKeyDown={onKeyDown}
+        >
+          <span className="wb-dialog-handle" aria-hidden="true" />
+          <div className="wb-dialog-header">
+            <h2 className="wb-dialog-title" id={titleId}>
+              {title}
+            </h2>
+            <IconButton icon="x" label={closeLabel} onClick={onClose} />
+          </div>
+          <div ref={bodyRef} className="wb-dialog-body">
+            {children}
+          </div>
         </div>
       </div>
     </div>,

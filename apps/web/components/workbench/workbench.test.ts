@@ -205,3 +205,155 @@ describe("Workbench fonts", () => {
     });
   }
 });
+
+const pixelCss = readFileSync(new URL("./pixel.css", import.meta.url), "utf8");
+const landingCss = readFileSync(
+  new URL("../../app/landing.css", import.meta.url),
+  "utf8",
+);
+const guideCss = readFileSync(
+  new URL("../setup-guide.css", import.meta.url),
+  "utf8",
+);
+
+function pixelBlock(pattern: RegExp): Tokens {
+  const body = pixelCss.match(pattern)?.[1];
+  if (!body) throw new Error(`No pixel block for ${pattern}`);
+  return Object.fromEntries(
+    [...body.matchAll(/--px-([a-z0-9-]+):\s*(#[0-9a-f]+);/g)].map((match) => [
+      match[1],
+      match[2],
+    ]),
+  );
+}
+
+const pixelLight = pixelBlock(
+  /:root,\s*\[data-wb-scheme="light"\]\s*\{([^}]*)\}/,
+);
+const pixelDark = pixelBlock(/\[data-wb-scheme="dark"\]\s*\{([^}]*)\}/);
+const pixelSystemDark = pixelBlock(
+  /@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-wb-scheme="light"\]\)\s*\{([^}]*)\}/,
+);
+
+// Figma Pixel town values that fail WCAG 2.2 AA, moved to the nearest
+// passing hex. text/tertiary #a3a3a0 is the sixth adjustment, beside the
+// five Workbench ones above. Dark text/tertiary keeps #a3a3a0 because it
+// clears 4.5:1 on the night surfaces.
+const PIXEL_AA: Record<"light" | "dark", Tokens> = {
+  light: { "text-tertiary": "#686866", red: "#c03333" },
+  dark: { red: "#ff7a6b", ink: "#f4f4f0" },
+};
+
+describe("Pixel town tokens", () => {
+  it("follows a pinned scheme with the same overrides as the operating system", () => {
+    expect(pixelSystemDark).toEqual(pixelDark);
+  });
+
+  it("matches the Figma swatches except the listed AA adjustments", () => {
+    for (const [name, value] of Object.entries(pixelLight)) {
+      if (name === "mark") {
+        expect(value).toBe("#e14c38");
+        continue;
+      }
+      const figmaValue = figma.pixelTown[name as keyof typeof figma.pixelTown];
+      expect(figmaValue, name).toBeDefined();
+      expect(value).toBe(PIXEL_AA.light[name] ?? figmaValue);
+    }
+    expect(pixelDark["text-tertiary"]).toBe(figma.pixelTown["text-tertiary"]);
+    expect(pixelDark.red).toBe(PIXEL_AA.dark.red);
+    expect(pixelDark.ink).toBe(PIXEL_AA.dark.ink);
+    expect(PIXEL_AA.light["text-tertiary"]).not.toBe(
+      figma.pixelTown["text-tertiary"],
+    );
+    expect(PIXEL_AA.light.red).not.toBe(figma.pixelTown.red);
+  });
+
+  it("shares one polygon and outline definition", () => {
+    expect(pixelCss).toContain("--px-sm: polygon(");
+    expect(pixelCss).toContain("--px-md: polygon(");
+    expect(pixelCss).toContain("--px-lg: polygon(");
+    expect(pixelCss).toContain("--ink-outline:");
+    expect(landingCss).not.toContain("--px-sm: polygon(");
+    expect(landingCss).not.toContain("--ink-outline:");
+    expect(guideCss).not.toContain("--px-sm: polygon(");
+    expect(guideCss).not.toContain("#f4f3ef");
+  });
+
+  it("paints selection with lime and keeps the inset focus ring", () => {
+    expect(pixelCss).toContain("background: var(--px-lime-500)");
+    expect(pixelCss).toContain("box-shadow: inset 0 0 0 3px var(--px-ink)");
+    expect(pixelCss).toContain("filter: drop-shadow(0 4px 0 var(--px-ink))");
+    expect(pixelCss).toContain(
+      '--wb-font-sans: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;',
+    );
+    expect(pixelCss).not.toContain("--wb-signal-base");
+    expect(pixelCss).not.toContain("#3557ff");
+  });
+});
+
+const PIXEL_TEXT: [Scheme, [string, string, string[]][]][] = [
+  [
+    "light",
+    [
+      ["on-lime", "lime-500", ["lime-300", "lime-100"]],
+      ["text-tertiary", "white", ["paper-100", "paper-200", "lime-100"]],
+      ["red", "white", ["paper-100", "paper-200"]],
+      ["ink", "white", ["paper-100", "paper-200"]],
+    ],
+  ],
+  [
+    "dark",
+    [
+      ["ink", "night-950", ["night-900", "night-800", "night-700"]],
+      ["text-tertiary", "night-950", ["night-900", "night-800", "night-700"]],
+      ["red", "night-900", ["night-800", "night-700"]],
+      ["on-lime", "lime-500", ["lime-100"]],
+    ],
+  ],
+];
+
+function pixelToken(scheme: Scheme, name: string) {
+  const value =
+    scheme === "dark"
+      ? (pixelDark[name] ?? pixelLight[name])
+      : pixelLight[name];
+  if (!value) throw new Error(`No ${scheme} pixel token ${name}`);
+  return value;
+}
+
+describe("Pixel town contrast (WCAG 2.2 AA)", () => {
+  for (const [scheme, rows] of PIXEL_TEXT)
+    for (const [foreground, first, rest] of rows)
+      it(`${scheme}: ${foreground} reaches 4.5:1`, () => {
+        for (const background of [first, ...rest])
+          expect(
+            contrast(
+              pixelToken(scheme, foreground),
+              pixelToken(scheme, background),
+            ),
+            `${foreground} on ${background}`,
+          ).toBeGreaterThanOrEqual(4.5);
+      });
+
+  it("keeps the focus ring and the issue dot at 3:1", () => {
+    for (const background of ["white", "paper-100", "paper-200", "lime-100"])
+      expect(
+        contrast(pixelToken("light", "ink"), pixelToken("light", background)),
+      ).toBeGreaterThanOrEqual(3);
+    for (const background of ["night-950", "night-900", "night-800"])
+      expect(
+        contrast(pixelToken("dark", "ink"), pixelToken("dark", background)),
+      ).toBeGreaterThanOrEqual(3);
+    for (const background of [
+      "white",
+      "paper-100",
+      "lime-100",
+      "night-900",
+      "night-700",
+    ])
+      expect(
+        contrast(pixelToken("light", "mark"), pixelToken("light", background)),
+        `mark on ${background}`,
+      ).toBeGreaterThanOrEqual(3);
+  });
+});

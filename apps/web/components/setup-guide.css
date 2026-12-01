@@ -1,122 +1,14 @@
 /* Setup guide (Figma "Setup v2" on page 325:2; kit 471:11455). Desktop
    frames 471:11501 and 477:13531, mobile frames 476:12712 and 477:14158.
-   It wears the pixel-town landing's look (page 553:2): Host Grotesk, ink
-   lines with stepped corners, lime selection. Colors come from the
-   Workbench tokens, so both schemes follow the OS. */
+   Corners, fills, and focus come from the shared pixel layer, so a pinned
+   data-wb-scheme follows the same colors as the operating system. */
+
+@import "./workbench/pixel.css";
 
 .setup-guide {
-  --wb-font-sans: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;
   --px-font: "Silkscreen", var(--wb-font-mono);
-  --wb-bg-canvas: #ffffff;
-  /* Nothing is outlined: each piece is a filled shape whose stepped
-     corners come from its clip. Containers (cards, lists, the Review
-     frame) sit on a warm surface, as the landing's browser window does;
-     fields, pills and secondary buttons take a deeper fill. */
-  --px-surface: #f4f3ef;
-  --px-fill: #e9e8e2;
-  --px-fill-hover: #dfded7;
-  --px-raised: #ffffff;
-  --px-focus: var(--wb-text-primary);
-  --px-lime: #c4f25c;
-  --px-green: #7fd13b;
-  --px-moss: #3d8a1f;
-  --px-on-lime: #151515;
-  /* Pixel-circle corners cut by clip-path, stepped on a 2px grid:
-     sm for buttons, pills and chips, md for fields, lists and the avatar
-     photo, lg for cards, the Review frame and the avatar ring. */
-  --px-sm: polygon(
-    0 4px,
-    2px 4px,
-    2px 2px,
-    4px 2px,
-    4px 0,
-    calc(100% - 4px) 0,
-    calc(100% - 4px) 2px,
-    calc(100% - 2px) 2px,
-    calc(100% - 2px) 4px,
-    100% 4px,
-    100% calc(100% - 4px),
-    calc(100% - 2px) calc(100% - 4px),
-    calc(100% - 2px) calc(100% - 2px),
-    calc(100% - 4px) calc(100% - 2px),
-    calc(100% - 4px) 100%,
-    4px 100%,
-    4px calc(100% - 2px),
-    2px calc(100% - 2px),
-    2px calc(100% - 4px),
-    0 calc(100% - 4px)
-  );
-  --px-md: polygon(
-    0 6px,
-    2px 6px,
-    2px 4px,
-    2px 2px,
-    6px 2px,
-    6px 0,
-    calc(100% - 6px) 0,
-    calc(100% - 6px) 2px,
-    calc(100% - 2px) 2px,
-    calc(100% - 2px) 4px,
-    calc(100% - 2px) 6px,
-    100% 6px,
-    100% calc(100% - 6px),
-    calc(100% - 2px) calc(100% - 6px),
-    calc(100% - 2px) calc(100% - 4px),
-    calc(100% - 2px) calc(100% - 2px),
-    calc(100% - 6px) calc(100% - 2px),
-    calc(100% - 6px) 100%,
-    6px 100%,
-    6px calc(100% - 2px),
-    2px calc(100% - 2px),
-    2px calc(100% - 4px),
-    2px calc(100% - 6px),
-    0 calc(100% - 6px)
-  );
-  --px-lg: polygon(
-    0 8px,
-    2px 8px,
-    2px 6px,
-    2px 4px,
-    4px 4px,
-    4px 2px,
-    8px 2px,
-    8px 0,
-    calc(100% - 8px) 0,
-    calc(100% - 8px) 2px,
-    calc(100% - 4px) 2px,
-    calc(100% - 4px) 4px,
-    calc(100% - 2px) 4px,
-    calc(100% - 2px) 6px,
-    calc(100% - 2px) 8px,
-    100% 8px,
-    100% calc(100% - 8px),
-    calc(100% - 2px) calc(100% - 8px),
-    calc(100% - 2px) calc(100% - 6px),
-    calc(100% - 2px) calc(100% - 4px),
-    calc(100% - 4px) calc(100% - 4px),
-    calc(100% - 4px) calc(100% - 2px),
-    calc(100% - 8px) calc(100% - 2px),
-    calc(100% - 8px) 100%,
-    8px 100%,
-    8px calc(100% - 2px),
-    4px calc(100% - 2px),
-    4px calc(100% - 4px),
-    2px calc(100% - 4px),
-    2px calc(100% - 6px),
-    2px calc(100% - 8px),
-    0 calc(100% - 8px)
-  );
   min-height: 100dvh;
-  background: var(--wb-bg-canvas);
-}
-@media (prefers-color-scheme: dark) {
-  .setup-guide {
-    --wb-bg-canvas: #0e0e10;
-    --px-surface: #17171a;
-    --px-fill: #232327;
-    --px-fill-hover: #2c2c31;
-    --px-raised: #2a2a2f;
-  }
+  background: var(--px-page);
 }
 
 .guide-loading {
@@ -140,7 +32,7 @@
   gap: 16px;
   height: 56px;
   padding: 0 16px;
-  background: var(--wb-bg-canvas);
+  background: var(--px-page);
 }
 .guide-topbar-start {
   display: flex;
@@ -384,7 +276,7 @@
   min-width: 22px;
   margin-left: auto;
   padding: 2px 6px;
-  background: var(--wb-bg-canvas);
+  background: var(--px-page);
   color: var(--wb-text-tertiary);
   clip-path: var(--px-sm);
   font-family: var(--wb-font-mono);
@@ -637,7 +529,7 @@ button.guide-kbd:disabled {
   gap: 10px;
   height: 46px;
   padding: 0 12px 0 8px;
-  border-bottom: 2px solid var(--wb-bg-canvas);
+  border-bottom: 2px solid var(--px-page);
 }
 .guide-link-row:last-child {
   border-bottom: 0;
@@ -1014,7 +906,7 @@ button.guide-kbd:disabled {
   color: var(--wb-text-secondary);
 }
 .guide-shared li + li {
-  border-top: 2px solid var(--wb-bg-canvas);
+  border-top: 2px solid var(--px-page);
 }
 .guide-shared li > span:not(.wb-status) {
   flex: 1 1 auto;
@@ -1232,87 +1124,22 @@ button.guide-kbd:disabled {
   margin-left: -14px;
 }
 
-/* Controls inside the guide take the stepped corners. Focus rings sit
-   inside the clipped edge so they stay visible. */
-.setup-guide :is(.wb-button, .wb-icon-button) {
-  border-radius: 0;
-  clip-path: var(--px-sm);
-}
-.setup-guide :is(.wb-button, .wb-icon-button)[data-kind="secondary"] {
-  border-color: transparent;
-  background: var(--px-fill);
-}
+/* Guide pieces that are not Workbench controls. The shared pixel layer
+   styles the controls. */
 .setup-guide
-  :is(
-    .wb-button,
-    .wb-icon-button,
-    .guide-pill,
-    .guide-project-tab,
-    .guide-kbd,
-    .guide-link-open,
-    .guide-token-name
-  ):focus-visible {
+:is(
+  .guide-pill,
+  .guide-project-tab,
+  .guide-kbd,
+  .guide-link-open,
+  .guide-token-name
+):focus-visible {
+  outline: 3px solid var(--px-ink);
   outline-offset: -5px;
 }
-.setup-guide .wb-popover {
-  border: 0;
-  border-radius: 0;
-  background: var(--px-raised);
-  box-shadow: none;
-  clip-path: var(--px-md);
-}
-.setup-guide .wb-field-box {
-  border-radius: 0;
-  background: var(--px-fill);
-  clip-path: var(--px-sm);
-}
-/* The stepped clip would cut an outline at the corners, so focus and
-   errors draw inside the shape, as on the answer fields. */
-.setup-guide .wb-field-box:focus-within {
-  background: var(--px-fill);
-  outline: 0;
-  box-shadow: inset 0 0 0 3px var(--px-focus);
-}
-.setup-guide .wb-field[data-invalid] .wb-field-box {
-  background: var(--wb-danger-soft);
-  outline: 0;
-}
-/* No borders under the stepped clip: a border or outside ring would be cut
-   at the corners, so states change the fill instead. */
-.setup-guide .wb-button[data-kind="danger"]:hover:not(:disabled) {
-  border-color: transparent;
-}
-.setup-guide
-  :is(.wb-segment, .wb-chip, .wb-chip-remove, .wb-status, .wb-toggle) {
-  border: 0;
-  border-radius: 0;
-  clip-path: var(--px-sm);
-}
-/* Matches Workbench's small-segment rule so the guide's fill wins. */
-.setup-guide .wb-segmented[data-size] .wb-segment[aria-checked="true"] {
-  background: var(--px-lime);
-  box-shadow: none;
-  color: var(--px-on-lime);
-}
-.setup-guide .wb-chip {
-  background: var(--px-fill);
-}
-/* The status dot and the switch knob are square pixels. */
-.setup-guide .wb-status::before {
-  border-radius: 0;
-}
-.setup-guide .wb-toggle::after {
-  border-radius: 0;
-  box-shadow: none;
-  clip-path: var(--px-sm);
-}
-.setup-guide
-  :is(.wb-segment, .wb-chip-remove, .guide-token-remove):focus-visible {
+.setup-guide .guide-token-remove:focus-visible {
+  outline: 3px solid var(--px-ink);
   outline-offset: -4px;
-}
-/* Tertiary text falls under 4.5:1 on the deeper field fill. */
-.setup-guide .wb-field-counter {
-  color: var(--wb-text-secondary);
 }
 @media (prefers-reduced-motion: reduce) {
   .guide-progress ol li {
@@ -1428,7 +1255,7 @@ button.guide-kbd:disabled {
     align-items: stretch;
     gap: 2px;
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-    background: var(--wb-bg-canvas);
+    background: var(--px-page);
   }
   .guide-continue.wb-button {
     height: 44px;

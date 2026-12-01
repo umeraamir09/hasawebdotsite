@@ -44,9 +44,13 @@ function Board({ scheme }: { scheme: "light" | "dark" }) {
       data-wb-scheme={scheme}
       aria-label={scheme === "light" ? "Light" : "Dark"}
     >
+      <p className="wb-kicker">{scheme === "light" ? "Light" : "Dark"}</p>
       <div className={styles.row}>
         <Button kind="primary" icon="plus">
           Add section
+        </Button>
+        <Button kind="primary" raised>
+          Publish
         </Button>
         <Button kind="secondary">Preview</Button>
         <Button kind="ghost">Cancel</Button>

@@ -97,7 +97,7 @@ Known work left by completed phases. Fold each into the phase that touches it, o
 - [x] Complete when suspension blocks serving, lookup audits exclude email and are removed with accounts, and cleanup can neither delete active setup assets nor retain a deleted account's data.
   - `pnpm ops` operator scripts (suspend reuses the Unpublish withdrawal), cron garbage collection in `apps/jobs/src/maintenance.ts` with upload collection through `PublicationAssets`, migration `0023` and the hourly 350 MB D1 size log. Wiring that log to an alert and running the scripts against production are part of 52.
 
-Phases 51.1 to 51.5 move the editor and the setup guide to the Workbench design in the [Figma file](ui-direction.md). The editor design is on page "Editor / Workbench" (`392:2`). The setup guide design is the "Setup v2" sections of page "Onboarding / A little space to begin" (`325:2`); the older frames on that page are hidden and are not the target. These phases change layout and presentation. Draft contracts, autosave, validation and publication behavior stay the same, and existing e2e journeys move to the new controls instead of being dropped.
+Phases 51.1 to 51.5 move the editor and the setup guide to the Workbench design in the [Figma file](ui-direction.md). The editor design is on page "Editor / Workbench" (`392:2`). The setup guide design is the "Setup v2" sections of page "Onboarding / A little space to begin" (`325:2`); the older frames on that page are hidden and are not the target. Phase 51.6 paints the landing page, the guide, and the editor from one pixel layer. These phases change layout and presentation. Draft contracts, autosave, validation and publication behavior stay the same, and existing e2e journeys move to the new controls instead of being dropped.
 
 ### Phase 51.1. Adopt the Workbench foundations
 
@@ -148,6 +148,15 @@ Phases 51.1 to 51.5 move the editor and the setup guide to the Workbench design 
 - [x] Complete when ON-01 to ON-19 pass on the new screens, required steps still offer no skip or bypass, and the guide matches the frames on desktop and mobile in both schemes.
   - This PR: Setup v2 shell and step cards in `setup-guide.tsx` and the `guide-*-step.tsx` files, `BIO_MAX` in the setup and publication check, and the guide journeys moved to the new controls.
 
+### Phase 51.6. Apply the pixel workbench
+
+- Dependencies: 51.1 to 51.5.
+- One shared layer, `apps/web/components/workbench/pixel.css`, supplies the stepped corners, the Pixel town colors, Host Grotesk, and the inset focus ring to the landing page, the setup guide, and the editor.
+- The editor shell, every content editor, the crop dialog, the section removal dialog, and account deletion use that layer. Save state stays visible on a phone. Unsaved, failed, blocked, and offline each say what happened, including the last saved time, and Retry sits on the failure. Preview shows a skeleton and a visible failure, and opens the draft after a flush.
+- Undo and redo cover add, edit, and reorder. One sortable list reorders the outline, entries, and links from the pointer and from the keyboard. Ctrl or Cmd+K opens a command palette. `?` lists the shortcuts. Ctrl or Cmd+S saves at once.
+- Motion (panel changes, popovers, press, save, publish, skeletons) runs only when the system allows animation. Reduced motion shows the resting state.
+- [ ] Complete when the landing page, the guide, and the editor share the pixel layer, the feedback and hierarchy gaps above are closed, and `editor`, `uploads`, and `publication` pass.
+
 Phases 51A to 51C test whether a beta of about 15 portfolios (5 editing sessions and 5 publishes a day) can launch on Workers Free instead of Paid. Every Free quota fits that load. The open question is the 10 ms CPU limit: October's native runs measured publication batches at about 30 ms p95, and the generated sharing card has never been measured. Free terminates a Worker only once it goes over the limit "consistently", so only a native run settles it.
 
 ### Phase 51A. Split the cron and bound each trigger
@@ -179,7 +188,7 @@ Phases 51A to 51C test whether a beta of about 15 portfolios (5 editing sessions
 
 ### Phase 52. Prepare production delivery and recovery
 
-- Dependencies: every feature and lifecycle phase through 51, including 51.1 to 51.5.
+- Dependencies: every feature and lifecycle phase through 51, including 51.1 to 51.6.
 - Production Wrangler configs, secrets and bindings; backward-compatible migrations; GitHub Environment approval and `jobs` → `site` → `web` deploy order. Include both provider callbacks, the recovery callbacks, the activity OAuth app, cache purge, abuse email, logs, quota/CPU alerts, restore/rollback and renderer retention/rerender.
 - Launch preparation: upgrade to Workers Paid, confirm account settings, then measure the final dispatcher and owner handlers natively, reconcile monthly operations, D1 size and R2 retention, verify S-9 withdrawal, callbacks/TLS and rollback. Open the owner-entry gate.
 - [ ] Complete when CI and release config cover these checks, the full guide is live before routing depends on it, and rollback preserves drafts and milestones.

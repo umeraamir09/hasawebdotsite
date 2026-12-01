@@ -1,3 +1,5 @@
+@import "./pixel.css";
+
 /* Workbench foundations for the editor and setup guide (Figma page 392:2).
    Token names mirror the Figma "Workbench" collection: `bg/panel` is
    `--wb-bg-panel`. figma-tokens.json records the Figma values, and

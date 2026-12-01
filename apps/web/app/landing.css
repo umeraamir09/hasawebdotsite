@@ -1,3 +1,5 @@
+@import "../components/workbench/pixel.css";
+
 /* Entry page, Figma page 553:2 ("pixel town"): desktop 555:2, phone 573:2,
    open menu 579:2. Tokens come from "Foundations / Pixel town" (613:6) and
    the controls from "UI library / Pixel town" (605:104).
@@ -75,83 +77,8 @@ body:has(.landing) {
   --gutter: max(20px, calc((100% - 1120px) / 2));
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  /* Stepped pixel corners, cut by clip-path. sm: one 2px step (buttons,
-     pills, chips); md: 2px steps to 6px (fields, rows, popovers); lg: a
-     4px stair to 8px (cards, panels, frames). */
-  --px-sm: polygon(
-    0 4px,
-    2px 4px,
-    2px 2px,
-    4px 2px,
-    4px 0,
-    calc(100% - 4px) 0,
-    calc(100% - 4px) 2px,
-    calc(100% - 2px) 2px,
-    calc(100% - 2px) 4px,
-    100% 4px,
-    100% calc(100% - 4px),
-    calc(100% - 2px) calc(100% - 4px),
-    calc(100% - 2px) calc(100% - 2px),
-    calc(100% - 4px) calc(100% - 2px),
-    calc(100% - 4px) 100%,
-    4px 100%,
-    4px calc(100% - 2px),
-    2px calc(100% - 2px),
-    2px calc(100% - 4px),
-    0 calc(100% - 4px)
-  );
-  --px-md: polygon(
-    0 6px,
-    2px 6px,
-    2px 2px,
-    6px 2px,
-    6px 0,
-    calc(100% - 6px) 0,
-    calc(100% - 6px) 2px,
-    calc(100% - 2px) 2px,
-    calc(100% - 2px) 6px,
-    100% 6px,
-    100% calc(100% - 6px),
-    calc(100% - 2px) calc(100% - 6px),
-    calc(100% - 2px) calc(100% - 2px),
-    calc(100% - 6px) calc(100% - 2px),
-    calc(100% - 6px) 100%,
-    6px 100%,
-    6px calc(100% - 2px),
-    2px calc(100% - 2px),
-    2px calc(100% - 6px),
-    0 calc(100% - 6px)
-  );
-  --px-lg: polygon(
-    0 8px,
-    2px 8px,
-    2px 4px,
-    4px 4px,
-    4px 2px,
-    8px 2px,
-    8px 0,
-    calc(100% - 8px) 0,
-    calc(100% - 8px) 2px,
-    calc(100% - 4px) 2px,
-    calc(100% - 4px) 4px,
-    calc(100% - 2px) 4px,
-    calc(100% - 2px) 8px,
-    100% 8px,
-    100% calc(100% - 8px),
-    calc(100% - 2px) calc(100% - 8px),
-    calc(100% - 2px) calc(100% - 4px),
-    calc(100% - 4px) calc(100% - 4px),
-    calc(100% - 4px) calc(100% - 2px),
-    calc(100% - 8px) calc(100% - 2px),
-    calc(100% - 8px) 100%,
-    8px 100%,
-    8px calc(100% - 2px),
-    4px calc(100% - 2px),
-    4px calc(100% - 4px),
-    2px calc(100% - 4px),
-    2px calc(100% - 8px),
-    0 calc(100% - 8px)
-  );
+  /* --px-sm, --px-md, --px-lg and --ink-outline come from pixel.css.
+     xl is the landing's larger stair for hero frames. */
   --px-xl: polygon(
     0 16px,
     4px 16px,
@@ -182,10 +109,6 @@ body:has(.landing) {
     4px calc(100% - 16px),
     0 calc(100% - 16px)
   );
-  /* A 2px ink outline around whatever shape the element's children cut. */
-  --ink-outline: drop-shadow(2px 0 0 var(--ink))
-    drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink))
-    drop-shadow(0 -2px 0 var(--ink));
   position: relative;
   min-height: 100vh;
   overflow-x: clip;

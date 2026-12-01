@@ -1,0 +1,472 @@
+/* Shared pixel-town layer for the landing page, the setup guide, and the
+   editor. Polygons match the landing's stepped corners (Figma 613:6).
+   Colors are the Pixel town collection. workbench.test.ts lists the values
+   moved to reach WCAG 2.2 AA. Published portfolios never load this file.
+
+   clip-path removes outer outlines and borders, so focus is an inset ring
+   and states change the fill. Hard ink shadows use filter: drop-shadow on
+   a wrapper, never box-shadow on a clipped element. */
+
+:root,
+[data-wb-scheme="light"] {
+  --px-ink: #151515;
+  --px-on-lime: #151515;
+  --px-paper-100: #f4f4f0;
+  --px-paper-200: #e9e8e2;
+  --px-paper-300: #dfded7;
+  --px-lime-500: #c4f25c;
+  --px-lime-300: #ddf3b4;
+  --px-lime-100: #eef9d9;
+  /* #d93a3a is 4.13:1 on paper-100. #c03333 clears 4.5:1 there. */
+  --px-red: #c03333;
+  /* One red for the issue dot in both schemes. It clears 3:1 on lime and night. */
+  --px-mark: #e14c38;
+  /* #a3a3a0 is 2.53:1 on white. #686866 clears 4.5:1 on paper-200. */
+  --px-text-tertiary: #686866;
+  --px-night-950: #0e0e10;
+  --px-night-900: #17171a;
+  --px-night-800: #232327;
+  --px-night-700: #2a2a2f;
+  --px-night-600: #2c2c31;
+  --px-white: #ffffff;
+  --px-page: var(--px-white);
+  --px-surface: var(--px-paper-100);
+  --px-fill: var(--px-paper-200);
+  --px-fill-hover: var(--px-paper-300);
+  --px-raised: var(--px-white);
+  --px-lime: var(--px-lime-500);
+  --px-green: #7fd13b;
+  --px-moss: #3d8a1f;
+  --px-focus: var(--px-ink);
+  /* sm: one 2px step (buttons, pills, chips, toggles).
+     md: 2px steps to 6px (fields, rows, popovers).
+     lg: a 4px stair to 8px (cards, dialogs, frames). */
+  --px-sm: polygon(
+    0 4px,
+    2px 4px,
+    2px 2px,
+    4px 2px,
+    4px 0,
+    calc(100% - 4px) 0,
+    calc(100% - 4px) 2px,
+    calc(100% - 2px) 2px,
+    calc(100% - 2px) 4px,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 2px),
+    calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    4px calc(100% - 2px),
+    2px calc(100% - 2px),
+    2px calc(100% - 4px),
+    0 calc(100% - 4px)
+  );
+  --px-md: polygon(
+    0 6px,
+    2px 6px,
+    2px 2px,
+    6px 2px,
+    6px 0,
+    calc(100% - 6px) 0,
+    calc(100% - 6px) 2px,
+    calc(100% - 2px) 2px,
+    calc(100% - 2px) 6px,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 2px) calc(100% - 6px),
+    calc(100% - 2px) calc(100% - 2px),
+    calc(100% - 6px) calc(100% - 2px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    6px calc(100% - 2px),
+    2px calc(100% - 2px),
+    2px calc(100% - 6px),
+    0 calc(100% - 6px)
+  );
+  --px-lg: polygon(
+    0 8px,
+    2px 8px,
+    2px 4px,
+    4px 4px,
+    4px 2px,
+    8px 2px,
+    8px 0,
+    calc(100% - 8px) 0,
+    calc(100% - 8px) 2px,
+    calc(100% - 4px) 2px,
+    calc(100% - 4px) 4px,
+    calc(100% - 2px) 4px,
+    calc(100% - 2px) 8px,
+    100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 2px) calc(100% - 8px),
+    calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 8px) calc(100% - 2px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    8px calc(100% - 2px),
+    4px calc(100% - 2px),
+    4px calc(100% - 4px),
+    2px calc(100% - 4px),
+    2px calc(100% - 8px),
+    0 calc(100% - 8px)
+  );
+  /* Top stair only, so a bottom sheet sits flush on the screen edge. */
+  --px-sheet: polygon(
+    0 8px,
+    2px 8px,
+    2px 4px,
+    4px 4px,
+    4px 2px,
+    8px 2px,
+    8px 0,
+    calc(100% - 8px) 0,
+    calc(100% - 8px) 2px,
+    calc(100% - 4px) 2px,
+    calc(100% - 4px) 4px,
+    calc(100% - 2px) 4px,
+    calc(100% - 2px) 8px,
+    100% 8px,
+    100% 100%,
+    0 100%
+  );
+  --ink-outline: drop-shadow(2px 0 0 var(--ink, var(--px-ink)))
+    drop-shadow(-2px 0 0 var(--ink, var(--px-ink)))
+    drop-shadow(0 2px 0 var(--ink, var(--px-ink)))
+    drop-shadow(0 -2px 0 var(--ink, var(--px-ink)));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-wb-scheme="light"]) {
+    --px-ink: #f4f4f0;
+    /* #d93a3a is 3.93:1 on night-900. #ff7a6b (red-400) clears 4.5:1. */
+    --px-red: #ff7a6b;
+    /* #a3a3a0 clears 4.5:1 on the night surfaces. */
+    --px-text-tertiary: #a3a3a0;
+    --px-page: var(--px-night-950);
+    --px-surface: var(--px-night-900);
+    --px-fill: var(--px-night-800);
+    --px-fill-hover: var(--px-night-600);
+    --px-raised: var(--px-night-700);
+    --px-focus: var(--px-ink);
+  }
+}
+
+[data-wb-scheme="dark"] {
+  --px-ink: #f4f4f0;
+  --px-red: #ff7a6b;
+  --px-text-tertiary: #a3a3a0;
+  --px-page: var(--px-night-950);
+  --px-surface: var(--px-night-900);
+  --px-fill: var(--px-night-800);
+  --px-fill-hover: var(--px-night-600);
+  --px-raised: var(--px-night-700);
+  --px-focus: var(--px-ink);
+}
+
+.workbench {
+  --wb-font-sans: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--wb-font-sans);
+}
+
+/* Silkscreen stays at 12px or larger. Smaller sizes are hard to read. */
+.wb-kicker {
+  margin: 0;
+  font-family: "Silkscreen", var(--wb-font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.workbench
+  :is(
+    .wb-button,
+    .wb-icon-button,
+    .wb-toggle,
+    .wb-chip,
+    .wb-filter-chip,
+    .wb-status,
+    .wb-segment,
+    .wb-section-row
+  ):focus-visible {
+  outline: 3px solid var(--px-ink);
+  outline-offset: -5px;
+}
+
+/* Button. The element keeps its fill so computed background stays the ink
+   token. Corners come from the clip. A raised button's hard shadow sits on
+   the wrapper, because a filter on the clipped button would cut the shadow. */
+.workbench .wb-button {
+  border: 0;
+  border-radius: 0;
+  background: var(--px-fill);
+  color: var(--px-ink);
+  clip-path: var(--px-sm);
+}
+.workbench .wb-button[data-kind="secondary"] {
+  background: var(--px-fill);
+  border-color: transparent;
+  color: var(--px-ink);
+}
+.workbench .wb-button[data-kind="primary"] {
+  background: var(--wb-ink-fill);
+  color: var(--wb-text-inverse);
+}
+.workbench .wb-button[data-kind="primary"]:hover:not(:disabled) {
+  background: var(--px-lime-500);
+  color: var(--px-on-lime);
+}
+.workbench .wb-button[data-kind="secondary"]:hover:not(:disabled),
+.workbench .wb-button[data-kind="ghost"]:hover:not(:disabled) {
+  background: var(--px-fill-hover);
+  border-color: transparent;
+}
+.workbench .wb-button[data-kind="ghost"] {
+  background: transparent;
+}
+.workbench .wb-button[data-kind="danger"],
+.workbench .wb-button[data-kind="danger"]:hover:not(:disabled) {
+  background: var(--wb-danger-soft);
+  border-color: transparent;
+  color: var(--wb-danger-base);
+}
+.workbench .wb-button:disabled {
+  background: var(--px-fill);
+  color: var(--px-text-tertiary);
+  cursor: not-allowed;
+}
+.workbench .wb-raise {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: middle;
+  filter: drop-shadow(0 4px 0 var(--px-ink));
+}
+.workbench .wb-raise:has(> .wb-button:active:not(:disabled)) {
+  filter: drop-shadow(0 1px 0 var(--px-ink));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workbench .wb-button:active:not(:disabled) {
+    translate: 0 2px;
+  }
+}
+
+/* IconButton */
+.workbench .wb-icon-button {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--px-ink);
+  box-shadow: none;
+  clip-path: var(--px-sm);
+}
+.workbench .wb-icon-button:hover:not(:disabled),
+.workbench .wb-icon-button[data-kind="secondary"],
+.workbench .wb-icon-button[data-kind="soft"],
+.workbench .wb-icon-button[data-kind="raised"] {
+  background: var(--px-fill);
+  box-shadow: none;
+}
+.workbench .wb-icon-button:hover:not(:disabled) {
+  background: var(--px-fill-hover);
+}
+.workbench .wb-icon-button:disabled {
+  color: var(--px-text-tertiary);
+  cursor: not-allowed;
+}
+
+/* Toggle. The track and the knob are square pixels. On is lime. */
+.workbench .wb-toggle {
+  border-radius: 0;
+  background: var(--wb-line-control);
+  clip-path: var(--px-sm);
+}
+.workbench .wb-toggle[aria-checked="true"] {
+  background: var(--px-lime-500);
+}
+.workbench .wb-toggle::after {
+  border-radius: 0;
+  background: var(--px-white);
+  box-shadow: none;
+  clip-path: var(--px-sm);
+}
+.workbench .wb-toggle[aria-checked="true"]::after {
+  background: var(--px-on-lime);
+}
+
+/* Field and Area. Medium corners, inset focus, fill for the error. */
+.workbench .wb-field-box {
+  min-height: 40px;
+  border-radius: 0;
+  background: var(--px-fill);
+  clip-path: var(--px-md);
+}
+.workbench .wb-field-box:focus-within {
+  background: var(--px-fill);
+  outline: 0;
+  box-shadow: inset 0 0 0 3px var(--px-ink);
+}
+.workbench .wb-field[data-invalid] .wb-field-box {
+  background: var(--wb-danger-soft);
+  outline: 0;
+  box-shadow: inset 0 0 0 3px var(--wb-danger-base);
+}
+.workbench .wb-field-counter {
+  color: var(--px-text-tertiary);
+}
+
+/* Chip, FilterChip, StatusPill */
+.workbench .wb-chip,
+.workbench .wb-filter-chip,
+.workbench .wb-status {
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--px-sm);
+}
+.workbench .wb-chip {
+  background: var(--px-fill);
+}
+.workbench .wb-chip-remove {
+  border-radius: 0;
+}
+.workbench .wb-chip-remove:focus-visible {
+  outline: 3px solid var(--px-ink);
+  outline-offset: -4px;
+}
+.workbench .wb-filter-chip {
+  background: var(--px-fill);
+  color: var(--wb-text-secondary);
+}
+.workbench .wb-filter-chip[aria-pressed="true"] {
+  background: var(--px-lime-500);
+  color: var(--px-on-lime);
+}
+.workbench .wb-status {
+  font-family: var(--wb-font-mono);
+}
+.workbench .wb-status::before {
+  border-radius: 0;
+}
+
+/* SectionRow. At least 40px. Selection is a lime fill, not a blue ring. */
+.workbench .wb-section-row {
+  min-height: 40px;
+  border: 0;
+  border-radius: 0;
+  background: var(--px-raised);
+  clip-path: var(--px-md);
+}
+.workbench .wb-section-row:hover {
+  background: var(--px-fill);
+}
+.workbench .wb-section-row-tile {
+  border-radius: 0;
+  background: var(--px-fill);
+  clip-path: var(--px-sm);
+}
+.workbench .wb-section-row[aria-current="true"],
+.workbench .wb-section-row[aria-current="true"]:focus-visible {
+  background: var(--px-lime-100);
+  outline: 3px solid transparent;
+  outline-offset: -5px;
+  color: var(--px-on-lime);
+}
+.workbench .wb-section-row[aria-current="true"]:focus-visible {
+  outline-color: var(--px-ink);
+}
+.workbench .wb-section-row[aria-current="true"] .wb-section-row-tile {
+  background: var(--px-raised);
+}
+.workbench .wb-section-row[aria-current="true"] .wb-section-row-name,
+.workbench .wb-section-row[aria-current="true"] .wb-section-row-meta {
+  color: var(--px-on-lime);
+}
+.workbench .wb-section-row-issue {
+  border-radius: 0;
+  background: var(--px-mark);
+}
+
+/* Segmented control */
+.workbench .wb-segmented,
+.workbench .wb-segmented[data-size="s"] {
+  border: 0;
+  border-radius: 0;
+  background: var(--px-fill);
+  clip-path: var(--px-sm);
+}
+.workbench .wb-segment {
+  border-radius: 0;
+  clip-path: var(--px-sm);
+}
+.workbench .wb-segmented .wb-segment[aria-checked="true"] {
+  background: var(--px-lime-500);
+  box-shadow: none;
+  color: var(--px-on-lime);
+}
+
+@media (max-width: 1024px) {
+  .workbench .wb-segmented[data-size="s"] .wb-segment {
+    width: 32px;
+    height: 32px;
+  }
+  .workbench .wb-button[data-size="s"] {
+    height: 32px;
+  }
+}
+
+/* Popover. The frame carries the hard shadow; the panel is clipped. */
+.workbench .wb-popover-frame {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  display: flex;
+  max-width: min(400px, calc(100vw - 32px));
+  filter: drop-shadow(0 4px 0 var(--px-ink));
+}
+.workbench .wb-popover-frame[data-align="start"] {
+  left: 0;
+}
+.workbench .wb-popover-frame[data-align="end"] {
+  right: 0;
+}
+.workbench .wb-popover {
+  position: relative;
+  top: auto;
+  right: auto;
+  left: auto;
+  border: 0;
+  border-radius: 0;
+  background: var(--px-raised);
+  box-shadow: none;
+  clip-path: var(--px-md);
+}
+
+/* Dialog. Same split: frame shadow, clipped panel. */
+.workbench .wb-dialog-frame {
+  position: relative;
+  width: min(var(--wb-dialog-width, 578px), 100%);
+  filter: drop-shadow(0 4px 0 var(--px-ink));
+}
+.workbench .wb-dialog {
+  width: 100%;
+  border-radius: 0;
+  background: var(--px-raised);
+  box-shadow: none;
+  clip-path: var(--px-lg);
+}
+
+@media (max-width: 640px) {
+  .workbench .wb-dialog-frame {
+    width: 100%;
+    filter: none;
+  }
+  .workbench .wb-dialog {
+    border-radius: 0;
+    background: var(--px-page);
+    clip-path: var(--px-sheet);
+  }
+}

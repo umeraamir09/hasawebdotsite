@@ -101,6 +101,13 @@ describe("Button and IconButton", () => {
     );
   });
 
+  it("puts a raised button's shadow on a wrapper around the clipped control", () => {
+    const view = render(<Button raised>Publish</Button>);
+    const button = view.querySelector("button");
+    expect(button?.dataset.raised).toBe("true");
+    expect(button?.parentElement?.className).toBe("wb-raise");
+  });
+
   it("does not act while disabled", () => {
     const onClick = vi.fn();
     const view = render(
@@ -362,6 +369,7 @@ describe("Popover", () => {
     trigger.focus();
     click(trigger);
     const panel = byRole("dialog", "Publish checklist");
+    expect(panel.parentElement?.className).toBe("wb-popover-frame");
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     expect(trigger.getAttribute("aria-controls")).toBe(panel.id);
     expect(active()?.textContent).toBe("Fix contact");
@@ -433,6 +441,7 @@ describe("Dialog", () => {
     render(<Harness />);
     open();
     const dialog = byRole("dialog");
+    expect(dialog.parentElement?.className).toBe("wb-dialog-frame");
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(
       document.getElementById(dialog.getAttribute("aria-labelledby") ?? "")

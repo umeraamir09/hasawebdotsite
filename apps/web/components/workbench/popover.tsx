@@ -92,17 +92,18 @@ export function Popover({
         "aria-haspopup": "dialog",
       })}
       {open ? (
-        <div
-          ref={panelRef}
-          id={id}
-          role="dialog"
-          aria-label={label}
-          tabIndex={-1}
-          className="wb-popover"
-          data-align={align}
-          onKeyDown={closeOnEscape}
-        >
-          {children}
+        <div className="wb-popover-frame" data-align={align}>
+          <div
+            ref={panelRef}
+            id={id}
+            role="dialog"
+            aria-label={label}
+            tabIndex={-1}
+            className="wb-popover"
+            onKeyDown={closeOnEscape}
+          >
+            {children}
+          </div>
         </div>
       ) : null}
     </span>
