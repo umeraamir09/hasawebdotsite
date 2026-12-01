@@ -42,6 +42,9 @@ export function DraftTextField({
   const onChange = (
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
+    // A collapsed card keeps its fields mounted. Ignore a change that did not
+    // come from the focused control, so hiding the card cannot clear a value.
+    if (document.activeElement !== event.currentTarget) return;
     setTouched(true);
     if (editEditorField(controller, path, event.target.value)) onEdited?.();
   };

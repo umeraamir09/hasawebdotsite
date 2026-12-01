@@ -152,9 +152,9 @@ function EntryCard({
         />
         {item.actions}
       </div>
-      {item.expanded ? (
-        <div className="entry-card-body">{item.body}</div>
-      ) : null}
+      <div className="entry-card-body" hidden={!item.expanded}>
+        {item.body}
+      </div>
     </li>
   );
 }
