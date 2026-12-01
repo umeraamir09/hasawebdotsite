@@ -39,6 +39,28 @@ describe("custom color appearance", () => {
   });
 });
 
+describe("theme graph colors", () => {
+  it("sets data-graph-theme only while graphTheme is on", () => {
+    const themed = displayAppearance({
+      ...DEFAULT_APPEARANCE,
+      graphTheme: true,
+    });
+    expect(themed).toEqual({ ...DEFAULT_APPEARANCE, graphTheme: true });
+    expect(appearanceAttributes(themed)["data-graph-theme"]).toBe("on");
+    expect(appearanceAttributes(DEFAULT_APPEARANCE)).not.toHaveProperty(
+      "data-graph-theme",
+    );
+    const root = document.documentElement;
+    applyAppearance(root, themed);
+    expect(root.dataset.graphTheme).toBe("on");
+    applyAppearance(root, DEFAULT_APPEARANCE);
+    expect(root.hasAttribute("data-graph-theme")).toBe(false);
+    applyAppearance(root, themed);
+    clearAppearance(root);
+    expect(root.getAttributeNames()).toEqual([]);
+  });
+});
+
 describe("visitor light/dark switch", () => {
   it("marks a fixed mode on the document only when the switch is off", () => {
     expect(

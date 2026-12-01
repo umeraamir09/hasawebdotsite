@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import appearanceCatalog from "../catalog.json";
-import { PORTFOLIO_TOKENS } from "./palette";
+import { heatColors, PORTFOLIO_TOKENS } from "./palette";
 
 // Parity between the approved catalog and the generated renderer platform
 // files that both the editor preview and published pages load.
@@ -48,6 +48,10 @@ describe("renderer preset and font assets", () => {
         expect(light).toContain(`--pf-${token}: ${theme.light[key]};`);
         expect(dark).toContain(`--pf-${token}: ${theme.dark[key]};`);
       }
+      for (const [index, value] of heatColors(theme.light, "light").entries())
+        expect(light).toContain(`--pf-theme-heat-${index + 1}: ${value};`);
+      for (const [index, value] of heatColors(theme.dark, "dark").entries())
+        expect(dark).toContain(`--pf-theme-heat-${index + 1}: ${value};`);
       expect(css).toContain(
         `${root}[data-initial-mode="dark"]:not(\n  [data-color-mode="light"]\n)`,
       );
@@ -83,11 +87,36 @@ describe("renderer preset and font assets", () => {
         expect(block).toContain(
           `--pf-${name}: var(--pf-custom-${mode}-${name});`,
         );
+      for (const level of [1, 2, 3, 4])
+        expect(block).toContain(
+          `--pf-theme-heat-${level}: var(--pf-custom-${mode}-heat-${level});`,
+        );
     }
     // The custom rules follow every preset rule they override.
     expect(css.indexOf(`${root} {`)).toBeGreaterThan(
       css.lastIndexOf('[data-theme="'),
     );
+  });
+
+  it("keeps the graph levels green unless data-graph-theme is on", () => {
+    const css = read("packages/components/static/portfolio.css").toString();
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*--pf-heat-[^{}]*)\}/g)]
+      .filter(([, , body]) => /--pf-heat-\d:/.test(body ?? ""))
+      .map(([, selector, body]) => [
+        selector?.split("*/").at(-1)?.trim(),
+        body,
+      ]);
+    expect(rules.map(([selector]) => selector)).toEqual([
+      ":root",
+      ':root[data-graph-theme="on"]',
+    ]);
+    expect(rules[0]?.[1]).toContain(
+      "--pf-heat-1: light-dark(#9be9a8, #033a16);",
+    );
+    for (const level of [1, 2, 3, 4])
+      expect(rules[1]?.[1]).toContain(
+        `--pf-heat-${level}: var(--pf-theme-heat-${level});`,
+      );
   });
 
   it("self-hosts each approved font with matching platform bytes", () => {

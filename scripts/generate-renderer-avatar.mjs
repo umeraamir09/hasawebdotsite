@@ -3,6 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { heatColors } from "../packages/theme/src/heat.js";
 
 const catalog = JSON.parse(readFileSync("packages/theme/catalog.json", "utf8"));
 const fontFile = (font) => font.asset.split("/").at(-1);
@@ -115,10 +116,17 @@ const portfolioTokens = {
   link: "link",
   focus: "focus",
 };
-const tokens = (palette) =>
-  Object.entries(portfolioTokens)
-    .map(([name, key]) => `--pf-${name}:${palette[key]};`)
-    .join("");
+// `--pf-theme-heat-*` are the contribution graph levels painted from the
+// theme; portfolio.css uses them only under data-graph-theme="on".
+const tokens = (palette, mode) =>
+  [
+    ...Object.entries(portfolioTokens).map(
+      ([name, key]) => `--pf-${name}:${palette[key]};`,
+    ),
+    ...heatColors(palette, mode).map(
+      (value, index) => `--pf-theme-heat-${index + 1}:${value};`,
+    ),
+  ].join("");
 // Attributes on <html>: data-theme and data-font select the saved preset and
 // font, data-initial-mode is the owner's saved mode and data-color-mode is
 // the visitor's choice. All but the last are in the server-rendered HTML.
@@ -139,9 +147,9 @@ const themeRules = catalog.themes
             : `${root}${suffix}`,
         )
         .join(",");
-    const dark = `color-scheme:dark;${tokens(theme.dark)}`;
+    const dark = `color-scheme:dark;${tokens(theme.dark, "dark")}`;
     return [
-      `${roots.join(",")} { color-scheme:light;${tokens(theme.light)} }`,
+      `${roots.join(",")} { color-scheme:light;${tokens(theme.light, "light")} }`,
       `@media (prefers-color-scheme:dark) { ${scoped(':not([data-color-mode="light"]):not([data-initial-mode="light"])')} { ${dark} } }`,
       `${scoped('[data-initial-mode="dark"]:not([data-color-mode="light"])')} { ${dark} }`,
       `${scoped('[data-color-mode="dark"]')} { ${dark} }`,
@@ -154,9 +162,15 @@ const themeRules = catalog.themes
 // attribute makes each rule outrank the preset rule for the same mode.
 const customRoot = ":root[data-theme][data-custom-color]";
 const customTokens = (mode) =>
-  Object.keys(portfolioTokens)
-    .map((name) => `--pf-${name}:var(--pf-custom-${mode}-${name});`)
-    .join("");
+  [
+    ...Object.keys(portfolioTokens).map(
+      (name) => `--pf-${name}:var(--pf-custom-${mode}-${name});`,
+    ),
+    ...[1, 2, 3, 4].map(
+      (level) =>
+        `--pf-theme-heat-${level}:var(--pf-custom-${mode}-heat-${level});`,
+    ),
+  ].join("");
 const customDark = `color-scheme:dark;${customTokens("dark")}`;
 const customRules = [
   `${customRoot} { color-scheme:light;${customTokens("light")} }`,

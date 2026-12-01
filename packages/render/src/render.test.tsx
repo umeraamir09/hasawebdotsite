@@ -927,6 +927,30 @@ describe("saved preset appearance", () => {
     ).toBeUndefined();
   });
 
+  it("marks theme graph colors on the document only when the owner chose them", () => {
+    const opening = (html: string) => html.slice(0, html.indexOf("<head>"));
+    const themed = opening(
+      shellFor({ ...DEFAULT_APPEARANCE, graphTheme: true }),
+    );
+    expect(themed).toMatch(
+      /^<!doctype html><html lang="en" data-theme="leaf" data-font="[a-z-]+" data-initial-mode="[a-z]+" data-graph-theme="on">$/,
+    );
+    expect(opening(shellFor(DEFAULT_APPEARANCE))).not.toContain(
+      "data-graph-theme",
+    );
+    // A draft saved before the setting existed, or with the switch off, has
+    // no graphTheme and keeps the green graph.
+    expect(
+      displayAppearance({ ...DEFAULT_APPEARANCE, graphTheme: false }),
+    ).toEqual(DEFAULT_APPEARANCE);
+    expect(() =>
+      shellFor({
+        ...DEFAULT_APPEARANCE,
+        graphTheme: false,
+      } as unknown as AppearanceModel),
+    ).toThrow();
+  });
+
   it("links the retained palette stylesheet only with a custom color", () => {
     const custom = { ...DEFAULT_APPEARANCE, customColor: "#4285fa" };
     const html = documentShell({

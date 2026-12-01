@@ -14,6 +14,14 @@
   --pf-heat-3: light-dark(#30a14e, #2ea043);
   --pf-heat-4: light-dark(#216e39, #56d364);
 }
+/* With appearance.graphTheme the graph levels follow the theme. themes.css
+   sets --pf-theme-heat-* for each preset and custom color in both modes. */
+:root[data-graph-theme="on"] {
+  --pf-heat-1: var(--pf-theme-heat-1);
+  --pf-heat-2: var(--pf-theme-heat-2);
+  --pf-heat-3: var(--pf-theme-heat-3);
+  --pf-heat-4: var(--pf-theme-heat-4);
+}
 * {
   box-sizing: border-box;
 }
