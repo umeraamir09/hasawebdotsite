@@ -336,9 +336,18 @@ export async function checkRoleClockJourney({
 
       for (const colorScheme of ["light", "dark"]) {
         await tab.emulateMedia({ colorScheme, reducedMotion: "no-preference" });
-        await preview().waitForFunction(
-          () => document.querySelector(".pf-clock[data-ready]") !== null,
-        );
+        // The clock is already ready from the previous scheme. Wait until the
+        // preview's theme tokens have followed the new color scheme.
+        await preview().waitForFunction((scheme) => {
+          const link = getComputedStyle(document.documentElement)
+            .getPropertyValue("--pf-link")
+            .trim()
+            .toLowerCase();
+          return (
+            document.querySelector(".pf-clock[data-ready]") !== null &&
+            link === (scheme === "dark" ? "#bdeb70" : "#365414")
+          );
+        }, colorScheme);
         const inPreview = await preview().evaluate(roleClockState);
         assert.deepEqual(inPreview.roles, ["Developer", "Web Designer"]);
         assert.equal(inPreview.typing, true);
