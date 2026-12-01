@@ -427,6 +427,10 @@
   max-width: min(400px, calc(100vw - 32px));
   filter: drop-shadow(0 4px 0 var(--px-ink));
 }
+/* Author display beats the user-agent [hidden] rule, so a kept panel stays painted. */
+.workbench .wb-popover-frame[hidden] {
+  display: none;
+}
 .workbench .wb-popover-frame[data-align="start"] {
   left: 0;
 }

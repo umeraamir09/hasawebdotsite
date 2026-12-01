@@ -283,6 +283,7 @@ describe("Pixel town tokens", () => {
     expect(pixelCss).toContain("background: var(--px-lime-500)");
     expect(pixelCss).toContain("box-shadow: inset 0 0 0 3px var(--px-ink)");
     expect(pixelCss).toContain("filter: drop-shadow(0 4px 0 var(--px-ink))");
+    expect(pixelCss).toContain(".wb-popover-frame[hidden]");
     expect(pixelCss).toContain(
       '--wb-font-sans: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;',
     );
