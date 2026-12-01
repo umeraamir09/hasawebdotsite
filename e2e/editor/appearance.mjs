@@ -507,7 +507,7 @@ export async function checkAppearanceJourney({
           delete root.dataset.colorMode;
           return { properties, painted };
         });
-        assert.equal(Object.keys(customPreview.properties).length, 20);
+        assert.equal(Object.keys(customPreview.properties).length, 28);
         assert.equal(
           customPreview.painted.light,
           rgb(customPreview.properties["--pf-custom-light-page"]),
@@ -628,6 +628,54 @@ export async function checkAppearanceJourney({
           false,
         );
         await tab.evaluate(() => localStorage.clear());
+        // The graph switch paints the levels from the custom color's accent
+        // in the preview at once, and on the public page after Publish.
+        const heat = (target) =>
+          target.evaluate(() => {
+            const probe = document.createElement("span");
+            document.body.append(probe);
+            const colors = [1, 2, 3, 4].map((level) => {
+              probe.style.background = `var(--pf-heat-${level})`;
+              return getComputedStyle(probe).backgroundColor;
+            });
+            probe.remove();
+            return colors;
+          });
+        const themedHeat = [1, 2, 3, 4].map((level) =>
+          rgb(customPreview.properties[`--pf-custom-dark-heat-${level}`]),
+        );
+        assert.notDeepEqual(await heat(tab), themedHeat, "green before");
+        await openPanel(page, "Style");
+        await panel
+          .getByRole("switch", { name: "Color the graph with the theme" })
+          .click();
+        await preview().waitForFunction(
+          () => document.documentElement.dataset.graphTheme === "on",
+        );
+        assert.deepEqual(await heat(preview()), themedHeat);
+        await flush();
+        assert.deepEqual((await saved()).appearance, {
+          themeId: "coffee",
+          fontId: "manrope",
+          colorMode: "dark",
+          customColor: "#285acb",
+          modeToggle: false,
+          graphTheme: true,
+        });
+        await tab.goto(`${site}/`);
+        assert.notDeepEqual(
+          await heat(tab),
+          themedHeat,
+          "the public page stays green until Publish",
+        );
+        await publish();
+        assert.match(
+          await (await publicRead(`${site}/`)).text(),
+          /^<!doctype html><html lang="en" data-theme="coffee" data-font="manrope" data-initial-mode="dark" data-custom-color="#285acb" data-mode-toggle="off" data-graph-theme="on"><head>/,
+        );
+        await tab.goto(`${site}/`);
+        await tab.waitForURL(`${site}/`);
+        assert.deepEqual(await heat(tab), themedHeat);
         // Reset restores the preset palette in the preview at once.
         await openPanel(page, "Style");
         await panel

@@ -3,8 +3,9 @@ import { customPaletteProperties } from "@hasaweb/theme/palette";
 import { z } from "zod";
 
 // Saved appearance as the renderer displays it: the preset, font and initial
-// mode, the custom color seed when the owner chose one, and `modeToggle:
-// false` when visitors get no light/dark button. The selected
+// mode, the custom color seed when the owner chose one, `modeToggle: false`
+// when visitors get no light/dark button, and `graphTheme: true` when the
+// contribution graph takes its colors from the theme. The selected
 // avatar decoration is projected with the profile (see `displayDecoration`).
 const ids = <T extends { id: string }>(items: readonly T[]) =>
   items.map((item) => item.id) as [string, ...string[]];
@@ -23,6 +24,7 @@ export const appearanceModelSchema = z.strictObject({
     .regex(/^#[0-9a-f]{6}$/)
     .optional(),
   modeToggle: z.literal(false).optional(),
+  graphTheme: z.literal(true).optional(),
 });
 export type AppearanceModel = z.infer<typeof appearanceModelSchema>;
 
@@ -46,6 +48,7 @@ export function displayAppearance(saved: {
   colorMode: string;
   customColor?: string | undefined;
   modeToggle?: boolean | undefined;
+  graphTheme?: boolean | undefined;
 }): AppearanceModel {
   const customColor = saved.customColor?.toLowerCase();
   return {
@@ -62,6 +65,7 @@ export function displayAppearance(saved: {
       ? (saved.colorMode as ColorMode)
       : DEFAULT_APPEARANCE.colorMode,
     ...(saved.modeToggle === false ? { modeToggle: false as const } : {}),
+    ...(saved.graphTheme === true ? { graphTheme: true as const } : {}),
   };
 }
 
@@ -71,7 +75,8 @@ export function displayAppearance(saved: {
 // theme rules to the `--pf-custom-*` properties, which a published page gets
 // from its retained palette stylesheet. `data-mode-toggle="off"` hides the
 // visitor's light/dark button and makes the platform script ignore a stored
-// choice, so every visitor sees the owner's mode.
+// choice, so every visitor sees the owner's mode. `data-graph-theme="on"`
+// paints the contribution graph levels from the theme instead of GitHub green.
 export function appearanceAttributes(input: unknown): Record<string, string> {
   const appearance = appearanceModelSchema.parse(input);
   return {
@@ -82,6 +87,7 @@ export function appearanceAttributes(input: unknown): Record<string, string> {
       ? { "data-custom-color": appearance.customColor }
       : {}),
     ...(appearance.modeToggle === false ? { "data-mode-toggle": "off" } : {}),
+    ...(appearance.graphTheme ? { "data-graph-theme": "on" } : {}),
   };
 }
 
@@ -109,8 +115,8 @@ export function applyAppearance(
   const attributes = appearanceAttributes(appearance ?? DEFAULT_APPEARANCE);
   for (const [name, value] of Object.entries(attributes))
     element.setAttribute(name, value);
-  if (!attributes["data-mode-toggle"])
-    element.removeAttribute("data-mode-toggle");
+  for (const name of ["data-mode-toggle", "data-graph-theme"])
+    if (!attributes[name]) element.removeAttribute(name);
   const custom = appearance?.customColor;
   if (custom) {
     for (const [name, value] of customPaletteProperties(custom))
@@ -128,6 +134,7 @@ export function clearAppearance(element: AppearanceTarget): void {
     "data-font",
     "data-initial-mode",
     "data-mode-toggle",
+    "data-graph-theme",
   ])
     element.removeAttribute(name);
   clearCustomPalette(element);

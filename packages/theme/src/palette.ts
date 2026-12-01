@@ -7,6 +7,9 @@ import {
   wcagContrast,
 } from "culori";
 import catalog from "../catalog.json";
+import { heatColors } from "./heat.js";
+
+export { heatColors };
 
 export type Palette = (typeof catalog.themes)[number]["light"];
 export type PaletteToken = keyof Palette;
@@ -315,17 +318,24 @@ export const PORTFOLIO_TOKENS = {
 
 /**
  * The custom properties a custom color sets on the document element, in a
- * fixed order. The preview sets them through the CSSOM; publication retains
- * them as a stylesheet from `customPaletteCss`.
+ * fixed order: the portfolio tokens, then the four theme graph levels, for
+ * light and then dark. The preview sets them through the CSSOM; publication
+ * retains them as a stylesheet from `customPaletteCss`.
  */
 export function customPaletteProperties(seed: string): [string, string][] {
   const palette = generatePalette(seed);
-  return (["light", "dark"] as const).flatMap((mode) =>
-    Object.entries(PORTFOLIO_TOKENS).map(([name, token]): [string, string] => [
-      `--pf-custom-${mode}-${name}`,
-      palette[mode][token],
+  return (["light", "dark"] as const).flatMap((mode): [string, string][] => [
+    ...Object.entries(PORTFOLIO_TOKENS).map(
+      ([name, token]): [string, string] => [
+        `--pf-custom-${mode}-${name}`,
+        palette[mode][token],
+      ],
+    ),
+    ...heatColors(palette[mode], mode).map((value, index): [string, string] => [
+      `--pf-custom-${mode}-heat-${index + 1}`,
+      value,
     ]),
-  );
+  ]);
 }
 
 /** The retained stylesheet that delivers a custom palette to a published page. */

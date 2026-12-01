@@ -5,7 +5,9 @@ import { appearanceCatalog } from "@hasaweb/theme";
 import {
   type GeneratedPalette,
   generatePalette,
+  heatColors,
   type PaletteMode,
+  resolvePalette,
   seedMode,
 } from "@hasaweb/theme/palette";
 import { useEffect, useId, useMemo, useState } from "react";
@@ -56,6 +58,14 @@ export function withModeToggle(
     colorMode: rest.colorMode === "system" ? fixed : rest.colorMode,
   };
 }
+// The graph setting is stored only when on, like `modeToggle: false`.
+export function withGraphTheme(
+  appearance: Appearance,
+  enabled: boolean,
+): Appearance {
+  const { graphTheme: _, ...rest } = appearance;
+  return enabled ? { ...rest, graphTheme: true } : rest;
+}
 
 /** Style (Figma 413:6305): theme, custom color, mode and font. */
 export function AppearanceControls({
@@ -86,6 +96,13 @@ export function AppearanceControls({
   );
   const custom = appearance.customColor;
   const toggle = appearance.modeToggle !== false;
+  const sampleMode = appearance.colorMode === "dark" ? "dark" : "light";
+  const heat = preset
+    ? heatColors(
+        resolvePalette({ themeId: preset.id, customColor: custom })[sampleMode],
+        sampleMode,
+      )
+    : undefined;
   return (
     <div className="style-panel">
       <fieldset className="style-group" data-publication-field="themeId">
@@ -214,6 +231,29 @@ export function AppearanceControls({
             checked={toggle}
             disabled={disabled}
             onCheckedChange={(next) => save(withModeToggle(appearance, next))}
+          />
+        </div>
+        <div className="style-switch">
+          <span className="style-switch-sample" aria-hidden="true">
+            {heat && (
+              <span className="style-graph-sample">
+                {heat.map((color) => (
+                  <span
+                    key={color}
+                    style={{ "--heat": color } as React.CSSProperties}
+                  />
+                ))}
+              </span>
+            )}
+          </span>
+          <span className="style-switch-name" id={`${id}-graph-theme`}>
+            Color the graph with the theme
+          </span>
+          <Toggle
+            aria-labelledby={`${id}-graph-theme`}
+            checked={appearance.graphTheme === true}
+            disabled={disabled}
+            onCheckedChange={(next) => save(withGraphTheme(appearance, next))}
           />
         </div>
       </div>

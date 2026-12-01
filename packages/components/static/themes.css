@@ -44,6 +44,10 @@
   --pf-accent: #bdeb70;
   --pf-link: #365414;
   --pf-focus: #365414;
+  --pf-theme-heat-1: #b6e469;
+  --pf-theme-heat-2: #8bb637;
+  --pf-theme-heat-3: #638900;
+  --pf-theme-heat-4: #425d00;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]):not([data-color-mode="light"]):not(
@@ -63,6 +67,10 @@
     --pf-accent: #bdeb70;
     --pf-link: #bdeb70;
     --pf-focus: #bdeb70;
+    --pf-theme-heat-1: #415c00;
+    --pf-theme-heat-2: #5e8200;
+    --pf-theme-heat-3: #7ea926;
+    --pf-theme-heat-4: #a3d054;
   }
 }
 :root:not([data-theme])[data-initial-mode="dark"]:not(
@@ -82,6 +90,10 @@
   --pf-accent: #bdeb70;
   --pf-link: #bdeb70;
   --pf-focus: #bdeb70;
+  --pf-theme-heat-1: #415c00;
+  --pf-theme-heat-2: #5e8200;
+  --pf-theme-heat-3: #7ea926;
+  --pf-theme-heat-4: #a3d054;
 }
 :root:not([data-theme])[data-color-mode="dark"],
 :root[data-theme="leaf"][data-color-mode="dark"] {
@@ -96,6 +108,10 @@
   --pf-accent: #bdeb70;
   --pf-link: #bdeb70;
   --pf-focus: #bdeb70;
+  --pf-theme-heat-1: #415c00;
+  --pf-theme-heat-2: #5e8200;
+  --pf-theme-heat-3: #7ea926;
+  --pf-theme-heat-4: #a3d054;
 }
 :root[data-theme="violet"] {
   color-scheme: light;
@@ -109,6 +125,10 @@
   --pf-accent: #7934ad;
   --pf-link: #68368e;
   --pf-focus: #68368e;
+  --pf-theme-heat-1: #dbb9ff;
+  --pf-theme-heat-2: #bd7df7;
+  --pf-theme-heat-3: #9454ca;
+  --pf-theme-heat-4: #6d299e;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="violet"]:not([data-color-mode="light"]):not(
@@ -125,6 +145,10 @@
     --pf-accent: #d19af4;
     --pf-link: #e4b8ff;
     --pf-focus: #e4b8ff;
+    --pf-theme-heat-1: #7e4a9d;
+    --pf-theme-heat-2: #9d68bd;
+    --pf-theme-heat-3: #bc86de;
+    --pf-theme-heat-4: #dca6ff;
   }
 }
 :root[data-theme="violet"][data-initial-mode="dark"]:not(
@@ -141,6 +165,10 @@
   --pf-accent: #d19af4;
   --pf-link: #e4b8ff;
   --pf-focus: #e4b8ff;
+  --pf-theme-heat-1: #7e4a9d;
+  --pf-theme-heat-2: #9d68bd;
+  --pf-theme-heat-3: #bc86de;
+  --pf-theme-heat-4: #dca6ff;
 }
 :root[data-theme="violet"][data-color-mode="dark"] {
   color-scheme: dark;
@@ -154,6 +182,10 @@
   --pf-accent: #d19af4;
   --pf-link: #e4b8ff;
   --pf-focus: #e4b8ff;
+  --pf-theme-heat-1: #7e4a9d;
+  --pf-theme-heat-2: #9d68bd;
+  --pf-theme-heat-3: #bc86de;
+  --pf-theme-heat-4: #dca6ff;
 }
 :root[data-theme="clay"] {
   color-scheme: light;
@@ -167,6 +199,10 @@
   --pf-accent: #c83b20;
   --pf-link: #a52d19;
   --pf-focus: #a52d19;
+  --pf-theme-heat-1: #ffbdae;
+  --pf-theme-heat-2: #ff7256;
+  --pf-theme-heat-3: #ce4329;
+  --pf-theme-heat-4: #981b00;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="clay"]:not([data-color-mode="light"]):not(
@@ -183,6 +219,10 @@
     --pf-accent: #ffa56b;
     --pf-link: #ffba8c;
     --pf-focus: #ffba8c;
+    --pf-theme-heat-1: #944700;
+    --pf-theme-heat-2: #b86427;
+    --pf-theme-heat-3: #db844a;
+    --pf-theme-heat-4: #ffa56b;
   }
 }
 :root[data-theme="clay"][data-initial-mode="dark"]:not(
@@ -199,6 +239,10 @@
   --pf-accent: #ffa56b;
   --pf-link: #ffba8c;
   --pf-focus: #ffba8c;
+  --pf-theme-heat-1: #944700;
+  --pf-theme-heat-2: #b86427;
+  --pf-theme-heat-3: #db844a;
+  --pf-theme-heat-4: #ffa56b;
 }
 :root[data-theme="clay"][data-color-mode="dark"] {
   color-scheme: dark;
@@ -212,6 +256,10 @@
   --pf-accent: #ffa56b;
   --pf-link: #ffba8c;
   --pf-focus: #ffba8c;
+  --pf-theme-heat-1: #944700;
+  --pf-theme-heat-2: #b86427;
+  --pf-theme-heat-3: #db844a;
+  --pf-theme-heat-4: #ffa56b;
 }
 :root[data-theme="matcha"] {
   color-scheme: light;
@@ -225,6 +273,10 @@
   --pf-accent: #6b770e;
   --pf-link: #4c5509;
   --pf-focus: #4c5509;
+  --pf-theme-heat-1: #ccdb7e;
+  --pf-theme-heat-2: #a0ae51;
+  --pf-theme-heat-3: #768321;
+  --pf-theme-heat-4: #4f5900;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="matcha"]:not([data-color-mode="light"]):not(
@@ -241,6 +293,10 @@
     --pf-accent: #bdca6a;
     --pf-link: #c4d183;
     --pf-focus: #c4d183;
+    --pf-theme-heat-1: #575f00;
+    --pf-theme-heat-2: #768119;
+    --pf-theme-heat-3: #98a343;
+    --pf-theme-heat-4: #bac767;
   }
 }
 :root[data-theme="matcha"][data-initial-mode="dark"]:not(
@@ -257,6 +313,10 @@
   --pf-accent: #bdca6a;
   --pf-link: #c4d183;
   --pf-focus: #c4d183;
+  --pf-theme-heat-1: #575f00;
+  --pf-theme-heat-2: #768119;
+  --pf-theme-heat-3: #98a343;
+  --pf-theme-heat-4: #bac767;
 }
 :root[data-theme="matcha"][data-color-mode="dark"] {
   color-scheme: dark;
@@ -270,6 +330,10 @@
   --pf-accent: #bdca6a;
   --pf-link: #c4d183;
   --pf-focus: #c4d183;
+  --pf-theme-heat-1: #575f00;
+  --pf-theme-heat-2: #768119;
+  --pf-theme-heat-3: #98a343;
+  --pf-theme-heat-4: #bac767;
 }
 :root[data-theme="strawberry"] {
   color-scheme: light;
@@ -283,6 +347,10 @@
   --pf-accent: #b10a09;
   --pf-link: #a3151a;
   --pf-focus: #a3151a;
+  --pf-theme-heat-1: #ffbfb5;
+  --pf-theme-heat-2: #ff7362;
+  --pf-theme-heat-3: #cf4236;
+  --pf-theme-heat-4: #9e0103;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="strawberry"]:not([data-color-mode="light"]):not(
@@ -299,6 +367,10 @@
     --pf-accent: #f5b8a6;
     --pf-link: #ffb5a5;
     --pf-focus: #ffb5a5;
+    --pf-theme-heat-1: #823e2a;
+    --pf-theme-heat-2: #a85f4a;
+    --pf-theme-heat-3: #ce836c;
+    --pf-theme-heat-4: #f6a790;
   }
 }
 :root[data-theme="strawberry"][data-initial-mode="dark"]:not(
@@ -315,6 +387,10 @@
   --pf-accent: #f5b8a6;
   --pf-link: #ffb5a5;
   --pf-focus: #ffb5a5;
+  --pf-theme-heat-1: #823e2a;
+  --pf-theme-heat-2: #a85f4a;
+  --pf-theme-heat-3: #ce836c;
+  --pf-theme-heat-4: #f6a790;
 }
 :root[data-theme="strawberry"][data-color-mode="dark"] {
   color-scheme: dark;
@@ -328,6 +404,10 @@
   --pf-accent: #f5b8a6;
   --pf-link: #ffb5a5;
   --pf-focus: #ffb5a5;
+  --pf-theme-heat-1: #823e2a;
+  --pf-theme-heat-2: #a85f4a;
+  --pf-theme-heat-3: #ce836c;
+  --pf-theme-heat-4: #f6a790;
 }
 :root[data-theme="coffee"] {
   color-scheme: light;
@@ -341,6 +421,10 @@
   --pf-accent: #6d3b17;
   --pf-link: #69370e;
   --pf-focus: #69370e;
+  --pf-theme-heat-1: #ffc29c;
+  --pf-theme-heat-2: #d69368;
+  --pf-theme-heat-3: #a8693e;
+  --pf-theme-heat-4: #7c4012;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="coffee"]:not([data-color-mode="light"]):not(
@@ -357,6 +441,10 @@
     --pf-accent: #e7b272;
     --pf-link: #efc793;
     --pf-focus: #efc793;
+    --pf-theme-heat-1: #6c4400;
+    --pf-theme-heat-2: #966623;
+    --pf-theme-heat-3: #be8b4b;
+    --pf-theme-heat-4: #e8b373;
   }
 }
 :root[data-theme="coffee"][data-initial-mode="dark"]:not(
@@ -373,6 +461,10 @@
   --pf-accent: #e7b272;
   --pf-link: #efc793;
   --pf-focus: #efc793;
+  --pf-theme-heat-1: #6c4400;
+  --pf-theme-heat-2: #966623;
+  --pf-theme-heat-3: #be8b4b;
+  --pf-theme-heat-4: #e8b373;
 }
 :root[data-theme="coffee"][data-color-mode="dark"] {
   color-scheme: dark;
@@ -386,6 +478,10 @@
   --pf-accent: #e7b272;
   --pf-link: #efc793;
   --pf-focus: #efc793;
+  --pf-theme-heat-1: #6c4400;
+  --pf-theme-heat-2: #966623;
+  --pf-theme-heat-3: #be8b4b;
+  --pf-theme-heat-4: #e8b373;
 }
 :root[data-theme][data-custom-color] {
   color-scheme: light;
@@ -399,6 +495,10 @@
   --pf-accent: var(--pf-custom-light-accent);
   --pf-link: var(--pf-custom-light-link);
   --pf-focus: var(--pf-custom-light-focus);
+  --pf-theme-heat-1: var(--pf-custom-light-heat-1);
+  --pf-theme-heat-2: var(--pf-custom-light-heat-2);
+  --pf-theme-heat-3: var(--pf-custom-light-heat-3);
+  --pf-theme-heat-4: var(--pf-custom-light-heat-4);
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme][data-custom-color]:not([data-color-mode="light"]):not(
@@ -415,6 +515,10 @@
     --pf-accent: var(--pf-custom-dark-accent);
     --pf-link: var(--pf-custom-dark-link);
     --pf-focus: var(--pf-custom-dark-focus);
+    --pf-theme-heat-1: var(--pf-custom-dark-heat-1);
+    --pf-theme-heat-2: var(--pf-custom-dark-heat-2);
+    --pf-theme-heat-3: var(--pf-custom-dark-heat-3);
+    --pf-theme-heat-4: var(--pf-custom-dark-heat-4);
   }
 }
 :root[data-theme][data-custom-color][data-initial-mode="dark"]:not(
@@ -431,6 +535,10 @@
   --pf-accent: var(--pf-custom-dark-accent);
   --pf-link: var(--pf-custom-dark-link);
   --pf-focus: var(--pf-custom-dark-focus);
+  --pf-theme-heat-1: var(--pf-custom-dark-heat-1);
+  --pf-theme-heat-2: var(--pf-custom-dark-heat-2);
+  --pf-theme-heat-3: var(--pf-custom-dark-heat-3);
+  --pf-theme-heat-4: var(--pf-custom-dark-heat-4);
 }
 :root[data-theme][data-custom-color][data-color-mode="dark"] {
   color-scheme: dark;
@@ -444,4 +552,8 @@
   --pf-accent: var(--pf-custom-dark-accent);
   --pf-link: var(--pf-custom-dark-link);
   --pf-focus: var(--pf-custom-dark-focus);
+  --pf-theme-heat-1: var(--pf-custom-dark-heat-1);
+  --pf-theme-heat-2: var(--pf-custom-dark-heat-2);
+  --pf-theme-heat-3: var(--pf-custom-dark-heat-3);
+  --pf-theme-heat-4: var(--pf-custom-dark-heat-4);
 }

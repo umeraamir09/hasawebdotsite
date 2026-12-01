@@ -1,10 +1,11 @@
-import { converter, formatHex } from "culori";
+import { converter, formatHex, wcagContrast } from "culori";
 import { describe, expect, it } from "vitest";
 import { appearanceCatalog as catalog } from "./index";
 import {
   customPaletteCss,
   customPaletteProperties,
   generatePalette,
+  heatColors,
   imageSwatches,
   type Palette,
   PORTFOLIO_TOKENS,
@@ -226,21 +227,85 @@ describe("coordinated custom palettes", () => {
   it("delivers both generated modes as custom properties and a stylesheet", () => {
     const palette = generatePalette("#4285FA");
     const properties = customPaletteProperties("#4285FA");
-    expect(properties).toHaveLength(Object.keys(PORTFOLIO_TOKENS).length * 2);
-    for (const mode of ["light", "dark"] as const)
+    expect(properties).toHaveLength(
+      (Object.keys(PORTFOLIO_TOKENS).length + 4) * 2,
+    );
+    for (const mode of ["light", "dark"] as const) {
       for (const [name, token] of Object.entries(PORTFOLIO_TOKENS))
         expect(properties).toContainEqual([
           `--pf-custom-${mode}-${name}`,
           palette[mode][token],
         ]);
+      heatColors(palette[mode], mode).forEach((value, index) => {
+        expect(properties).toContainEqual([
+          `--pf-custom-${mode}-heat-${index + 1}`,
+          value,
+        ]);
+      });
+    }
     const css = customPaletteCss("#4285fa");
     expect(css).toBe(
       `:root{${properties.map(([name, value]) => `${name}:${value};`).join("")}}\n`,
     );
     expect(css).toMatch(
-      /^:root\{(--pf-custom-(light|dark)-[a-z]+:#[0-9a-f]{6};)+\}\n$/,
+      /^:root\{(--pf-custom-(light|dark)-[a-z0-9-]+:#[0-9a-f]{6};)+\}\n$/,
     );
     expect(() => customPaletteCss("red;}body{")).toThrow(TypeError);
+  });
+
+  it("derives four graph levels from the accent for every preset and a custom seed", () => {
+    const toOklch = converter("oklch");
+    const palettes = [
+      ...catalog.themes.map((theme) => [theme.id, theme] as const),
+      ...["#4285fa", "#808080", "#1a1b4b", "#ffff00"].map(
+        (seed) => [seed, generatePalette(seed)] as const,
+      ),
+    ];
+    for (const [name, palette] of palettes)
+      for (const mode of ["light", "dark"] as const) {
+        const label = `${name} ${mode}`;
+        const levels = heatColors(palette[mode], mode);
+        expect(levels, label).toHaveLength(4);
+        for (const level of levels) expect(level).toMatch(/^#[0-9a-f]{6}$/);
+        // Level 0 is the raised surface. Each level moves further from it:
+        // darker in light mode, brighter in dark mode, and every pair of
+        // neighbors stays apart.
+        const steps = [palette[mode].raised, ...levels];
+        const lightness = steps.map((color) => toOklch(color)?.l ?? 0);
+        for (let index = 1; index < steps.length; index++) {
+          const delta = (lightness[index] ?? 0) - (lightness[index - 1] ?? 0);
+          expect(mode === "light" ? -delta : delta, label).toBeGreaterThan(
+            0.08,
+          );
+          expect(
+            wcagContrast(steps[index] ?? "", steps[index - 1] ?? ""),
+            label,
+          ).toBeGreaterThan(1.25);
+        }
+        // A chromatic accent keeps its hue in the graph.
+        const accent = toOklch(palette[mode].accent);
+        const top = toOklch(levels[3]);
+        if (accent && top && accent.c > 0.05) {
+          const turn = Math.abs(
+            (((top.h ?? 0) - (accent.h ?? 0) + 540) % 360) - 180,
+          );
+          expect(turn, label).toBeLessThan(30);
+        }
+      }
+    // A preset's levels are fixed by its accent and raised surface.
+    const leaf = catalog.themes[0];
+    expect(leaf && heatColors(leaf.light, "light")).toEqual([
+      "#b6e469",
+      "#8bb637",
+      "#638900",
+      "#425d00",
+    ]);
+    expect(leaf && heatColors(leaf.dark, "dark")).toEqual([
+      "#415c00",
+      "#5e8200",
+      "#7ea926",
+      "#a3d054",
+    ]);
   });
 
   it("finds distinct image colors, weighting saturated ones up", () => {

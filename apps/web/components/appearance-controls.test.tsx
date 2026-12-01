@@ -6,7 +6,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createStore } from "zustand/vanilla";
 import { completeDraft } from "../../../packages/schema/src/fixtures.test-support";
 import type { DraftController } from "../lib/draft/controller";
-import { AppearanceControls, withModeToggle } from "./appearance-controls";
+import {
+  AppearanceControls,
+  withGraphTheme,
+  withModeToggle,
+} from "./appearance-controls";
 
 // jsdom has no FontFace; the tiles' faces load only in a browser.
 vi.mock("../lib/editor/catalog-fonts", async (original) => ({
@@ -180,6 +184,43 @@ describe("Style panel", () => {
     act(() => toggle?.click());
     expect(saved()).toEqual({ ...preset, colorMode: "light" });
     expect(system()?.disabled).toBe(false);
+  });
+
+  it("saves graphTheme only while the graph switch is on", () => {
+    const { host, saved } = render(preset);
+    const label = [...host.querySelectorAll(".style-switch-name")].find(
+      (name) => name.textContent === "Color the graph with the theme",
+    );
+    const toggle = host.querySelector<HTMLButtonElement>(
+      `[role=switch][aria-labelledby="${label?.id}"]`,
+    );
+    expect(toggle?.getAttribute("aria-checked")).toBe("false");
+    // The sample shows the four levels the theme would paint.
+    expect(host.querySelectorAll(".style-graph-sample > span")).toHaveLength(4);
+
+    act(() => toggle?.click());
+    expect(saved()).toEqual({ ...preset, graphTheme: true });
+    expect(toggle?.getAttribute("aria-checked")).toBe("true");
+
+    act(() => toggle?.click());
+    expect(saved()).toEqual(preset);
+    expect(saved()).not.toHaveProperty("graphTheme");
+    expect(toggle?.getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("keeps graphTheme across theme, custom color and mode changes", () => {
+    const on = withGraphTheme(preset, true);
+    const { saved } = render(on);
+    act(() => radio("leaf")?.click());
+    expect(saved()).toEqual({ ...on, themeId: "leaf" });
+    act(() => radio("custom")?.click());
+    expect(saved()).toMatchObject({
+      graphTheme: true,
+      customColor: expect.stringMatching(/^#/),
+    });
+    expect(withGraphTheme({ ...preset, graphTheme: true }, false)).toEqual(
+      preset,
+    );
   });
 
   it("fixes a custom color's own mode when the toggle goes off", () => {
