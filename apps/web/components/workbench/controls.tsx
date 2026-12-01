@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useId } from "react";
 import { Icon, type IconName } from "./icons";
 import "./workbench.css";
 
@@ -178,11 +178,17 @@ export function SectionRow({
   className,
   ...props
 }: SectionRowProps) {
+  const issueId = useId();
   return (
     <button
       {...props}
       type={type}
       aria-current={selected ? "true" : undefined}
+      aria-describedby={
+        issueLabel
+          ? [props["aria-describedby"], issueId].filter(Boolean).join(" ")
+          : props["aria-describedby"]
+      }
       className={join("wb-section-row", className)}
     >
       <span className="wb-section-row-grip">
@@ -196,7 +202,7 @@ export function SectionRow({
         <span className="wb-section-row-meta">{meta}</span>
       )}
       {issueLabel ? (
-        <span className="wb-section-row-issue">
+        <span id={issueId} className="wb-section-row-issue">
           <span className="wb-visually-hidden">{issueLabel}</span>
         </span>
       ) : null}

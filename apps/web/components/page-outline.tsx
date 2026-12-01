@@ -320,7 +320,7 @@ function OutlineRow({
       <SectionRow
         {...pointer}
         name={label}
-        aria-label={issue ? `${label}, has an issue` : label}
+        aria-label={label}
         icon={icon}
         meta={meta}
         issueLabel={issue ? "Has an issue" : undefined}
