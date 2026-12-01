@@ -83,7 +83,6 @@ export function WorkExperienceControls({
       aria-label="Work experience controls"
       className="work-controls"
     >
-      <h2>Work experience</h2>
       <p className="editor-muted">
         Add roles in the order you want them shown. Each role needs a title,
         organization, start date and description before Publish. Edits stay

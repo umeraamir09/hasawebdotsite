@@ -34,7 +34,7 @@
   display: block;
   height: 100%;
   border-radius: 2px;
-  background: var(--wb-signal-base);
+  background: var(--px-ink);
   transition: width 300ms ease;
 }
 .publish-failed {

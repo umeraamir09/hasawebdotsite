@@ -63,7 +63,6 @@ function Controls({
       aria-label="Skills and technologies controls"
       className="skills-controls"
     >
-      <h2>Skills and technologies</h2>
       <p className="editor-muted">
         Add the skills and technologies you choose to list. Each skill needs a
         name before Publish. Categories are optional and uncategorized skills

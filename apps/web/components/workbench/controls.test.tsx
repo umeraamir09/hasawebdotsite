@@ -383,6 +383,42 @@ describe("Popover", () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
+  it("keeps a mounted panel and ignores clicks inside a dialog", () => {
+    render(
+      <>
+        <Popover
+          label="Publish"
+          id="editor-publish"
+          keepMounted
+          trigger={(props) => <Button {...props}>Publish</Button>}
+        >
+          <p>Checklist</p>
+        </Popover>
+        <div className="wb-dialog-layer">
+          <button type="button">Crop</button>
+        </div>
+      </>,
+    );
+    const trigger = byRole("button", "Publish");
+    expect(trigger.getAttribute("aria-controls")).toBe("editor-publish");
+    const panel = document.getElementById("editor-publish");
+    expect(panel?.closest(".wb-popover-frame")?.hasAttribute("hidden")).toBe(
+      true,
+    );
+    click(trigger);
+    expect(panel?.closest(".wb-popover-frame")?.hasAttribute("hidden")).toBe(
+      false,
+    );
+    act(() => {
+      byRole("button", "Crop").dispatchEvent(
+        new PointerEvent("pointerdown", { bubbles: true }),
+      );
+    });
+    expect(panel?.closest(".wb-popover-frame")?.hasAttribute("hidden")).toBe(
+      false,
+    );
+  });
+
   it("closes when the pointer or focus goes elsewhere", () => {
     render(<Harness />);
     const trigger = byRole("button", "Publish");

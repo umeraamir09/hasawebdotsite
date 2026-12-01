@@ -31,6 +31,11 @@ type PopoverProps = {
   align?: "start" | "end";
   open?: boolean | undefined;
   onOpenChange?: ((open: boolean) => void) | undefined;
+  /** Stable id for the panel. aria-controls keeps pointing at it. */
+  id?: string | undefined;
+  className?: string | undefined;
+  /** Leave the panel mounted while closed. A publication can keep running. */
+  keepMounted?: boolean | undefined;
 };
 
 /**
@@ -45,10 +50,14 @@ export function Popover({
   align = "end",
   open: controlledOpen,
   onOpenChange,
+  id: idProp,
+  className,
+  keepMounted = false,
 }: PopoverProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = controlledOpen ?? uncontrolledOpen;
-  const id = useId();
+  const generatedId = useId();
+  const id = idProp ?? generatedId;
   const anchorRef = useRef<HTMLSpanElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -64,8 +73,15 @@ export function Popover({
     triggerRef.current?.focus();
   }
   const closeFromOutside = useEffectEvent((target: EventTarget | null) => {
-    if (!(target instanceof Node) || !anchorRef.current?.contains(target))
+    if (!(target instanceof Node)) {
       setOpen(false);
+      return;
+    }
+    if (anchorRef.current?.contains(target)) return;
+    // A dialog opened from the panel, including its scrim, is not an outside click.
+    if (target instanceof Element && target.closest(".wb-dialog-layer, dialog"))
+      return;
+    setOpen(false);
   });
 
   useEffect(() => {
@@ -88,18 +104,22 @@ export function Popover({
         onClick: () => setOpen(!open),
         onKeyDown: closeOnEscape,
         "aria-expanded": open,
-        "aria-controls": open ? id : undefined,
+        "aria-controls": open || keepMounted ? id : undefined,
         "aria-haspopup": "dialog",
       })}
-      {open ? (
-        <div className="wb-popover-frame" data-align={align}>
+      {open || keepMounted ? (
+        <div
+          className="wb-popover-frame"
+          data-align={align}
+          hidden={keepMounted && !open}
+        >
           <div
             ref={panelRef}
             id={id}
             role="dialog"
             aria-label={label}
             tabIndex={-1}
-            className="wb-popover"
+            className={className ? `wb-popover ${className}` : "wb-popover"}
             onKeyDown={closeOnEscape}
           >
             {children}

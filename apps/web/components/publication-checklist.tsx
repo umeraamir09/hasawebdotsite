@@ -67,8 +67,9 @@ function issuePlace(
 }
 
 /**
- * The Publish popover (Figma 414:8373, states 414:9545). Opening it checks
- * the saved draft; each issue opens its control. The button shows the first
+ * The Publish popover (Figma 414:8373, states 414:9545). A saved revision
+ * is checked before the popover opens, so the badge and outline dots are
+ * current. Each issue opens its control. The button shows the first
  * publish, ready, publishing, published and failed states.
  */
 export function PublicationChecklist({
@@ -79,6 +80,7 @@ export function PublicationChecklist({
   onOpen,
   onPublished,
   onIssues,
+  onSectionIssues,
 }: {
   controller: DraftController;
   disabled: boolean;
@@ -88,6 +90,9 @@ export function PublicationChecklist({
   onPublished?(): void;
   // The number shown on the Publish button.
   onIssues?(count: number): void;
+  // Section ids with a saved issue, so outline rows can show the dot
+  // before the popover opens.
+  onSectionIssues?(ids: string[]): void;
 }) {
   const state = useStore(controller.store);
   const idPrefix = useId();
@@ -104,6 +109,8 @@ export function PublicationChecklist({
   const alive = useRef(true);
   const reportIssues = useRef(onIssues);
   reportIssues.current = onIssues;
+  const reportSections = useRef(onSectionIssues);
+  reportSections.current = onSectionIssues;
   const { refresh: refreshSite } = site;
   const busy = checking || publishingNow;
   useEffect(() => {
@@ -135,13 +142,12 @@ export function PublicationChecklist({
     saved
       ? result
       : null;
-  // Opening the popover, or a new saved revision while it is open, reads
-  // the saved draft's issues once. The read pauses nothing, so editing
-  // continues while it runs; Publish runs the full check.
+  // A saved revision is checked whether or not the popover is open, so the
+  // badge and the outline dots are current. The read pauses nothing.
+  // Publish still runs the full check.
   const attempted = useRef<number | null>(null);
   const revision = state.confirmed?.revision ?? null;
   const readable =
-    open &&
     !disabled &&
     !publishingNow &&
     !current &&
@@ -183,6 +189,27 @@ export function PublicationChecklist({
   const issueCount =
     (current ? current.issues.length : 0) + Object.keys(state.inputs).length;
   useEffect(() => reportIssues.current?.(issueCount), [issueCount]);
+  const sectionIssueKey = current
+    ? current.issues
+        .flatMap((issue) => {
+          if (
+            issue.path[0] !== "components" ||
+            typeof issue.path[1] !== "number"
+          )
+            return [];
+          const id = state.working?.components[issue.path[1]]?.id;
+          return id ? [id] : [];
+        })
+        .filter((id, index, ids) => ids.indexOf(id) === index)
+        .sort()
+        .join("\0")
+    : null;
+  useEffect(() => {
+    if (sectionIssueKey === null) return;
+    reportSections.current?.(
+      sectionIssueKey ? sectionIssueKey.split("\0") : [],
+    );
+  }, [sectionIssueKey]);
 
   async function publish() {
     if (publishing.current) return;

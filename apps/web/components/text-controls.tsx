@@ -36,7 +36,6 @@ function Controls({
   if (component?.type !== "text") return null;
   return (
     <section aria-label="Text section controls">
-      <h2>Text section</h2>
       <DraftTextField
         controller={controller}
         disabled={inactive}

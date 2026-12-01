@@ -195,6 +195,7 @@ function Scope({
   const [scheme, setScheme] = useState<PreviewScheme | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
   const [issueCount, setIssueCount] = useState(0);
+  const [issueIds, setIssueIds] = useState<ReadonlySet<string>>(new Set());
   const site = usePublicationSite(controller);
   const [removing, setRemoving] = useState<string | null>(null);
   const [correction, setCorrection] = useState<{
@@ -206,26 +207,6 @@ function Scope({
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
   const panelRef = useRef<HTMLElement>(null);
-  const publishRef = useRef<HTMLElement>(null);
-  const publishTrigger = () =>
-    document.querySelector<HTMLElement>('[aria-controls="editor-publish"]');
-  // The Publish popover closes on a click outside it. Dialogs it opens, such
-  // as the crop dialog, count as inside.
-  useEffect(() => {
-    if (!publishOpen) return;
-    publishRef.current?.focus({ preventScroll: true });
-    const close = (event: PointerEvent) => {
-      if (
-        event.target instanceof Element &&
-        !event.target.closest(
-          "#editor-publish, [aria-controls='editor-publish'], [role=dialog], dialog",
-        )
-      )
-        setPublishOpen(false);
-    };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [publishOpen]);
   async function signOut() {
     if (!onSignOut || signingOut) return;
     setSigningOut(true);
@@ -432,125 +413,122 @@ function Scope({
             <Icon name="arrow-up-right" size={16} />
             Preview
           </a>
-          <Button
-            kind="primary"
-            size={compact ? "s" : "m"}
-            className="editor-publish-trigger"
-            aria-expanded={publishOpen}
-            aria-controls="editor-publish"
-            aria-describedby={issueCount ? "editor-issue-count" : undefined}
-            onClick={() => setPublishOpen(!publishOpen)}
-          >
-            Publish
-            {issueCount > 0 && (
-              <span className="editor-issue-count" id="editor-issue-count">
-                {issueCount}
-                <span className="wb-visually-hidden">
-                  {issueCount === 1 ? " issue" : " issues"} to fix
-                </span>
-              </span>
-            )}
-          </Button>
-        </div>
-        {/* Stays mounted while closed so a running publication keeps
-            reporting; it closes like a popover. */}
-        <section
-          id="editor-publish"
-          ref={publishRef}
-          tabIndex={-1}
-          className="editor-publish"
-          aria-label="Publish"
-          hidden={!publishOpen}
-          onKeyDown={(event) => {
-            if (event.key !== "Escape" || event.defaultPrevented) return;
-            setPublishOpen(false);
-            publishTrigger()?.focus();
-          }}
-        >
-          <PublicationChecklist
-            controller={controller}
-            disabled={disabled}
+          <Popover
+            label="Publish"
+            id="editor-publish"
+            className="editor-publish"
+            align="end"
+            keepMounted
             open={publishOpen}
-            site={site}
-            onIssues={setIssueCount}
-            onPublished={() => setPublicationKey(crypto.randomUUID())}
-            onOpen={(issue) => {
-              setPublishOpen(false);
-              const target =
-                issue.path[0] === "seo" ||
-                issue.path[0] === "requestedSubdomain"
-                  ? "share"
-                  : issue.path[0] === "appearance"
-                    ? "style"
-                    : "build";
-              openPanel(target, target === "build" ? "edit" : undefined);
-              const index =
-                issue.path[0] === "components" &&
-                typeof issue.path[1] === "number"
-                  ? issue.path[1]
-                  : null;
-              const component =
-                index === null ? undefined : draft?.components[index];
-              setSelection(
-                component
-                  ? { kind: "component", id: component.id }
-                  : { kind: "profile" },
-              );
-              if (
-                (issue.code === "catalog" && issue.path[0] !== "appearance") ||
-                component ||
-                issue.path[1] === "faceReveal" ||
-                issue.path[0] === "seo"
-              )
-                setCorrection({
-                  issue,
-                  componentId: component?.id ?? null,
-                  target: issue.path.map((part, position) => {
-                    const value =
-                      typeof part === "number"
-                        ? getAt(draft, issue.path.slice(0, position + 1))
-                        : undefined;
-                    return value &&
-                      typeof value === "object" &&
-                      "id" in value &&
-                      typeof value.id === "string"
-                      ? { id: value.id }
-                      : part;
-                  }),
-                });
-              else {
-                setCorrection(null);
-                requestAnimationFrame(() => {
-                  const key =
-                    issue.path[0] === "requestedSubdomain"
-                      ? "address"
-                      : issue.path[0] === "links"
-                        ? "links"
-                        : String(issue.path[1]);
-                  const control = document.querySelector<HTMLElement>(
-                    `[data-publication-field="${key}"]`,
-                  );
-                  const scroller = control?.closest(
-                    ".editor-panel, .editor-publish",
-                  );
-                  if (control && scroller instanceof HTMLElement) {
-                    const next =
-                      control.getBoundingClientRect().top -
-                      scroller.getBoundingClientRect().top +
-                      scroller.scrollTop -
-                      (scroller.clientHeight - control.offsetHeight) / 2;
-                    scroller.scrollTo({ top: next });
-                  }
-                  (
-                    control?.querySelector<HTMLElement>(
-                      "input,textarea,button",
-                    ) ?? control
-                  )?.focus({ preventScroll: true });
-                });
-              }
-            }}
-          />
-        </section>
+            onOpenChange={setPublishOpen}
+            trigger={(props) => (
+              <Button
+                {...props}
+                kind="primary"
+                raised
+                size={compact ? "s" : "m"}
+                className="editor-publish-trigger"
+                aria-describedby={issueCount ? "editor-issue-count" : undefined}
+              >
+                Publish
+                {issueCount > 0 && (
+                  <span className="editor-issue-count" id="editor-issue-count">
+                    {issueCount}
+                    <span className="wb-visually-hidden">
+                      {issueCount === 1 ? " issue" : " issues"} to fix
+                    </span>
+                  </span>
+                )}
+              </Button>
+            )}
+          >
+            <PublicationChecklist
+              controller={controller}
+              disabled={disabled}
+              open={publishOpen}
+              site={site}
+              onIssues={setIssueCount}
+              onSectionIssues={(ids) => setIssueIds(new Set(ids))}
+              onPublished={() => setPublicationKey(crypto.randomUUID())}
+              onOpen={(issue) => {
+                setPublishOpen(false);
+                const target =
+                  issue.path[0] === "seo" ||
+                  issue.path[0] === "requestedSubdomain"
+                    ? "share"
+                    : issue.path[0] === "appearance"
+                      ? "style"
+                      : "build";
+                openPanel(target, target === "build" ? "edit" : undefined);
+                const index =
+                  issue.path[0] === "components" &&
+                  typeof issue.path[1] === "number"
+                    ? issue.path[1]
+                    : null;
+                const component =
+                  index === null ? undefined : draft?.components[index];
+                setSelection(
+                  component
+                    ? { kind: "component", id: component.id }
+                    : { kind: "profile" },
+                );
+                if (
+                  (issue.code === "catalog" &&
+                    issue.path[0] !== "appearance") ||
+                  component ||
+                  issue.path[1] === "faceReveal" ||
+                  issue.path[0] === "seo"
+                )
+                  setCorrection({
+                    issue,
+                    componentId: component?.id ?? null,
+                    target: issue.path.map((part, position) => {
+                      const value =
+                        typeof part === "number"
+                          ? getAt(draft, issue.path.slice(0, position + 1))
+                          : undefined;
+                      return value &&
+                        typeof value === "object" &&
+                        "id" in value &&
+                        typeof value.id === "string"
+                        ? { id: value.id }
+                        : part;
+                    }),
+                  });
+                else {
+                  setCorrection(null);
+                  requestAnimationFrame(() => {
+                    const key =
+                      issue.path[0] === "requestedSubdomain"
+                        ? "address"
+                        : issue.path[0] === "links"
+                          ? "links"
+                          : String(issue.path[1]);
+                    const control = document.querySelector<HTMLElement>(
+                      `[data-publication-field="${key}"]`,
+                    );
+                    const scroller = control?.closest(
+                      ".editor-panel, .editor-publish",
+                    );
+                    if (control && scroller instanceof HTMLElement) {
+                      const next =
+                        control.getBoundingClientRect().top -
+                        scroller.getBoundingClientRect().top +
+                        scroller.scrollTop -
+                        (scroller.clientHeight - control.offsetHeight) / 2;
+                      scroller.scrollTo({ top: next });
+                    }
+                    (
+                      control?.querySelector<HTMLElement>(
+                        "input,textarea,button",
+                      ) ?? control
+                    )?.focus({ preventScroll: true });
+                  });
+                }
+              }}
+            />
+          </Popover>
+        </div>
       </header>
       {signOutError && (
         <p className="editor-sign-out-error" role="alert">
@@ -625,6 +603,7 @@ function Scope({
               }
               onRemove={setRemoving}
               onAdded={(id) => choose({ kind: "component", id }, "outline")}
+              issueIds={issueIds}
             />
           ) : (
             <div className="editor-section-editor">
@@ -730,6 +709,16 @@ function Scope({
                 </>
               )}
               <span className="editor-dock-divider" aria-hidden="true" />
+              <IconButton
+                icon="palette"
+                label="Style"
+                onClick={() => openPanel("style")}
+              />
+              <IconButton
+                icon="globe"
+                label="Share"
+                onClick={() => openPanel("share")}
+              />
               <IconButton
                 icon="x"
                 label="Close actions"
@@ -843,7 +832,7 @@ function RailItems({
       onClick={() => onPanel(item)}
     >
       <Icon name={railIcons[item]} />
-      {panelLabels[item]}
+      <span className="wb-kicker">{panelLabels[item]}</span>
     </button>
   ));
 }

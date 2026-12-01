@@ -57,6 +57,7 @@ export function PageOutline({
   onRemove,
   onAdded,
   actions,
+  issueIds,
 }: {
   controller: DraftController;
   selection: PreviewSelection;
@@ -66,6 +67,8 @@ export function PageOutline({
   onAdded(id: string): void;
   // Extra header controls, such as the mobile sheet's close button.
   actions?: ReactNode;
+  // Sections with a publication issue. The dot shows before Publish opens.
+  issueIds?: ReadonlySet<string>;
 }) {
   const state = useStore(controller.store);
   const [gallery, setGallery] = useState(false);
@@ -165,6 +168,7 @@ export function PageOutline({
                   label={sectionLabel(component)}
                   icon={sectionIcons[component.type]}
                   meta={sectionMeta(component)}
+                  issue={issueIds?.has(component.id) ?? false}
                   disabled={inactive}
                   selected={
                     selection.kind === "component" &&
@@ -283,6 +287,7 @@ function OutlineRow({
   label,
   icon,
   meta,
+  issue,
   selected,
   disabled,
   onClick,
@@ -292,6 +297,7 @@ function OutlineRow({
   label: string;
   icon: IconName;
   meta: string | undefined;
+  issue: boolean;
   selected: boolean;
   disabled: boolean;
   onClick(): void;
@@ -314,9 +320,10 @@ function OutlineRow({
       <SectionRow
         {...pointer}
         name={label}
-        aria-label={label}
+        aria-label={issue ? `${label}, has an issue` : label}
         icon={icon}
         meta={meta}
+        issueLabel={issue ? "Has an issue" : undefined}
         selected={selected}
         aria-keyshortcuts="ArrowUp ArrowDown Alt+ArrowUp Alt+ArrowDown Delete"
         onClick={onClick}

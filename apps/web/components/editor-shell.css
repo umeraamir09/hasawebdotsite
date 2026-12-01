@@ -68,9 +68,9 @@ html:has(.owner-editor) body {
   background: transparent;
 }
 .editor-canvas-controls .wb-icon-button {
-  width: 30px;
-  height: 28px;
-  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 0;
 }
 .editor-canvas-controls .wb-icon-button[aria-pressed="true"] {
   background: var(--wb-bg-sunken);
@@ -93,9 +93,10 @@ html:has(.owner-editor) body {
   display: grid;
   flex: none;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
+  width: 32px;
+  height: 32px;
+  border-radius: 0;
+  clip-path: var(--px-sm);
   background: var(--wb-ink-fill);
   color: var(--wb-text-inverse);
   font-size: 14px;
@@ -108,15 +109,21 @@ html:has(.owner-editor) body {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 6px 8px 6px 10px;
+  min-height: 40px;
+  padding: 6px 10px;
   border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--wb-text-secondary);
+  border-radius: 0;
+  background: var(--px-fill);
+  color: var(--px-ink);
+  clip-path: var(--px-md);
   cursor: pointer;
 }
 .editor-address:hover {
-  background: var(--wb-bg-hover);
+  background: var(--px-fill-hover);
+}
+.editor-address:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--px-ink);
 }
 .editor-address-name {
   overflow: hidden;
@@ -146,19 +153,10 @@ html:has(.owner-editor) body {
 .editor-open-preview {
   text-decoration: none;
 }
-.editor-publish {
-  position: absolute;
-  z-index: 20;
-  top: 52px;
-  right: 16px;
+.workbench .wb-popover.editor-publish {
   width: min(400px, calc(100vw - 32px));
   max-height: calc(100dvh - 72px);
   overflow: auto;
-  padding: 16px;
-  border: 1px solid var(--wb-line-hairline);
-  border-radius: 18px;
-  background: var(--wb-bg-raised);
-  box-shadow: var(--wb-shadow-popover);
 }
 .editor-publish[hidden] {
   display: none;
@@ -190,28 +188,32 @@ html:has(.owner-editor) body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  width: 56px;
+  gap: 4px;
+  width: 64px;
   height: 56px;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: 0;
   background: transparent;
   color: var(--wb-text-secondary);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 14px;
-  letter-spacing: 0.11px;
+  clip-path: var(--px-sm);
   text-decoration: none;
   cursor: pointer;
 }
 .editor-rail-item:hover {
-  color: var(--wb-text-primary);
+  color: var(--px-ink);
+}
+.editor-rail-item:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--px-ink);
 }
 .editor-rail-item[aria-pressed="true"] {
-  background: var(--wb-bg-panel);
-  box-shadow: var(--wb-shadow-lift);
-  color: var(--wb-text-primary);
+  background: var(--px-lime-500);
+  box-shadow: none;
+  color: var(--px-on-lime);
+}
+.editor-rail-item .wb-kicker {
+  font-size: 12px;
 }
 .editor-account {
   display: flex;
@@ -256,12 +258,10 @@ html:has(.owner-editor) body {
   overscroll-behavior: contain;
   margin-bottom: 12px;
   padding: 16px 20px 20px;
-  border: 1px solid var(--wb-line-hairline);
-  border-radius: 20px;
-  background: var(--wb-bg-panel);
-  box-shadow:
-    0 1px 2px #0d0d0f0a,
-    0 6px 20px #0d0d0f0a;
+  border: 0;
+  border-radius: 0;
+  background: var(--px-raised);
+  box-shadow: none;
 }
 .editor-panel[hidden] {
   display: none;
@@ -270,16 +270,17 @@ html:has(.owner-editor) body {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 40px;
 }
 .editor-panel-title {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 24px;
-  letter-spacing: -0.17px;
+  font-family: "Silkscreen", var(--wb-font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
 }
 /* A section's editor under its back header (409:2175, 411:3276). */
 .editor-section-editor {
@@ -592,11 +593,12 @@ html:has(.owner-editor) body {
   gap: 6px;
 }
 .owner-editor[data-layout="compact"] .editor-mark {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
 }
 .owner-editor[data-layout="compact"] .editor-address {
-  padding: 6px 4px;
+  min-height: 32px;
+  padding: 4px 8px;
 }
 .owner-editor[data-layout="compact"] .editor-address > .wb-icon,
 .owner-editor[data-layout="compact"] .editor-save-state,
@@ -615,9 +617,7 @@ html:has(.owner-editor) body {
 .owner-editor[data-layout="compact"] .editor-canvas-controls {
   flex: none;
 }
-.owner-editor[data-layout="compact"] .editor-publish {
-  top: 52px;
-  right: 8px;
+.owner-editor[data-layout="compact"] .wb-popover.editor-publish {
   max-height: calc(100dvh - 120px);
 }
 .owner-editor[data-layout="compact"] .editor-stage {
