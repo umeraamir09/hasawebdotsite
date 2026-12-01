@@ -12,6 +12,7 @@ The approved themes, fonts, decorations and defaults. The source of truth is [`p
 | Initial mode | System | `appearance.colorMode = "system"` |
 | Custom color | None | `appearance.customColor` omitted |
 | Visitor light/dark switch | On | `appearance.modeToggle` omitted; `false` turns it off |
+| Graph colors from the theme | Off (GitHub green) | `appearance.graphTheme` omitted; `true` turns it on |
 | Decoration | None | `profile.decorationId` omitted (there is no `none` ID) |
 | Face Reveal | Off | `profile.faceReveal.enabled = false`, no second photo |
 
@@ -38,6 +39,8 @@ Each mode defines `page`, `surface`, `raised`, `text`, `muted`, `accent`, `onAcc
 Matcha, Strawberry and Coffee copy their semantic values exactly from the Figma variable collections. `packages/theme/src/figma-palettes.json` freezes those values and `catalog.test.ts` fails on drift.
 
 System mode follows the visitor's preference. An explicit visitor choice (stored in localStorage) overrides the owner's initial mode on every page of that portfolio. With `modeToggle: false` the page has `data-mode-toggle="off"`: the button is hidden, the stored choice is ignored and System is unavailable in the Style panel. Turning the switch off while System is selected picks the custom color's own mode, or Light for a preset.
+
+**Graph colors.** The GitHub graph's four filled levels are GitHub green unless `appearance.graphTheme` is `true`. Then the page has `data-graph-theme="on"` and `heatColors` (`packages/theme/src/heat.js`) derives the levels from the mode's `accent` and `raised` tokens: they keep the accent's hue, hold its chroma between 0.1 and 0.18 (a near-gray accent stays gray) and space four OKLCH lightness steps evenly. In light mode level 1 is at most 0.86 and at least 0.12 darker than `raised`, and level 4 reaches 0.44 or lower. In dark mode level 1 is at least 0.4 and 0.12 brighter than `raised`, and level 4 reaches 0.8 or higher. Level 0 stays `raised`. A custom color uses the generated palette's accent. Forced-colors mode paints filled squares `Highlight` either way.
 
 **Custom colors.** The [OKLCH generator](../packages/theme/README.md#custom-palette-contract) treats the seed as a page background and builds both modes to WCAG 2.2 AA; without a seed the resolver returns the exact preset. The Style panel's Custom tile starts from the selected preset's accent. Choosing a color also selects its own mode, so the preview shows it as the page. The panel offers a color field, a hex field, the browser's screen color picker where it exists, and up to four colors from each of the banner and avatar. It shows the generated light and dark pair and marks the one visitors see first. Choosing a preset, or Reset, removes the seed. The [architecture](architecture.md#7-components-rendering-and-appearance) describes how the generated palette reaches the preview and published pages.
 
