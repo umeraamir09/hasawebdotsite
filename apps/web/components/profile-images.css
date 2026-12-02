@@ -71,7 +71,7 @@
   font-family: var(--pt-font-mono);
   font-size: 11px;
   font-weight: 400;
-  color: var(--pt-text-secondary);
+  color: var(--pt-text-primary);
 }
 .profile-image-preview[data-state="error"] .profile-image-formats {
   color: inherit;

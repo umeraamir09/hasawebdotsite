@@ -32,7 +32,7 @@ export function ComponentRemovalDialog({
         {withdrawal && (
           <p>
             Removing the graph also removes private activity access now, without
-            publishing.
+            publishing. Your GitHub sign-in stays connected.
           </p>
         )}
         {failed && (
