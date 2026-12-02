@@ -781,7 +781,9 @@ export async function createEditorHarness({
           "unfinished@",
         );
         await (await outline(page))
-          .locator('.page-outline-sections [data-order-id="text-1"] button')
+          .locator(
+            '.page-outline-sections [data-order-id="text-1"] .wb-section-row',
+          )
           .click();
         await page.getByLabel("Section title").fill("Accepted section");
         await frame().waitForFunction(
