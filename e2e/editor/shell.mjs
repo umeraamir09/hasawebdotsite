@@ -90,6 +90,22 @@ export async function removeSection(page, name) {
   await region.getByRole("button", { name, exact: true }).press("Delete");
 }
 
+// Waits for the editor's finite animations (row slides, toasts) to end, so a
+// measured position is where the element rests.
+export async function settleMotion(page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (animation) =>
+            animation.effect?.getComputedTiming().iterations !== Infinity,
+        )
+        .map((animation) => animation.finished.catch(() => {})),
+    ),
+  );
+}
+
 // The section ids in outline order.
 export async function outlineOrder(page) {
   await outline(page);

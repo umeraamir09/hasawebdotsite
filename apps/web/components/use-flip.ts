@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
 /**
  * Slides the rows of a list from their old position to their new one when
@@ -13,6 +13,17 @@ export function useFlip(
   settled: RefObject<boolean>,
 ) {
   const tops = useRef(new Map<Element, number>());
+  // A drag measures the rows where they are, so a slide still running when
+  // the pointer goes down jumps to its end first.
+  useEffect(() => {
+    const element = list.current;
+    const settle = () => {
+      for (const animation of element?.getAnimations({ subtree: true }) ?? [])
+        animation.finish();
+    };
+    element?.addEventListener("pointerdown", settle, true);
+    return () => element?.removeEventListener("pointerdown", settle, true);
+  }, [list]);
   const lastOrder = useRef(order);
   // Every render, so a row that grew or shrank is measured before the next reorder.
   useLayoutEffect(() => {

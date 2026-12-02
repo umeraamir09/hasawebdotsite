@@ -8,6 +8,7 @@ import {
   outlineOrder,
   removeSection,
   resize,
+  settleMotion,
 } from "./shell.mjs";
 
 // The editor shell's page outline, canvas and Add section gallery
@@ -257,6 +258,7 @@ export async function checkComponentControls({
         true,
       );
       // Pointer drag of a row.
+      await settleMotion(page);
       const source = await (await outline(page))
         .getByRole("button", { name: "Projects", exact: true })
         .boundingBox();
