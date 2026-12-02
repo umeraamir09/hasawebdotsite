@@ -334,7 +334,7 @@ html:has(.owner-editor) body {
   height: 128px;
   overflow: hidden;
   padding: 0;
-  border: 1px solid var(--wb-line-hairline);
+  border: 0;
   border-radius: 16px;
   background: var(--wb-bg-hover);
   color: var(--wb-text-secondary);
@@ -342,12 +342,11 @@ html:has(.owner-editor) body {
   cursor: pointer;
 }
 .page-outline-profile[aria-current="true"] {
-  outline: 1.5px solid var(--wb-signal-base);
-  outline-offset: -1.5px;
-  border-color: transparent;
+  outline: 2px solid var(--wb-bg-selected, var(--wb-signal-base));
+  outline-offset: -2px;
 }
 .page-outline-profile:focus-visible {
-  outline: 2px solid var(--wb-signal-base);
+  outline: 2px solid var(--ring, var(--wb-signal-base));
   outline-offset: 2px;
 }
 .page-outline-banner {
