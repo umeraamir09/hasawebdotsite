@@ -58,11 +58,12 @@ import { SharingControls } from "./sharing-controls";
 import { SignInMethods } from "./sign-in-methods";
 import {
   Button,
-  Icon,
+  Glyph,
+  type GlyphName,
   IconButton,
-  type IconName,
   Popover,
   SegmentedControl,
+  StatusPill,
 } from "./workbench";
 import "./account-menu.css";
 import "./editor.css";
@@ -195,6 +196,8 @@ function Scope({
   const [scheme, setScheme] = useState<PreviewScheme | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
   const [issueCount, setIssueCount] = useState(0);
+  // The saved draft differs from the live site, or nothing is live yet.
+  const [changed, setChanged] = useState(false);
   const site = usePublicationSite(controller);
   const [removing, setRemoving] = useState<string | null>(null);
   const [correction, setCorrection] = useState<{
@@ -372,7 +375,13 @@ function Scope({
       <header className="editor-topbar" inert={sheetOpen}>
         <div className="editor-topbar-start">
           <a className="editor-mark" href="/">
-            <span aria-hidden="true">h</span>
+            {/* biome-ignore lint/performance/noImgElement: a fixed 32 px pixel sprite from public/landing/town. */}
+            <img
+              src="/landing/town/s_house.webp"
+              alt=""
+              width={32}
+              height={32}
+            />
             <span className="wb-visually-hidden">hasaweb.site home</span>
           </a>
           <button
@@ -384,7 +393,7 @@ function Scope({
               {siteHost(site.site, draft?.requestedSubdomain) ?? "hasaweb.site"}
             </span>
             <SitePill status={site.site?.status} />
-            <Icon name="chevron-down" size={14} />
+            <Glyph name="chevron-down" size={14} />
           </button>
         </div>
         <div className="editor-canvas-controls">
@@ -417,11 +426,11 @@ function Scope({
             target="_blank"
             rel="noopener"
           >
-            <Icon name="arrow-up-right" size={16} />
+            <Glyph name="arrow-up-right" size={16} />
             Preview
           </a>
           <Button
-            kind="primary"
+            kind={changed ? "accent" : "primary"}
             size={compact ? "s" : "m"}
             className="editor-publish-trigger"
             aria-expanded={publishOpen}
@@ -461,6 +470,7 @@ function Scope({
             open={publishOpen}
             site={site}
             onIssues={setIssueCount}
+            onChanged={setChanged}
             onPublished={() => setPublicationKey(crypto.randomUUID())}
             onOpen={(issue) => {
               setPublishOpen(false);
@@ -668,7 +678,11 @@ function Scope({
               owner={owner}
               draft={draft}
               documentUrl={previewDocument}
-              selection={active}
+              // Style and Share do not edit a section, so the canvas
+              // drops its outline while they are open.
+              selection={
+                panel === "build" || (compact && !sheet) ? active : null
+              }
               onSelect={(value) => choose(value, "canvas")}
               device={device}
               scheme={scheme}
@@ -738,7 +752,7 @@ function Scope({
                 target="_blank"
                 rel="noopener"
               >
-                <Icon name="arrow-up-right" />
+                <Glyph name="arrow-up-right" />
                 Preview
               </a>
               <Account
@@ -793,9 +807,9 @@ const panelLabels: Record<Panel, string> = {
   style: "Style",
   share: "Share",
 };
-const railIcons: Record<Panel, IconName> = {
-  build: "layers",
-  style: "palette",
+const railIcons: Record<Panel, GlyphName> = {
+  build: "layout",
+  style: "sparkle",
   share: "globe",
 };
 
@@ -830,7 +844,7 @@ function RailItems({
       aria-pressed={panel === item}
       onClick={() => onPanel(item)}
     >
-      <Icon name={railIcons[item]} />
+      <Glyph name={railIcons[item]} />
       {panelLabels[item]}
     </button>
   ));
@@ -917,17 +931,17 @@ function Account({
             {onSignOut && (
               <button
                 type="button"
-                className="account-action"
+                className="wb-menu-item"
                 disabled={signingOut}
                 onClick={onSignOut}
               >
-                <Icon name="log-out" size={16} />
+                <Glyph name="log-out" size={16} />
                 {signingOut ? "Signing out..." : "Sign out"}
               </button>
             )}
             <button
               type="button"
-              className="account-action"
+              className="wb-menu-item"
               data-danger=""
               disabled={disabled}
               onClick={() => {
@@ -935,7 +949,7 @@ function Account({
                 setDeleting(true);
               }}
             >
-              <Icon name="trash" size={16} />
+              <Glyph name="trash" size={16} />
               Delete account
             </button>
           </div>
@@ -966,17 +980,17 @@ const saveLabels = {
 function SaveState({ status }: { status: keyof typeof saveLabels }) {
   return (
     <span className="editor-save-state" data-status={status}>
-      <Icon
-        name={
+      <StatusPill
+        status={
           status === "saved"
-            ? "cloud-check"
+            ? "live"
             : status === "saving" || status === "loading"
-              ? "loader"
-              : "alert"
+              ? "pending"
+              : "issue"
         }
-        size={16}
-      />
-      {saveLabels[status]}
+      >
+        {saveLabels[status]}
+      </StatusPill>
     </span>
   );
 }

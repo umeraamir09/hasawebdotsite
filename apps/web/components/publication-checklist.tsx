@@ -79,6 +79,7 @@ export function PublicationChecklist({
   onOpen,
   onPublished,
   onIssues,
+  onChanged,
 }: {
   controller: DraftController;
   disabled: boolean;
@@ -88,6 +89,8 @@ export function PublicationChecklist({
   onPublished?(): void;
   // The number shown on the Publish button.
   onIssues?(count: number): void;
+  // Whether the saved draft differs from the live site.
+  onChanged?(changed: boolean): void;
 }) {
   const state = useStore(controller.store);
   const idPrefix = useId();
@@ -183,6 +186,14 @@ export function PublicationChecklist({
   const issueCount =
     (current ? current.issues.length : 0) + Object.keys(state.inputs).length;
   useEffect(() => reportIssues.current?.(issueCount), [issueCount]);
+  const reportChanged = useRef(onChanged);
+  reportChanged.current = onChanged;
+  const changed = !(
+    site.site?.status === "published" &&
+    (operation?.stage === "published" || operation?.stage === "withdrawing") &&
+    operation.revision === revision
+  );
+  useEffect(() => reportChanged.current?.(changed), [changed]);
 
   async function publish() {
     if (publishing.current) return;
@@ -303,20 +314,17 @@ export function PublicationChecklist({
         className="publish-popover publish-done"
         aria-label="Publication checklist"
       >
-        <span className="publish-done-mark" aria-hidden="true">
-          <Icon name="check" size={24} />
-        </span>
-        <p className="publish-done-title" role="status">
-          You're live
-        </p>
         <a
-          className="publish-done-url"
+          className="publish-done-sign"
           href={liveUrl}
           target="_blank"
           rel="noopener noreferrer"
         >
           {new URL(liveUrl).host}
         </a>
+        <p className="publish-done-title" role="status">
+          You're live
+        </p>
         <div className="publish-actions">
           <Button
             icon="copy"
@@ -331,7 +339,7 @@ export function PublicationChecklist({
           </Button>
           <a
             className="wb-button"
-            data-kind="primary"
+            data-kind="outline"
             data-size="m"
             href={liveUrl}
             target="_blank"

@@ -58,8 +58,7 @@ html:has(.owner-editor) body {
   align-items: center;
   gap: 2px;
   padding: 3px;
-  border: 1px solid var(--wb-line-hairline);
-  border-radius: 11px;
+  clip-path: var(--pt-corner-sm);
   background: var(--wb-bg-panel);
 }
 .editor-canvas-controls .wb-segmented {
@@ -70,10 +69,6 @@ html:has(.owner-editor) body {
 .editor-canvas-controls .wb-icon-button {
   width: 30px;
   height: 28px;
-  border-radius: 8px;
-}
-.editor-canvas-controls .wb-icon-button[aria-pressed="true"] {
-  background: var(--wb-bg-sunken);
 }
 .editor-canvas-divider {
   width: 1px;
@@ -93,15 +88,14 @@ html:has(.owner-editor) body {
   display: grid;
   flex: none;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: var(--wb-ink-fill);
-  color: var(--wb-text-inverse);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.07px;
+  width: 36px;
+  height: 36px;
   text-decoration: none;
+}
+.editor-mark img {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
 }
 .editor-address {
   display: flex;
@@ -110,7 +104,8 @@ html:has(.owner-editor) body {
   min-width: 0;
   padding: 6px 8px 6px 10px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 0;
+  clip-path: var(--pt-corner-sm);
   background: transparent;
   color: var(--wb-text-secondary);
   cursor: pointer;
@@ -119,6 +114,7 @@ html:has(.owner-editor) body {
   background: var(--wb-bg-hover);
 }
 .editor-address-name {
+  order: 1;
   overflow: hidden;
   color: var(--wb-text-primary);
   font-family: var(--wb-font-mono);
@@ -128,20 +124,25 @@ html:has(.owner-editor) body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The address's publication status reads as a pixel dot before the name;
+   its words stay for assistive technology. */
+.editor-address .wb-status {
+  height: auto;
+  padding: 0;
+  background: none;
+  font-size: 0;
+  clip-path: none;
+}
+.editor-address .wb-status::before {
+  width: 8px;
+  height: 8px;
+}
+.editor-address > .wb-icon {
+  order: 2;
+}
 .editor-save-state {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-right: 6px;
-  color: var(--wb-text-tertiary);
-  font-size: 12px;
-  line-height: 16px;
-  white-space: nowrap;
-}
-.editor-save-state[data-status="failed"],
-.editor-save-state[data-status="blocked"],
-.editor-save-state[data-status="unsaved"] {
-  color: var(--wb-danger-base);
+  padding-right: 4px;
 }
 .editor-open-preview {
   text-decoration: none;
@@ -149,16 +150,15 @@ html:has(.owner-editor) body {
 .editor-publish {
   position: absolute;
   z-index: 20;
-  top: 52px;
+  top: 56px;
   right: 16px;
   width: min(400px, calc(100vw - 32px));
-  max-height: calc(100dvh - 72px);
+  max-height: calc(100dvh - 76px);
   overflow: auto;
-  padding: 16px;
-  border: 1px solid var(--wb-line-hairline);
-  border-radius: 18px;
+  padding: 20px;
+  border: 2px solid var(--pt-border-strong);
   background: var(--wb-bg-raised);
-  box-shadow: var(--wb-shadow-popover);
+  box-shadow: var(--pt-hard-ink-4);
 }
 .editor-publish[hidden] {
   display: none;
@@ -170,7 +170,7 @@ html:has(.owner-editor) body {
   left: 50%;
   margin: 0;
   padding: 10px 14px;
-  border-radius: 10px;
+  clip-path: var(--pt-corner-sm);
   background: var(--wb-danger-soft);
   color: var(--wb-danger-base);
   font-size: 13px;
@@ -191,27 +191,35 @@ html:has(.owner-editor) body {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  width: 56px;
+  width: 60px;
   height: 56px;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: 0;
+  clip-path: var(--pt-corner-md);
   background: transparent;
   color: var(--wb-text-secondary);
-  font-size: 11px;
-  font-weight: 500;
+  font-family: var(--pt-font-pixel);
+  font-size: 10px;
+  font-weight: 400;
   line-height: 14px;
-  letter-spacing: 0.11px;
+  text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
 }
 .editor-rail-item:hover {
+  background: var(--wb-bg-hover);
   color: var(--wb-text-primary);
 }
+.editor-rail-item:focus-visible {
+  outline-offset: -4px;
+}
+/* Active is lime inside an ink edge: lime alone is about 1.1:1 on paper. */
 .editor-rail-item[aria-pressed="true"] {
-  background: var(--wb-bg-panel);
-  box-shadow: var(--wb-shadow-lift);
-  color: var(--wb-text-primary);
+  --ring: var(--pt-ink);
+  background: var(--pt-bg-accent);
+  box-shadow: inset 0 0 0 2px var(--pt-ink);
+  color: var(--pt-ink);
 }
 .editor-account {
   display: flex;
@@ -223,17 +231,16 @@ html:has(.owner-editor) body {
 .editor-account-button {
   padding: 0;
   border: 0;
-  border-radius: 11px;
+  border-radius: 0;
   background: transparent;
   cursor: pointer;
 }
 .editor-account-image {
   display: block;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   overflow: hidden;
-  border: 1px solid var(--wb-line-strong);
-  border-radius: 11px;
+  clip-path: var(--pt-corner-sm);
   background: var(--wb-bg-sunken);
 }
 .editor-account-image img {
@@ -255,31 +262,35 @@ html:has(.owner-editor) body {
   overflow: auto;
   overscroll-behavior: contain;
   margin-bottom: 12px;
-  padding: 16px 20px 20px;
-  border: 1px solid var(--wb-line-hairline);
-  border-radius: 20px;
+  padding: 0 20px 20px;
+  clip-path: var(--pt-corner-lg);
   background: var(--wb-bg-panel);
-  box-shadow:
-    0 1px 2px #0d0d0f0a,
-    0 6px 20px #0d0d0f0a;
 }
 .editor-panel[hidden] {
   display: none;
 }
+/* Every view has one title in a solid header that stays at the top while
+   the panel scrolls, so nothing shows through above it. */
 .editor-panel-header {
+  position: sticky;
+  z-index: 2;
+  top: 0;
   display: flex;
   align-items: center;
   gap: 6px;
   min-height: 36px;
+  margin: 0 -20px;
+  padding: 16px 20px 8px;
+  background: var(--wb-bg-panel);
 }
 .editor-panel-title {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 600;
-  line-height: 24px;
-  letter-spacing: -0.17px;
+  line-height: 26px;
+  letter-spacing: -0.4px;
 }
 /* A section's editor under its back header (409:2175, 411:3276). */
 .editor-section-editor {
@@ -288,20 +299,9 @@ html:has(.owner-editor) body {
   gap: 16px;
   min-width: 0;
 }
-/* The back header stays at the top while the editor scrolls. */
-.editor-section-editor > .editor-panel-header {
-  position: sticky;
-  z-index: 2;
-  top: 0;
-  margin: -12px -20px 0;
-  padding: 12px 20px 8px;
-  background: var(--wb-bg-panel);
-}
-.owner-editor[data-layout="compact"]
-  .editor-section-editor
-  > .editor-panel-header {
+.owner-editor[data-layout="compact"] .editor-panel-header {
   margin-inline: -16px;
-  padding-inline: 16px;
+  padding: 8px 16px;
 }
 /* The top bar shows the save state; the panel's live status keeps
    announcing it. */
@@ -335,19 +335,21 @@ html:has(.owner-editor) body {
   overflow: hidden;
   padding: 0;
   border: 0;
-  border-radius: 16px;
+  border-radius: 0;
+  clip-path: var(--pt-corner-md);
   background: var(--wb-bg-hover);
   color: var(--wb-text-secondary);
   text-align: left;
   cursor: pointer;
 }
 .page-outline-profile[aria-current="true"] {
-  outline: 2px solid var(--wb-bg-selected, var(--wb-signal-base));
-  outline-offset: -2px;
+  box-shadow:
+    inset 0 0 0 2px var(--pt-ink),
+    inset 0 0 0 5px var(--pt-bg-accent);
 }
 .page-outline-profile:focus-visible {
-  outline: 2px solid var(--ring, var(--wb-signal-base));
-  outline-offset: 2px;
+  outline: 2px solid var(--wb-text-primary);
+  outline-offset: -8px;
 }
 .page-outline-banner {
   position: absolute;
@@ -417,17 +419,12 @@ html:has(.owner-editor) body {
 }
 .page-outline-count {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   padding-top: 8px;
-  color: var(--wb-text-tertiary);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
-}
-.page-outline-count span {
-  font-family: var(--wb-font-mono);
-  font-weight: 400;
+  color: var(--wb-text-secondary);
+  font: 400 12px / 16px var(--pt-font-pixel);
+  text-transform: uppercase;
 }
 .page-outline-sections {
   display: flex;
@@ -447,8 +444,8 @@ html:has(.owner-editor) body {
   gap: 6px;
   width: 100%;
   height: 48px;
-  border: 1px dashed var(--wb-line-strong);
-  border-radius: 14px;
+  border: 2px dashed var(--wb-line-control);
+  border-radius: 0;
   background: transparent;
   color: var(--wb-text-secondary);
   font-size: 13px;
@@ -457,11 +454,9 @@ html:has(.owner-editor) body {
   cursor: pointer;
 }
 .page-outline-add:hover:not(:disabled) {
+  border-color: var(--wb-text-primary);
   background: var(--wb-bg-hover);
-}
-.page-outline-add:focus-visible {
-  outline: 2px solid var(--wb-signal-base);
-  outline-offset: 2px;
+  color: var(--wb-text-primary);
 }
 
 /* Add section gallery (411:4431) */
@@ -493,8 +488,7 @@ html:has(.owner-editor) body {
   display: block;
   aspect-ratio: 166 / 118;
   overflow: hidden;
-  border: 1px solid var(--wb-line-hairline);
-  border-radius: 12px;
+  clip-path: var(--pt-corner-md);
   background: var(--wb-bg-sunken);
 }
 .section-gallery-thumb iframe {
@@ -508,10 +502,17 @@ html:has(.owner-editor) body {
   transform-origin: 0 0;
   pointer-events: none;
 }
-.section-gallery-tile:focus-visible .section-gallery-thumb,
-.section-gallery-tile:hover:not(:disabled) .section-gallery-thumb {
-  outline: 2px solid var(--wb-signal-base);
-  outline-offset: -2px;
+/* Hover and focus put an ink edge inside the thumbnail; the clip would cut
+   off an outline outside it. */
+.section-gallery-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.section-gallery-tile:is(:hover, :focus-visible):not(:disabled)
+  .section-gallery-thumb::after {
+  box-shadow: inset 0 0 0 2px var(--wb-text-primary);
 }
 .section-gallery-tile:focus-visible {
   outline: none;
@@ -519,14 +520,25 @@ html:has(.owner-editor) body {
 .section-gallery-label {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  font-size: 13px;
+  gap: 8px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 18px;
 }
-.section-gallery-tile[data-added] .section-gallery-label {
-  color: var(--wb-text-tertiary);
+.section-gallery-label img {
+  flex: none;
+  image-rendering: pixelated;
+}
+.section-gallery-name {
+  flex: 1;
+  min-width: 0;
+}
+/* Added (Figma 5:321): a quiet tile with an ink check. */
+.section-gallery-tile[data-added] .section-gallery-thumb {
+  opacity: 0.55;
+}
+.section-gallery-tile[data-added] .section-gallery-name {
+  color: var(--wb-text-secondary);
 }
 .section-gallery-error {
   margin: 12px 0 0;
@@ -558,11 +570,8 @@ html:has(.owner-editor) body {
   position: relative;
   overflow: hidden;
   contain: paint;
-  border-radius: 20px;
+  clip-path: var(--pt-corner-lg);
   background: var(--wb-bg-panel);
-  box-shadow:
-    0 1px 2px #0d0d0f0a,
-    0 6px 20px #0d0d0f0a;
 }
 .editor-canvas-frame {
   display: block;
@@ -591,6 +600,10 @@ html:has(.owner-editor) body {
   gap: 6px;
 }
 .owner-editor[data-layout="compact"] .editor-mark {
+  width: 32px;
+  height: 32px;
+}
+.owner-editor[data-layout="compact"] .editor-mark img {
   width: 28px;
   height: 28px;
 }
@@ -602,15 +615,6 @@ html:has(.owner-editor) body {
 .owner-editor[data-layout="compact"] .editor-open-preview {
   display: none;
 }
-/* The status reads as a dot before the address (417:11033); its words stay
-   for assistive technology. */
-.owner-editor[data-layout="compact"] .editor-address .wb-status {
-  order: -1;
-  height: auto;
-  padding: 0;
-  background: none;
-  font-size: 0;
-}
 .owner-editor[data-layout="compact"] .editor-canvas-controls {
   flex: none;
 }
@@ -619,12 +623,11 @@ html:has(.owner-editor) body {
   right: 8px;
   max-height: calc(100dvh - 120px);
 }
+/* The dock floats over the canvas; the stage keeps room for it so the end
+   of the preview is never under it. */
 .owner-editor[data-layout="compact"] .editor-stage {
   flex: 1;
-  padding: 0 8px 8px;
-}
-.owner-editor[data-layout="compact"] .editor-canvas-fit {
-  border-radius: 16px;
+  padding: 0 8px calc(80px + env(safe-area-inset-bottom));
 }
 .editor-notices:has(.draft-recovery-layout > :not(.draft-status)) {
   max-height: 40dvh;
@@ -645,15 +648,15 @@ html:has(.owner-editor) body {
   margin: 0;
   padding: 10px 16px max(24px, env(safe-area-inset-bottom));
   border: 0;
-  border-radius: 28px 28px 0 0;
+  border-top: 2px solid var(--pt-border-strong);
+  clip-path: none;
 }
 .editor-sheet-handle {
   flex: none;
   align-self: center;
-  width: 36px;
+  width: 40px;
   height: 4px;
-  border-radius: 2px;
-  background: var(--wb-line-strong);
+  background: var(--wb-line-control);
 }
 .editor-dock {
   position: fixed;
@@ -666,24 +669,26 @@ html:has(.owner-editor) body {
 .editor-dock[hidden] {
   display: none;
 }
+.editor-dock {
+  filter: drop-shadow(var(--pt-hard-ink-4));
+}
 .editor-dock > * {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 7px;
-  border-radius: 16px;
+  padding: 6px;
+  clip-path: var(--pt-corner-md);
   background: var(--wb-bg-raised);
-  box-shadow: var(--wb-shadow-lift);
 }
 .editor-dock .editor-rail-item {
   width: 52px;
   height: 48px;
 }
 .editor-dock-divider {
-  width: 1px;
+  width: 2px;
   height: 24px;
   margin: 0 1px;
-  background: var(--wb-line-hairline);
+  background: var(--wb-line-strong);
 }
 .editor-dock .editor-dock-danger {
   color: var(--wb-danger-base);

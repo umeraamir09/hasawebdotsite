@@ -89,7 +89,6 @@ function Controls({
       aria-label="Projects controls"
       className="project-controls"
     >
-      <h2>Projects</h2>
       <p className="editor-muted">
         Add your own work. Each project needs a title and summary before
         Publish. Optional fields appear only when supplied. Edits stay private

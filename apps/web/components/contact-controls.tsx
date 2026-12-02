@@ -116,7 +116,6 @@ export function ContactControls({
     recipient.email.toLowerCase() === account.toLowerCase();
   return (
     <section aria-label="Contact form controls">
-      <h2>Contact form</h2>
       <p className="editor-muted">
         Visitors can send you a message. It is delivered to the recipient
         address below, which stays private: it never appears on your portfolio.

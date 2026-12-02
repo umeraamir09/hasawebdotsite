@@ -41,13 +41,24 @@ The shared controls are in `apps/web/components/workbench`: Button, IconButton, 
 - **Keyboard.** Toggle, Chip, FilterChip and SectionRow are native buttons. SegmentedControl is a radio group: Tab reaches the selected segment, and arrow keys, Home and End select another. Popover moves focus inside when it opens and closes on Escape (returning focus to its trigger), an outside click or focus leaving it. Menu is `role="menu"` with `role="menuitem"` buttons: it opens on click or ArrowDown, focus starts on the first item, arrow keys, Home and End move with wrapping, Escape and Tab close it, and choosing an item closes it and returns focus to the trigger before the item acts. An item's text is its accessible name. Dialog is a centered modal above 640 px and a bottom sheet at 640 px and below; it traps Tab, closes on Escape, the close button or the scrim, and returns focus to where it was. `controls.test.tsx` covers this behavior.
 - **Row and progress.** SectionRow takes a `sprite` (a section sprite in place of the icon), `dragging` (raised on Ink 4) and `trail` (a chevron, or a decorative eye or crossed eye). Progress is a `role="progressbar"` with one segment per step: done is ink, the current one lime inside an ink edge, the rest fill.
 
-The editor shell (top bar, rail, panel, canvas outline, Add section gallery and the mobile dock and sheets) uses these controls. Below 1024 px the editor uses the phone layout, so the 768 px tablet gets the full-width preview and sheets. The Style panel uses Workbench tiles: native radios cover each theme and font tile, and Mode is a SegmentedControl. The Share panel, the Publish popover and the account menu use them too:
+The editor shell (top bar, rail, panel, canvas outline, Add section gallery and the mobile dock and sheets) uses these controls in the pixel town look. Below 1024 px the editor uses the phone layout, so the 768 px tablet gets the full-width preview and sheets. The Style panel uses Workbench tiles: native radios cover each theme and font tile, and Mode is a SegmentedControl. The Share panel, the Publish popover and the account menu use them too:
 
 - **Publish** opens a popover under the top bar's button (Figma `414:8373`). Opening it, or a new saved revision while it is open, reads the saved draft's issues without pausing edits. Issues are listed by their label, with the section and icon underneath, and each opens its control: content issues the Build editor, address and sharing issues the Share panel, theme and font issues the Style panel. While issues are listed the button turns grey and the top bar's Publish button shows their count. Clicking Publish still checks the draft on the server and lists what blocks it. Before the first Publish the popover holds the address field, and Enter reserves it. The button reads Publish, Publish changes, Publishing (with a progress bar), or Try again, and a finished Publish shows "You're live" with Copy and Open until the popover closes or the draft changes.
 - **Share** shows the address card (the field before the first Publish; the host, status, Copy and Open after it), the link preview with Title and Description, the sharing image and Unpublish.
-- **The account menu** opens from the avatar with the owner's name and address, the sign-in methods, Sign out and Delete account.
+- **The account menu** opens from the avatar with the owner's name and address, the sign-in methods, Sign out and Delete account. Sign out and Delete account are Menu items.
 
-The sharing image upload and the content editors keep their earlier bordered buttons and lime selection, in Geist, until phase 51.3 moves them. The shell keeps its own panels, rows and rail until phase 51.6 restyles them.
+The shell's own parts:
+
+- **Top bar.** The home mark is the house sprite. The address is in Geist Mono after a pixel dot for the publication status; the status word is for assistive technology only. The save state is a StatusPill: green when saved, yellow while saving or loading, red when a save failed or input is unsaved. Publish is ink, and lime with ink text while the saved draft differs from the live site or nothing is live yet.
+- **Rail.** Build, Style and Share have pixel icons and Silkscreen labels. The open panel is lime inside an ink edge.
+- **Panel.** Each view has one title, in a solid header that stays at the top while the panel scrolls. Section editors do not repeat it. Group kickers such as "Sections 4" are Silkscreen.
+- **Page outline.** Sections are SectionRows with their sprite and item count. The selected profile card has an ink and lime inner edge.
+- **Add section.** Each tile has the section's sprite and name under its preview. A section that is already on the page shows the added state from Figma `5:321`: a faded preview and an ink check.
+- **Canvas outline.** The selection is an ink outline with a lime tag inside its top edge, so the tag never covers the portfolio header. The outline clears while Style or Share is open and comes back with Build.
+- **"You're live"** (Figma `612:662`) is an ink sign with a lime light and the host, the title, and Copy and Open.
+- **Phone.** The dock and sheets have pixel corners and a hard ink shadow, and the canvas keeps room at the bottom so the dock never covers the end of the preview.
+
+The sharing image upload and the content editors keep their earlier bordered buttons and lime selection, in Geist, until phase 51.3 moves them.
 
 ## Pixel town foundations
 

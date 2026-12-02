@@ -34,11 +34,18 @@ import {
   sectionIcons,
   sectionLabel,
   sectionMeta,
+  sectionSpriteUrl,
 } from "../lib/editor/sections";
 import { EditorAvatar } from "./editor-avatar";
 import { linkIcon } from "./links-editor";
 import { SectionGallery } from "./section-gallery";
-import { Icon, IconButton, type IconName, SectionRow } from "./workbench";
+import {
+  Glyph,
+  Icon,
+  IconButton,
+  type IconName,
+  SectionRow,
+} from "./workbench";
 
 export type OutlineSelect = (
   value: PreviewSelection,
@@ -164,6 +171,7 @@ export function PageOutline({
                   id={component.id}
                   label={sectionLabel(component)}
                   icon={sectionIcons[component.type]}
+                  sprite={sectionSpriteUrl(component.type)}
                   meta={sectionMeta(component)}
                   disabled={inactive}
                   selected={
@@ -184,7 +192,7 @@ export function PageOutline({
         disabled={inactive}
         onClick={() => setGallery(true)}
       >
-        <Icon name="plus" size={16} />
+        <Glyph name="plus" size={16} />
         Add section
       </button>
       <p role="status" className="wb-visually-hidden">
@@ -282,6 +290,7 @@ function OutlineRow({
   id,
   label,
   icon,
+  sprite,
   meta,
   selected,
   disabled,
@@ -291,6 +300,7 @@ function OutlineRow({
   id: string;
   label: string;
   icon: IconName;
+  sprite: string;
   meta: string | undefined;
   selected: boolean;
   disabled: boolean;
@@ -316,6 +326,7 @@ function OutlineRow({
         name={label}
         aria-label={label}
         icon={icon}
+        sprite={sprite}
         meta={meta}
         selected={selected}
         aria-keyshortcuts="ArrowUp ArrowDown Alt+ArrowUp Alt+ArrowDown Delete"

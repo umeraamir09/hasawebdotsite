@@ -16,8 +16,8 @@ import { useStore } from "zustand";
 import type { DraftController } from "../lib/draft/controller";
 import { addEditorComponent } from "../lib/editor/components";
 import { EDITOR_PREVIEW_STYLE } from "../lib/editor/preview-document";
-import { sectionTitle } from "../lib/editor/sections";
-import { Dialog, Icon } from "./workbench";
+import { sectionSpriteUrl, sectionTitle } from "../lib/editor/sections";
+import { Dialog, Glyph } from "./workbench";
 
 // Gallery order from Figma 411:4431.
 const ORDER: readonly ComponentType[] = [
@@ -87,8 +87,15 @@ export function SectionGallery({
                 >
                   <SectionThumbnail type={type} draft={draft} />
                   <span className="section-gallery-label">
-                    {title}
-                    {added && <Icon name="check" size={14} />}
+                    {/* biome-ignore lint/performance/noImgElement: a fixed 32 px pixel sprite from public/landing/town. */}
+                    <img
+                      src={sectionSpriteUrl(type)}
+                      alt=""
+                      width={24}
+                      height={24}
+                    />
+                    <span className="section-gallery-name">{title}</span>
+                    {added && <Glyph name="check" size={16} />}
                   </span>
                 </button>
               </li>
