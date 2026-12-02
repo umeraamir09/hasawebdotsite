@@ -52,7 +52,7 @@ The shell's own parts:
 - **Top bar.** The home mark is the house sprite. The address is in Geist Mono after a pixel dot for the publication status; the status word is for assistive technology only. The save state is a StatusPill: green when saved, yellow while saving or loading, red when a save failed or input is unsaved. Publish is ink, and lime with ink text while the saved draft differs from the live site or nothing is live yet.
 - **Rail.** Build, Style and Share have pixel icons and Silkscreen labels. The open panel is lime inside an ink edge.
 - **Panel.** Each view has one title, in a solid header that stays at the top while the panel scrolls. Section editors do not repeat it. Group kickers such as "Sections 4" are Silkscreen.
-- **Page outline.** Sections are SectionRows with their sprite and item count. The selected profile card has an ink and lime inner edge.
+- **Page outline.** Sections are SectionRows with their sprite and item count. The profile card has pixel corners and no border.
 - **Add section.** Each tile has the section's sprite and name under its preview. A section that is already on the page shows the added state from Figma `5:321`: a faded preview and an ink check.
 - **Canvas outline.** The selection is an ink outline with a lime tag inside its top edge, so the tag never covers the portfolio header. The outline clears while Style or Share is open and comes back with Build.
 - **"You're live"** (Figma `612:662`) is an ink sign with a lime light and the host, the title, and Copy and Open.

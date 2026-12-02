@@ -342,11 +342,6 @@ html:has(.owner-editor) body {
   text-align: left;
   cursor: pointer;
 }
-.page-outline-profile[aria-current="true"] {
-  box-shadow:
-    inset 0 0 0 2px var(--pt-ink),
-    inset 0 0 0 5px var(--pt-bg-accent);
-}
 .page-outline-profile:focus-visible {
   outline: 2px solid var(--wb-text-primary);
   outline-offset: -8px;
