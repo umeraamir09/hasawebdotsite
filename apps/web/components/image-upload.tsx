@@ -22,7 +22,7 @@ import {
   openLocalImage,
 } from "../lib/assets/crop";
 import { ImageCropDialog } from "./image-crop-dialog";
-import { Button, Field, Glyph, Progress } from "./workbench";
+import { Button, Field, Glyph, Progress, useToast } from "./workbench";
 import "./profile-images.css";
 
 type UploadState =
@@ -67,6 +67,7 @@ export function useImageUpload({
   const attempt = useRef<AbortController | null>(null);
   const generation = useRef(0);
   const [state, setState] = useState<UploadState>({ kind: "idle" });
+  const toast = useToast();
   const current = useRef({ disabled, onReady, onPendingChange });
   current.current = { disabled, onReady, onPendingChange };
   const pending =
@@ -199,8 +200,10 @@ export function useImageUpload({
       if (expected !== generation.current || current.current.disabled) return;
       current.current.onReady(assetId);
       setState({ kind: "complete" });
+      toast({ message: "Image uploaded" });
     } catch (cause) {
-      if (expected === generation.current)
+      if (expected === generation.current) {
+        toast({ message: "Upload failed", tone: "error" });
         setState({
           kind: "failed",
           blob,
@@ -209,6 +212,7 @@ export function useImageUpload({
               ? cause.message
               : "The upload could not finish. Retry the upload.",
         });
+      }
     }
   }
   const busy = state.kind === "loading" || state.kind === "uploading";

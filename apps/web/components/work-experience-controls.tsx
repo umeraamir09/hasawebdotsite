@@ -17,7 +17,7 @@ import { ConfirmRemoval } from "./confirm-removal";
 import { DraftTextField } from "./draft-text-field";
 import { ItemList } from "./item-list";
 import { WorkLogoControl } from "./work-logo-control";
-import { Button } from "./workbench";
+import { Button, useToast } from "./workbench";
 
 const REVERSED = "End date must not precede start date.";
 
@@ -81,6 +81,7 @@ export function WorkExperienceControls({
   const state = useStore(controller.store);
   const section = useRef<HTMLElement>(null);
   const [removing, setRemoving] = useState<string | null>(null);
+  const toast = useToast();
   const [message, setMessage] = useState("");
   const component = state.working?.components.find(
     (item) => item.id === componentId,
@@ -223,6 +224,7 @@ export function WorkExperienceControls({
                     keep="Keep role"
                     onConfirm={() => {
                       removeWorkEntry(controller, componentId, entry.id);
+                      toast({ message: "Role removed" });
                       setRemoving(null);
                       section.current
                         ?.querySelector<HTMLButtonElement>("[data-add-work]")

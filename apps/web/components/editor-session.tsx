@@ -64,6 +64,8 @@ import {
   Popover,
   SegmentedControl,
   StatusPill,
+  ToastProvider,
+  useToast,
 } from "./workbench";
 import "./account-menu.css";
 import "./editor.css";
@@ -116,13 +118,15 @@ function Session({
   if (deleted) return <AccountDeleted elsewhere={deleted === "elsewhere"} />;
   if (!recovery) return <AccountOpening label="Opening your editor..." />;
   return (
-    <Workspace
-      recovery={recovery}
-      owner={scope}
-      previewDocument={previewDocument}
-      onSignOut={onSignOut}
-      onDeleted={() => setDeleted("here")}
-    />
+    <ToastProvider>
+      <Workspace
+        recovery={recovery}
+        owner={scope}
+        previewDocument={previewDocument}
+        onSignOut={onSignOut}
+        onDeleted={() => setDeleted("here")}
+      />
+    </ToastProvider>
   );
 }
 type ScopeProps = {
@@ -147,6 +151,7 @@ function Scope({
   const controller = recoveryState.controller;
   const state = useStore(controller.store);
   const compact = useCompact();
+  const toast = useToast();
   const [selection, setSelection] = useState<PreviewSelection>({
     kind: "profile",
   });
@@ -243,6 +248,14 @@ function Scope({
     }
   }
   const draft = state.working;
+  // A save that fails also shows in the top bar; the toast tells the owner
+  // when they are looking at the page.
+  const lastStatus = useRef(state.status);
+  useEffect(() => {
+    if (lastStatus.current !== state.status && state.status === "failed")
+      toast({ message: "Couldn't save your changes", tone: "error" });
+    lastStatus.current = state.status;
+  }, [state.status, toast]);
   const active = activeSelection(draft, selection);
   const selected =
     active.kind === "component"
@@ -471,7 +484,16 @@ function Scope({
             site={site}
             onIssues={setIssueCount}
             onChanged={setChanged}
-            onPublished={() => setPublicationKey(crypto.randomUUID())}
+            onPublished={() => {
+              setPublicationKey(crypto.randomUUID());
+              const host = siteHost(
+                site.site,
+                controller.store.getState().working?.requestedSubdomain,
+              );
+              toast({
+                message: host ? `you're live at ${host}` : "you're live",
+              });
+            }}
             onOpen={(issue) => {
               setPublishOpen(false);
               const target =
@@ -620,7 +642,14 @@ function Scope({
                 choose(value, from === "keyboard" ? "keyboard" : "outline")
               }
               onRemove={setRemoving}
-              onAdded={(id) => choose({ kind: "component", id }, "outline")}
+              onAdded={(id) => {
+                const added = controller.store
+                  .getState()
+                  .working?.components.find((item) => item.id === id);
+                if (added)
+                  toast({ message: `${sectionTitle(added.type)} added` });
+                choose({ kind: "component", id }, "outline");
+              }}
             />
           ) : (
             <div className="editor-section-editor">
@@ -781,6 +810,7 @@ function Scope({
               })
             )
               return;
+            toast({ message: `${sectionTitle(removal.type)} removed` });
             if (active.kind === "component" && active.id === removal.id)
               setSelection({ kind: "profile" });
             setDocked(false);

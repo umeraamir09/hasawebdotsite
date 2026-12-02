@@ -29,7 +29,7 @@ import { AddressControl } from "./address-control";
 import { ImageUpload } from "./image-upload";
 import { SitePill } from "./publication-checklist";
 import { UnpublishControl } from "./unpublish-control";
-import { Area, Button, Field, Icon } from "./workbench";
+import { Area, Button, Field, Icon, useToast } from "./workbench";
 import "./share-panel.css";
 
 type Seo = DraftDoc["seo"];
@@ -170,6 +170,7 @@ export function SharingControls({
   const state = useStore(controller.store);
   const [unavailable, setUnavailable] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const toast = useToast();
   const draft = state.working;
   if (!draft) return null;
   // The card shows the same resolved values that Publish writes into pages.
@@ -195,7 +196,10 @@ export function SharingControls({
                 onClick={() => {
                   void navigator.clipboard
                     .writeText(url)
-                    .then(() => setCopied(true))
+                    .then(() => {
+                      setCopied(true);
+                      toast({ message: "Link copied", tone: "info" });
+                    })
                     .catch(() => {});
                 }}
               >

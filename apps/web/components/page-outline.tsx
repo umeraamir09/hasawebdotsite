@@ -39,6 +39,7 @@ import {
 import { EditorAvatar } from "./editor-avatar";
 import { linkIcon } from "./links-editor";
 import { SectionGallery } from "./section-gallery";
+import { useFlip } from "./use-flip";
 import {
   Glyph,
   Icon,
@@ -78,6 +79,12 @@ export function PageOutline({
   const [gallery, setGallery] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const list = useRef<HTMLOListElement>(null);
+  const dragged = useRef(false);
+  useFlip(
+    list,
+    state.working?.components.map((component) => component.id).join(" ") ?? "",
+    dragged,
+  );
   const card = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const sensors = useSensors(
@@ -154,8 +161,10 @@ export function PageOutline({
         sensors={sensors}
         collisionDetection={closestCenter}
         onDragEnd={({ active, over }) => {
-          if (over && active.id !== over.id)
+          if (over && active.id !== over.id) {
+            dragged.current = true;
             move(String(active.id), String(over.id));
+          }
         }}
       >
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>

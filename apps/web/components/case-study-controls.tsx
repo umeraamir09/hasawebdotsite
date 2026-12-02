@@ -10,7 +10,7 @@ import type { DraftController } from "../lib/draft/controller";
 import { addCaseStudy, removeCaseStudy } from "../lib/editor/case-studies";
 import { ConfirmRemoval } from "./confirm-removal";
 import { RichTextEditor } from "./rich-text-editor";
-import { Button, Glyph } from "./workbench";
+import { Button, Glyph, useToast } from "./workbench";
 
 type Project = ComponentOf<"projects">["data"]["entries"][number];
 export type CaseStudyAddressState =
@@ -34,6 +34,7 @@ export function CaseStudyControls({
   onRetry(): void;
 }) {
   const [removing, setRemoving] = useState(false);
+  const toast = useToast();
   const [message, setMessage] = useState("");
   const path = [
     "components",
@@ -122,6 +123,7 @@ export function CaseStudyControls({
                 removeCaseStudy(controller, componentId, entry.id);
                 setRemoving(false);
                 setMessage("Case study removed from your draft.");
+                toast({ message: "Case study removed" });
               }}
               onKeep={() => setRemoving(false)}
             />

@@ -108,3 +108,15 @@
   outline: 2px solid var(--hw-signal);
   outline-offset: 1px;
 }
+
+/* The selection snaps to a newly selected section in four steps. */
+@media (prefers-reduced-motion: no-preference) {
+  .hw-outline-box[data-snap],
+  .hw-outline-tag[data-snap] {
+    transition:
+      left 220ms steps(4, end),
+      top 220ms steps(4, end),
+      width 220ms steps(4, end),
+      height 220ms steps(4, end);
+  }
+}

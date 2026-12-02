@@ -23,6 +23,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useFlip } from "./use-flip";
 import { Glyph, IconButton, Menu, MenuItem } from "./workbench";
 import "./item-list.css";
 
@@ -61,6 +62,9 @@ export function ItemList({
   onMove(id: string, targetId: string): void;
 }) {
   const [announcement, setAnnouncement] = useState("");
+  const list = useRef<HTMLOListElement>(null);
+  const dragged = useRef(false);
+  useFlip(list, items.map((item) => item.id).join(" "), dragged);
   const known = useRef<Set<string> | null>(null);
   known.current ??= new Set(items.map((item) => item.id));
   // A short list opens whole; a long one starts closed so it stays scannable.
@@ -116,12 +120,14 @@ export function ItemList({
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragEnd={({ active, over }) => {
-        if (over && over.id !== active.id)
+        if (over && over.id !== active.id) {
+          dragged.current = true;
           move(String(active.id), String(over.id));
+        }
       }}
     >
       <SortableContext items={items} strategy={verticalListSortingStrategy}>
-        <ol className="item-list" aria-label={label}>
+        <ol className="item-list" aria-label={label} ref={list}>
           {items.map((item, index) => (
             <Row
               key={item.id}

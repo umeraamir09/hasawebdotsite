@@ -67,6 +67,8 @@ Source: [Edit, arrange, and preview the portfolio](product.md#3-edit-arrange-and
 6. On desktop and mobile, owners can enter content, add and remove components, reorder them, and access customization and publication controls. Desktop and mobile preview modes display the same draft in the selected viewport.
 7. Content and appearance edits appear in the live preview without a manual refresh. A full-page preview shows the saved draft and supports navigation to case studies and `/resume`.
 8. Preview links, internal navigation, and theme switching work. Submitting a preview contact form sends no visitor message and displays a preview-only notice. Contact settings expose a separate Send test message action.
+9. The editor reports results in toasts announced through a polite live region: a section added or removed, an item removed, a link copied, an image uploaded or failed, a publish finished and a save that failed. A toast with an action button, such as Undo, runs it on press and closes. Toasts last long enough to read, wait while the pointer or focus is on them, and never stack more than three.
+10. Panel changes, reordering, selection, save status and publishing animate, and with `prefers-reduced-motion: reduce` every animation is off and the end state shows at once. No animation has a pause control.
 
 ## 4. Required profile, images, and social identity
 

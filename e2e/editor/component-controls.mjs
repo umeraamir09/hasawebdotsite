@@ -328,6 +328,11 @@ export async function checkComponentControls({
       await page
         .getByRole("button", { name: "Remove section", exact: true })
         .click();
+      // The removal shows as a toast in the notifications region.
+      await page
+        .getByRole("region", { name: "Notifications", exact: true })
+        .getByText("Text section removed", { exact: true })
+        .waitFor();
       await flush();
       assert.deepEqual(
         (await stored()).components.map((item) => item.id),

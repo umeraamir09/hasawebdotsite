@@ -44,7 +44,9 @@ import {
   Icon,
   IconButton,
   type IconName,
+  Progress,
   StatusPill,
+  useToast,
 } from "./workbench";
 import "./publish-popover.css";
 
@@ -106,6 +108,7 @@ export function PublicationChecklist({
   const [error, setError] = useState("");
   const [operation, setOperation] = useState<PublicationOperation | null>(null);
   const [copied, setCopied] = useState(false);
+  const toast = useToast();
   // The revision just published. Its "You're live" view lasts until the
   // popover closes or the draft changes.
   const [celebrated, setCelebrated] = useState<number | null>(null);
@@ -278,9 +281,12 @@ export function PublicationChecklist({
     "ready",
     "withdrawing",
   ];
-  const progress = operation
-    ? (stages.indexOf(operation.stage) + 1) / (stages.length + 1)
-    : 0.08;
+  // One segment per stage a publication moves through; "withdrawing" only
+  // follows a withdrawal and has no segment.
+  const steps = stages.length - 1;
+  const stepsDone = operation
+    ? Math.min(steps, Math.max(0, stages.indexOf(operation.stage)))
+    : 0;
   const rows: Row[] = [
     ...Object.values(state.inputs).map((input) => {
       let path: PublicationIssue["path"];
@@ -320,6 +326,18 @@ export function PublicationChecklist({
         className="publish-popover publish-done"
         aria-label="Publication checklist"
       >
+        <span className="publish-done-sprites" aria-hidden="true">
+          {(["s_sparkles", "s_house", "s_star"] as const).map((sprite) => (
+            // biome-ignore lint/performance/noImgElement: a fixed 32 px pixel sprite from public/landing/town.
+            <img
+              key={sprite}
+              src={`/landing/town/${sprite}.webp`}
+              alt=""
+              width={40}
+              height={40}
+            />
+          ))}
+        </span>
         <a
           className="publish-done-sign"
           href={liveUrl}
@@ -337,7 +355,10 @@ export function PublicationChecklist({
             onClick={() => {
               void navigator.clipboard
                 .writeText(liveUrl)
-                .then(() => setCopied(true))
+                .then(() => {
+                  setCopied(true);
+                  toast({ message: "Link copied", tone: "info" });
+                })
                 .catch(() => setError("Could not copy the URL."));
             }}
           >
@@ -379,11 +400,7 @@ export function PublicationChecklist({
           <span className="publish-host">{host}</span>
         </div>
       )}
-      {running && (
-        <div className="publish-progress" aria-hidden="true">
-          <span style={{ width: `${Math.round(progress * 100)}%` }} />
-        </div>
-      )}
+      {running && <Progress label="Publishing" value={stepsDone} max={steps} />}
       {failed && (
         <p className="publish-failed" role="alert">
           <Icon name="alert" size={18} />

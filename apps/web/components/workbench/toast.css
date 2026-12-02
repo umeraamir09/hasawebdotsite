@@ -1,0 +1,97 @@
+/* Toast region (Figma 612:768): a dark stepped-corner bar with a status
+   square. The tone recolors the square. The region sits above the phone
+   dock and the sheet. */
+.wb-toast-region {
+  position: fixed;
+  inset: auto 0 20px;
+  z-index: 100;
+  display: flex;
+  justify-content: center;
+  padding-inline: 12px;
+  pointer-events: none;
+}
+
+.wb-toast-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+@media (max-width: 1023px) {
+  .wb-toast-region {
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.wb-toast {
+  display: flex;
+  align-items: center;
+  gap: var(--pt-space-10, 10px);
+  max-width: 100%;
+  padding: 10px 16px 10px 14px;
+  background: var(--pt-bg-inverse, #151515);
+  color: var(--pt-text-inverse, #fff);
+  font: 500 12px / 1 var(--pt-font-mono, ui-monospace, monospace);
+  clip-path: var(--pt-corner-sm);
+  pointer-events: auto;
+}
+
+.wb-toast-status {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--pt-bg-accent, #c4f25c);
+}
+
+.wb-toast[data-tone="info"] .wb-toast-status {
+  background: var(--pt-text-inverse, #fff);
+}
+
+.wb-toast[data-tone="error"] .wb-toast-status {
+  background: var(--pt-status-danger, #d93a3a);
+}
+
+.wb-toast-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+/* A lime underlined word, not a bordered button, so the bar keeps its shape.
+   The focus ring is inset because the clip-path would cut an outline off. */
+.wb-toast-action {
+  flex: none;
+  margin-left: 4px;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--pt-bg-accent, #c4f25c);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.wb-toast-action:focus-visible {
+  outline: 2px solid var(--pt-text-inverse, #fff);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wb-toast {
+    animation: wb-toast-in 180ms steps(4, end) both;
+  }
+
+  @keyframes wb-toast-in {
+    from {
+      transform: translateY(12px);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}

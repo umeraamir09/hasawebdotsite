@@ -24,18 +24,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.publish-progress {
-  height: 8px;
-  overflow: hidden;
-  background: var(--wb-bg-sunken);
-}
-.publish-progress span {
-  display: block;
-  height: 100%;
-  background: var(--pt-ink);
-  box-shadow: inset -8px 0 0 var(--pt-bg-accent);
-  transition: width 300ms ease;
-}
 .publish-failed {
   display: flex;
   align-items: flex-start;
@@ -293,4 +281,58 @@
 }
 .publication-correction > .wb-button {
   justify-self: start;
+}
+
+/* The "You're live" sprites: the house between a star and sparkles. Each
+   pops in four steps. With reduced motion they sit in place. */
+.publish-done-sprites {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+  image-rendering: pixelated;
+}
+.publish-done-sprites img {
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+.publish-done-sprites img:nth-child(2) {
+  width: 56px;
+  height: 56px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .publish-done-sprites img {
+    animation: publish-sprite-pop 360ms steps(6, end) both;
+  }
+  .publish-done-sprites img:nth-child(1) {
+    animation-delay: 160ms;
+  }
+  .publish-done-sprites img:nth-child(3) {
+    animation-delay: 280ms;
+  }
+  .publish-done-sprites img:nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .publish-popover .wb-progress-segment[data-state="current"] {
+    animation: publish-segment-blink 800ms steps(2, end) infinite;
+  }
+}
+@keyframes publish-sprite-pop {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.5);
+  }
+  60% {
+    transform: translateY(-6px) scale(1.15);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes publish-segment-blink {
+  50% {
+    opacity: 0.55;
+  }
 }
