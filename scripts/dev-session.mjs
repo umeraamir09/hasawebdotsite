@@ -74,7 +74,7 @@ sql(
 );
 const cookie = sessionCookie(token, secret, "hasaweb-local.session_token");
 const target = new URL(flags.to ?? "/editor", origin).href;
-const server = createServer((request, response) => {
+const server = createServer((_request, response) => {
   response.writeHead(302, {
     "Set-Cookie": `${cookie}; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200`,
     Location: target,
