@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import {
   addSection,
+  openPanel,
   outline,
   outlineOrder,
   removeSection,
@@ -194,6 +195,28 @@ export async function checkComponentControls({
         !document.querySelector('.hw-outline-box[data-state="hover"]')?.hidden,
     );
     await page.screenshot({ path: join(evidence, "editor-shell.png") });
+    // Style and Share clear the canvas selection; Build brings it back.
+    const outlineShown = () =>
+      frame().evaluate(
+        () =>
+          !document.querySelector('.hw-outline-box[data-state="selected"]')
+            ?.hidden && !!document.querySelector("[data-editor-selected]"),
+      );
+    await openPanel(page, "Style");
+    await frame().waitForFunction(
+      () =>
+        document.querySelector('.hw-outline-box[data-state="selected"]')
+          ?.hidden && !document.querySelector("[data-editor-selected]"),
+    );
+    await openPanel(page, "Build");
+    await frame().waitForFunction(
+      (id) =>
+        document
+          .querySelector(`[data-component-id="${id}"]`)
+          ?.hasAttribute("data-editor-selected"),
+      projects,
+    );
+    assert.equal(await outlineShown(), true);
     // The top bar's scheme toggle and the preview's own toggle stay in step.
     const scheme = page.getByRole("button", { name: "Dark preview" });
     await scheme.click();

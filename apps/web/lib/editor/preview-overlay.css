@@ -1,10 +1,13 @@
 /* The editor canvas outline inside the preview iframe (Figma 407:1232 and
-   411:3276). Colors are the Workbench signal, raised and danger values; the
+   411:3276) in the pixel town look: an ink outline with a lime tag. Colors
+   are the editor's ink, lime, raised and danger values; the
    outline follows the operating system scheme like the editor around it.
    Published portfolios never load this file. */
 .hw-outline {
-  --hw-signal: #3557ff;
-  --hw-wash: #3557ff0f;
+  --hw-signal: #111113;
+  --hw-wash: #c4f25c1f;
+  --hw-tag: #c4f25c;
+  --hw-tag-text: #111113;
   --hw-raised: #ffffff;
   --hw-icon: #63625e;
   --hw-hover: #ededea;
@@ -20,8 +23,8 @@
 }
 @media (prefers-color-scheme: dark) {
   .hw-outline {
-    --hw-signal: #7188ff;
-    --hw-wash: #7188ff1f;
+    --hw-signal: #c4f25c;
+    --hw-wash: #c4f25c14;
     --hw-raised: #202024;
     --hw-icon: #a4a39e;
     --hw-hover: #2a2a2f;
@@ -55,9 +58,10 @@
   gap: 4px;
   height: 20px;
   padding: 0 8px 0 7px;
-  border-radius: 6px;
-  background: var(--hw-signal);
-  color: var(--hw-inverse);
+  border-radius: 0;
+  border: 1.5px solid var(--hw-tag-text);
+  background: var(--hw-tag);
+  color: var(--hw-tag-text);
   font-size: 11px;
   font-weight: 500;
   line-height: 14px;

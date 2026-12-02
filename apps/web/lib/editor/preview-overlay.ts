@@ -147,11 +147,13 @@ export const createEditorOverlay: PreviewOverlayFactory = ({ root, act }) => {
       borderRadius: `${parseFloat(getComputedStyle(section).borderTopLeftRadius) + PAD}px`,
     });
     setTag(tag, section);
-    // Above the box when there is room, otherwise inside its top edge.
-    const above = top - GAP - 20 >= 0;
+    // The tag sits inside the box's top edge, so it never covers the
+    // portfolio's header or the section above. The actions go above the box
+    // when there is room.
+    const above = top - GAP - 34 >= 0;
     Object.assign(tag.style, {
-      left: `${left}px`,
-      top: `${above ? top - GAP - 20 : top + GAP}px`,
+      left: `${left + GAP + 2}px`,
+      top: `${top + GAP + 2}px`,
     });
     return { left, top, right, above };
   }
@@ -264,8 +266,20 @@ export const createEditorOverlay: PreviewOverlayFactory = ({ root, act }) => {
   addEventListener("resize", schedule);
   return {
     select(value, showActions) {
-      active = true;
+      active = value !== null;
       selection = value;
+      if (!active) {
+        hovered = null;
+        for (const part of [
+          hoverBox,
+          selectedBox,
+          hoverTag,
+          selectedTag,
+          toolbar,
+        ])
+          part.hidden = true;
+        return;
+      }
       actions = showActions;
       layout();
     },

@@ -162,7 +162,7 @@ export function EditorPreview({
     });
   }, [draft, ownerId, images, graph]);
   useEffect(() => {
-    if (selection) connection.current?.select(selection, canvasActions);
+    connection.current?.select(selection, canvasActions);
   }, [selection, canvasActions]);
   useEffect(() => {
     if (reveal)
