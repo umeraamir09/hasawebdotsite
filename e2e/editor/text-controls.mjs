@@ -154,7 +154,7 @@ export async function checkTextControls({
         .getByRole("button", { name: "Apply link", exact: true })
         .click();
       assert.equal(await destination.getAttribute("aria-invalid"), "true");
-      await destination.fill("mailto:owner@example.com");
+      // Selecting text moves focus to the editor and closes the popover.
       await input.evaluate((node) => {
         const selection = window.getSelection();
         if (!selection) return;
@@ -163,6 +163,9 @@ export async function checkTextControls({
         selection.removeAllRanges();
         selection.addRange(range);
       });
+      await destination.waitFor({ state: "detached" });
+      await link();
+      await destination.fill("mailto:owner@example.com");
       await page
         .getByRole("button", { name: "Apply link", exact: true })
         .click();
