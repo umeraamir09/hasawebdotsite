@@ -1,14 +1,15 @@
 import type { ComponentProps, ReactNode } from "react";
-import { Icon, type IconName } from "./icons";
+import { Glyph, type GlyphName, PixelIcon } from "./icons";
+import "../pixel/pixel.css";
 import "./workbench.css";
 
 type ButtonProps = ComponentProps<"button"> & {
-  kind?: "primary" | "secondary" | "ghost" | "danger";
+  kind?: "primary" | "accent" | "secondary" | "outline" | "ghost" | "danger";
   size?: "m" | "s";
-  icon?: IconName | undefined;
+  icon?: GlyphName | undefined;
 };
 
-/** Button (Figma 394:45). */
+/** Button (Figma 607:419). */
 export function Button({
   kind = "secondary",
   size = "m",
@@ -26,20 +27,27 @@ export function Button({
       data-kind={kind}
       data-size={size}
     >
-      {icon ? <Icon name={icon} size={size === "s" ? 14 : 16} /> : null}
+      {icon ? <Glyph name={icon} size={size === "s" ? 14 : 16} /> : null}
       {children}
     </button>
   );
 }
 
 type IconButtonProps = Omit<ComponentProps<"button">, "children"> & {
-  icon: IconName;
+  icon: GlyphName;
   /** The accessible name; the button shows only the icon. */
   label: string;
-  kind?: "ghost" | "secondary" | "raised" | "soft";
+  kind?:
+    | "ghost"
+    | "secondary"
+    | "soft"
+    | "primary"
+    | "accent"
+    | "outline"
+    | "raised";
 };
 
-/** IconButton (Figma 394:68). */
+/** IconButton (Figma 607:526). "raised" is the outline kind. */
 export function IconButton({
   icon,
   label,
@@ -56,7 +64,7 @@ export function IconButton({
       className={join("wb-icon-button", className)}
       data-kind={kind}
     >
-      <Icon name={icon} size={18} />
+      <Glyph name={icon} size={20} />
     </button>
   );
 }
@@ -69,7 +77,7 @@ type ToggleProps = Omit<
   onCheckedChange: (checked: boolean) => void;
 };
 
-/** Toggle (Figma 394:75). Name it with aria-label or aria-labelledby. */
+/** Toggle (Figma 609:493). Name it with aria-label or aria-labelledby. */
 export function Toggle({
   checked,
   onCheckedChange,
@@ -98,7 +106,7 @@ type ChipProps = {
   removeLabel?: string | undefined;
 };
 
-/** Chip (Figma 394:206). */
+/** Chip (Figma 609:515). */
 export function Chip({ label, onRemove, removeLabel }: ChipProps) {
   return (
     <span className="wb-chip">
@@ -110,7 +118,7 @@ export function Chip({ label, onRemove, removeLabel }: ChipProps) {
           aria-label={removeLabel ?? `Remove ${label}`}
           onClick={onRemove}
         >
-          <Icon name="x" size={14} />
+          <PixelIcon name="x" size={16} />
         </button>
       ) : null}
     </span>
@@ -121,11 +129,12 @@ type FilterChipProps = Omit<ComponentProps<"button">, "aria-pressed"> & {
   selected: boolean;
 };
 
-/** FilterChip (Figma 430:15167). */
+/** FilterChip (Figma 609:515): a selected chip is lime and shows a check. */
 export function FilterChip({
   selected,
   type = "button",
   className,
+  children,
   ...props
 }: FilterChipProps) {
   return (
@@ -134,11 +143,14 @@ export function FilterChip({
       type={type}
       aria-pressed={selected}
       className={join("wb-filter-chip", className)}
-    />
+    >
+      {selected ? <PixelIcon name="check" size={16} /> : null}
+      {children}
+    </button>
   );
 }
 
-/** StatusPill (Figma 394:205). The label states the status in words. */
+/** StatusPill (Figma 611:434). The label states the status in words. */
 export function StatusPill({
   status,
   children,
@@ -155,19 +167,29 @@ export function StatusPill({
 
 type SectionRowProps = Omit<ComponentProps<"button">, "children"> & {
   name: string;
-  icon: IconName;
+  /** The line icon shown when the row has no sprite. */
+  icon: GlyphName;
+  /** A section sprite (a pixel-town image URL) shown in place of the icon. */
+  sprite?: string | undefined;
   meta?: ReactNode | undefined;
   selected?: boolean | undefined;
+  /** The row is being dragged: it lifts on a hard shadow. */
+  dragging?: boolean | undefined;
+  /** The mark at the end of the row; the eye is decoration, not a control. */
+  trail?: "chevron" | "eye" | "eye-off" | undefined;
   /** Shows the issue dot; the text is read by assistive technology. */
   issueLabel?: string | undefined;
 };
 
-/** SectionRow (Figma 394:175). */
+/** SectionRow (Figma 611:538). */
 export function SectionRow({
   name,
   icon,
+  sprite,
   meta,
   selected = false,
+  dragging = false,
+  trail = "chevron",
   issueLabel,
   type = "button",
   className,
@@ -178,14 +200,26 @@ export function SectionRow({
       {...props}
       type={type}
       aria-current={selected ? "true" : undefined}
+      data-dragging={dragging ? "" : undefined}
       className={join("wb-section-row", className)}
     >
       <span className="wb-section-row-grip">
-        <Icon name="grip" size={16} />
+        <PixelIcon name="grip" size={16} />
       </span>
-      <span className="wb-section-row-tile">
-        <Icon name={icon} size={18} />
-      </span>
+      {sprite ? (
+        // biome-ignore lint/performance/noImgElement: A fixed 32 px pixel sprite from public/landing/town.
+        <img
+          className="wb-section-row-sprite"
+          src={sprite}
+          alt=""
+          width={32}
+          height={32}
+        />
+      ) : (
+        <span className="wb-section-row-tile">
+          <Glyph name={icon} size={18} />
+        </span>
+      )}
       <span className="wb-section-row-name">{name}</span>
       {meta === undefined ? null : (
         <span className="wb-section-row-meta">{meta}</span>
@@ -195,7 +229,13 @@ export function SectionRow({
           <span className="wb-visually-hidden">{issueLabel}</span>
         </span>
       ) : null}
-      <Icon name="chevron-right" size={16} />
+      {trail === "eye" ? (
+        <PixelIcon name="eye" size={16} />
+      ) : trail === "eye-off" ? (
+        <Glyph name="eye-off" size={16} />
+      ) : (
+        <PixelIcon name="chevron-right" size={16} />
+      )}
     </button>
   );
 }

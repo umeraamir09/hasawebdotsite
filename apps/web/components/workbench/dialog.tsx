@@ -12,6 +12,7 @@ import {
 import { createPortal } from "react-dom";
 import { IconButton } from "./controls";
 import { focusableWithin } from "./focus";
+import "../pixel/pixel.css";
 import "./workbench.css";
 
 type DialogProps = {
@@ -115,6 +116,7 @@ function DialogLayer({
     <div
       ref={layerRef}
       className="workbench wb-dialog-layer"
+      data-wb-look="pixel"
       data-wb-scheme={scheme}
     >
       <div className="wb-dialog-scrim" aria-hidden="true" onClick={onClose} />

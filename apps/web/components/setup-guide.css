@@ -1176,8 +1176,7 @@ button.guide-kbd:disabled {
 .setup-guide .wb-button[data-kind="danger"]:hover:not(:disabled) {
   border-color: transparent;
 }
-.setup-guide
-  :is(.wb-segment, .wb-chip, .wb-chip-remove, .wb-status, .wb-toggle) {
+.setup-guide :is(.wb-segment, .wb-chip, .wb-chip-remove, .wb-status) {
   border: 0;
   border-radius: 0;
   clip-path: var(--pt-corner-sm);
@@ -1190,15 +1189,6 @@ button.guide-kbd:disabled {
 }
 .setup-guide .wb-chip {
   background: var(--pt-bg-fill);
-}
-/* The status dot and the switch knob are square pixels. */
-.setup-guide .wb-status::before {
-  border-radius: 0;
-}
-.setup-guide .wb-toggle::after {
-  border-radius: 0;
-  box-shadow: none;
-  clip-path: var(--pt-corner-sm);
 }
 .setup-guide
   :is(.wb-segment, .wb-chip-remove, .guide-token-remove):focus-visible {

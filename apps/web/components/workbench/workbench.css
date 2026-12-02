@@ -2,8 +2,10 @@
    Token names mirror the Figma "Workbench" collection: `bg/panel` is
    `--wb-bg-panel`. figma-tokens.json records the Figma values, and
    workbench.test.ts lists the values changed here to meet WCAG 2.2 AA.
-   `--wb-line-control` is app-only: the 3:1 boundary for toggle tracks and
-   selected segments. Published portfolios never load this file. */
+   `--wb-line-control` is app-only: the 3:1 boundary for a control's edge.
+   The editor remaps these names to the pixel town tokens further down, and
+   the controls take their shape from pixel.css. Published portfolios never
+   load this file. */
 
 @font-face {
   font-family: "Geist";
@@ -65,7 +67,6 @@
   --wb-overlay-scrim: #1111135c;
   --wb-inverse-wash: #ffffff29;
   --wb-inverse-line: #ffffff38;
-  --wb-knob: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -98,7 +99,6 @@
     --wb-overlay-scrim: #00000099;
     --wb-inverse-wash: #00000024;
     --wb-inverse-line: #00000033;
-    --wb-knob: #ffffff;
   }
 }
 
@@ -131,7 +131,6 @@
   --wb-overlay-scrim: #00000099;
   --wb-inverse-wash: #00000024;
   --wb-inverse-line: #00000033;
-  --wb-knob: #ffffff;
 }
 
 :root {
@@ -139,6 +138,82 @@
   --wb-font-mono: "Geist Mono", ui-monospace, monospace;
   --wb-shadow-lift: 0 1px 2px #0d0d0f0f, 0 10px 24px #0d0d0f1a;
   --wb-shadow-popover: 0 2px 6px #0d0d0f0f, 0 16px 40px #0d0d0f24;
+}
+
+/* The editor, its dialogs and the catalog page wear the pixel town look:
+   `.workbench.owner-editor` is the editor, and a dialog layer or a screen that
+   sets data-wb-look="pixel" takes the same remap. Each Workbench name points
+   at a --pt-* token (pixel.css) or, where the pixel value fails WCAG 2.2 AA
+   for text or a state indicator, at a raw value that workbench.test.ts checks.
+   Selected and on states fill lime, and lime alone is about 1.1:1 against
+   white, so each also carries ink (an edge, a check or a knob).
+   `--wb-bg-row` is app-only: the resting fill of a section row. */
+.workbench:is(.owner-editor, [data-wb-look="pixel"]) {
+  --wb-font-sans: var(--pt-font-sans);
+  --wb-font-mono: var(--pt-font-mono);
+  --wb-bg-canvas: var(--pt-bg-surface);
+  --wb-bg-panel: var(--pt-bg-page);
+  --wb-bg-raised: var(--pt-bg-popover);
+  --wb-bg-sunken: var(--pt-bg-fill);
+  --wb-bg-hover: var(--pt-bg-fill-hover);
+  --wb-bg-selected: var(--pt-bg-accent-soft);
+  --wb-bg-row: var(--pt-bg-surface);
+  --wb-line-hairline: var(--pt-bg-fill);
+  --wb-line-strong: var(--pt-bg-fill-hover);
+  --wb-line-dot: var(--pt-bg-fill);
+  --wb-line-control: var(--pt-gray-600);
+  --wb-text-primary: var(--pt-text-primary);
+  --wb-text-secondary: #5a5a57;
+  --wb-text-tertiary: #62625f;
+  --wb-text-inverse: var(--pt-text-inverse);
+  --wb-ink-fill: var(--pt-bg-inverse);
+  --wb-signal-base: var(--pt-border-strong);
+  --wb-signal-soft: var(--pt-bg-accent-soft);
+  --wb-signal-wash: #c4f25c33;
+  --wb-signal-highlight: #c4f25c80;
+  --wb-success-base: #2b7411;
+  --wb-success-soft: var(--pt-bg-accent-soft);
+  --wb-warning-base: #8a5700;
+  --wb-warning-soft: var(--pt-bg-cream);
+  --wb-danger-base: #c02828;
+  --wb-danger-soft: var(--pt-bg-danger-soft);
+  --wb-overlay-scrim: #1111135c;
+  --wb-inverse-wash: #ffffff29;
+  --wb-inverse-line: #ffffff38;
+  --wb-shadow-lift: none;
+  --wb-shadow-popover: none;
+}
+@media (prefers-color-scheme: dark) {
+  .workbench:is(.owner-editor, [data-wb-look="pixel"]):not(
+    [data-wb-scheme="light"]
+  ) {
+    --wb-bg-canvas: var(--pt-bg-page);
+    --wb-bg-panel: var(--pt-bg-surface);
+    --wb-bg-row: var(--pt-bg-fill);
+    --wb-line-control: var(--pt-gray-400);
+    --wb-text-secondary: var(--pt-text-secondary);
+    --wb-text-tertiary: #9a9a96;
+    --wb-success-base: var(--pt-status-success);
+    --wb-warning-base: var(--pt-bg-yellow);
+    --wb-danger-base: var(--pt-status-danger);
+    --wb-overlay-scrim: #00000099;
+    --wb-inverse-wash: #00000024;
+    --wb-inverse-line: #00000033;
+  }
+}
+.workbench:is(.owner-editor, [data-wb-look="pixel"])[data-wb-scheme="dark"] {
+  --wb-bg-canvas: var(--pt-bg-page);
+  --wb-bg-panel: var(--pt-bg-surface);
+  --wb-bg-row: var(--pt-bg-fill);
+  --wb-line-control: var(--pt-gray-400);
+  --wb-text-secondary: var(--pt-text-secondary);
+  --wb-text-tertiary: #9a9a96;
+  --wb-success-base: var(--pt-status-success);
+  --wb-warning-base: var(--pt-bg-yellow);
+  --wb-danger-base: var(--pt-status-danger);
+  --wb-overlay-scrim: #00000099;
+  --wb-inverse-wash: #00000024;
+  --wb-inverse-line: #00000033;
 }
 
 /* A screen opts in with class="workbench". It follows the operating
@@ -165,6 +240,11 @@
 .workbench :where(button) {
   cursor: pointer;
 }
+
+/* Focus. A clip-path cuts off an outline outside its edge, so a clipped
+   control draws the ring inside its shape: a 4 px inset clears the 6 px
+   stepped corners, and a 6 px inset the 8 px ones. The ring color is the
+   one that shows against the control's own fill (--ring). */
 .workbench :where(button, a):focus-visible,
 :is(
   .wb-button,
@@ -173,14 +253,30 @@
   .wb-chip-remove,
   .wb-filter-chip,
   .wb-section-row,
-  .wb-segment
+  .wb-segment,
+  .wb-menu-item
 ):focus-visible {
-  outline: 2px solid var(--wb-signal-base);
+  outline: 2px solid var(--ring, var(--pt-border-strong));
   outline-offset: 2px;
+}
+:is(
+  .wb-button,
+  .wb-icon-button,
+  .wb-filter-chip,
+  .wb-segment,
+  .wb-menu-item
+):focus-visible {
+  outline-offset: -4px;
+}
+.wb-section-row:focus-visible {
+  outline-offset: -6px;
 }
 .wb-icon {
   flex: none;
   display: block;
+}
+.wb-pixel-icon {
+  shape-rendering: crispEdges;
 }
 .wb-visually-hidden {
   position: absolute;
@@ -194,93 +290,245 @@
   border: 0;
 }
 
-/* Button (394:45) */
+/* Framed shapes. A pixel edge is an ink shape under a smaller fill shape,
+   both clipped to the stepped corner. The host carries no clip-path, so a
+   hard shadow can hang off it with filter: drop-shadow() and the inset focus
+   ring still shows. A framed control sets --frame-edge, --frame-fill and
+   optionally --frame-corner and --frame-width. */
+:is(
+  .wb-button[data-kind="outline"],
+  .wb-icon-button[data-kind="outline"],
+  .wb-icon-button[data-kind="raised"],
+  .wb-field-box:focus-within,
+  .wb-field[data-invalid] .wb-field-box,
+  .wb-section-row[aria-current="true"],
+  .wb-section-row[data-dragging],
+  .wb-popover,
+  .wb-menu,
+  .wb-dialog
+) {
+  isolation: isolate;
+  clip-path: none;
+  background: transparent;
+}
+:is(
+  .wb-button[data-kind="outline"],
+  .wb-icon-button[data-kind="outline"],
+  .wb-icon-button[data-kind="raised"],
+  .wb-field-box:focus-within,
+  .wb-field[data-invalid] .wb-field-box,
+  .wb-section-row[aria-current="true"],
+  .wb-section-row[data-dragging],
+  .wb-popover,
+  .wb-menu,
+  .wb-dialog
+)::before,
+:is(
+  .wb-button[data-kind="outline"],
+  .wb-icon-button[data-kind="outline"],
+  .wb-icon-button[data-kind="raised"],
+  .wb-field-box:focus-within,
+  .wb-field[data-invalid] .wb-field-box,
+  .wb-section-row[aria-current="true"],
+  .wb-section-row[data-dragging],
+  .wb-popover,
+  .wb-menu,
+  .wb-dialog
+)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  clip-path: var(--frame-corner, var(--pt-corner-sm));
+}
+:is(
+  .wb-button[data-kind="outline"],
+  .wb-icon-button[data-kind="outline"],
+  .wb-icon-button[data-kind="raised"],
+  .wb-field-box:focus-within,
+  .wb-field[data-invalid] .wb-field-box,
+  .wb-section-row[aria-current="true"],
+  .wb-section-row[data-dragging],
+  .wb-popover,
+  .wb-menu,
+  .wb-dialog
+)::before {
+  inset: 0;
+  bottom: calc(0px - var(--frame-bleed, 0px));
+  background: var(--frame-edge, var(--pt-border-strong));
+}
+:is(
+  .wb-button[data-kind="outline"],
+  .wb-icon-button[data-kind="outline"],
+  .wb-icon-button[data-kind="raised"],
+  .wb-field-box:focus-within,
+  .wb-field[data-invalid] .wb-field-box,
+  .wb-section-row[aria-current="true"],
+  .wb-section-row[data-dragging],
+  .wb-popover,
+  .wb-menu,
+  .wb-dialog
+)::after {
+  inset: var(--frame-width, 2px);
+  bottom: calc(var(--frame-width, 2px) - var(--frame-bleed, 0px));
+  background: var(--frame-fill, var(--wb-bg-raised));
+}
+
+/* Button (Figma 607:419): primary ink, accent lime, secondary fill, outline
+   ink with a hard shadow, ghost, and danger for a destructive action. */
 .wb-button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   height: 36px;
-  padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: transparent;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--pt-corner-sm);
+  background: var(--pt-bg-fill);
   color: var(--wb-text-primary);
-  font-size: 13px;
+  font-family: var(--wb-font-sans);
+  font-size: 14px;
   font-weight: 500;
   line-height: 18px;
+  letter-spacing: -0.005em;
   white-space: nowrap;
 }
 .wb-button[data-size="s"] {
   height: 28px;
-  padding: 0 10px;
-  border-radius: 8px;
-  font-size: 12px;
+  padding: 0 12px;
+  font-size: 13px;
   line-height: 16px;
 }
+.wb-button:active:not(:disabled),
+.wb-icon-button:active:not(:disabled) {
+  translate: 0 2px;
+}
 .wb-button[data-kind="primary"] {
+  --ring: var(--pt-text-inverse);
   background: var(--wb-ink-fill);
   color: var(--wb-text-inverse);
 }
 .wb-button[data-kind="primary"]:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--wb-ink-fill) 86%, var(--wb-bg-panel));
+  --ring: var(--pt-ink);
+  background: var(--pt-bg-accent);
+  color: var(--pt-ink);
 }
-.wb-button[data-kind="secondary"] {
-  background: var(--wb-bg-panel);
-  border-color: var(--wb-line-strong);
+.wb-button[data-kind="accent"] {
+  --ring: var(--pt-ink);
+  background: var(--pt-bg-accent);
+  color: var(--pt-ink);
 }
-.wb-button[data-kind="secondary"]:hover:not(:disabled),
+.wb-button[data-kind="accent"]:hover:not(:disabled) {
+  background: var(--pt-lime-300);
+}
+.wb-button[data-kind="secondary"]:hover:not(:disabled) {
+  background: var(--pt-bg-fill-hover);
+}
+.wb-button[data-kind="ghost"] {
+  background: transparent;
+}
 .wb-button[data-kind="ghost"]:hover:not(:disabled) {
-  background: var(--wb-bg-hover);
+  background: var(--pt-bg-fill);
+}
+.wb-button[data-kind="outline"] {
+  --frame-fill: var(--pt-bg-popover);
+  filter: drop-shadow(var(--pt-hard-ink-3));
+}
+.wb-button[data-kind="outline"]:hover:not(:disabled) {
+  --frame-fill: var(--pt-bg-accent-soft);
+}
+.wb-button[data-kind="outline"]:active:not(:disabled) {
+  translate: 0;
+  filter: drop-shadow(0 1px 0 var(--pt-shadow-ink));
 }
 .wb-button[data-kind="danger"] {
   background: var(--wb-danger-soft);
   color: var(--wb-danger-base);
 }
 .wb-button[data-kind="danger"]:hover:not(:disabled) {
-  border-color: var(--wb-danger-base);
+  --ring: var(--wb-text-primary);
+  background: var(--wb-danger-base);
+  color: var(--wb-text-inverse);
 }
 .wb-button:disabled {
-  background: var(--wb-bg-sunken);
-  border-color: transparent;
+  --frame-edge: var(--pt-bg-fill);
+  --frame-fill: var(--pt-bg-chip);
+  background: var(--pt-bg-chip);
   color: var(--wb-text-tertiary);
   cursor: not-allowed;
+  filter: none;
+}
+.wb-button[data-kind="outline"]:disabled {
+  background: transparent;
 }
 
-/* IconButton (394:68) */
+/* IconButton (Figma 607:526): the same kinds on a square. */
 .wb-icon-button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 1px solid transparent;
-  border-radius: 9px;
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--pt-corner-sm);
   background: transparent;
-  color: var(--wb-text-secondary);
-}
-.wb-icon-button:hover:not(:disabled) {
-  background: var(--wb-bg-hover);
   color: var(--wb-text-primary);
 }
-.wb-icon-button[data-kind="secondary"] {
-  background: var(--wb-bg-panel);
-  border-color: var(--wb-line-strong);
+.wb-icon-button:hover:not(:disabled) {
+  background: var(--pt-bg-fill);
 }
-.wb-icon-button[data-kind="raised"] {
-  background: var(--wb-bg-raised);
-  box-shadow: var(--wb-shadow-lift);
+.wb-icon-button:is([data-kind="secondary"], [data-kind="soft"]) {
+  background: var(--pt-bg-fill);
 }
-.wb-icon-button[data-kind="soft"] {
-  background: var(--wb-bg-sunken);
+.wb-icon-button:is([data-kind="secondary"], [data-kind="soft"]):hover:not(
+  :disabled
+) {
+  background: var(--pt-bg-fill-hover);
+}
+.wb-icon-button[data-kind="primary"] {
+  --ring: var(--pt-text-inverse);
+  background: var(--wb-ink-fill);
+  color: var(--wb-text-inverse);
+}
+.wb-icon-button[data-kind="primary"]:hover:not(:disabled),
+.wb-icon-button[data-kind="accent"] {
+  --ring: var(--pt-ink);
+  background: var(--pt-bg-accent);
+  color: var(--pt-ink);
+}
+.wb-icon-button[data-kind="accent"]:hover:not(:disabled) {
+  background: var(--pt-lime-300);
+}
+.wb-icon-button:is([data-kind="outline"], [data-kind="raised"]) {
+  --frame-fill: var(--pt-bg-popover);
+  filter: drop-shadow(var(--pt-hard-ink-3));
+}
+.wb-icon-button:is([data-kind="outline"], [data-kind="raised"]):hover:not(
+  :disabled
+) {
+  --frame-fill: var(--pt-bg-accent-soft);
+  background: transparent;
+}
+.wb-icon-button:is([data-kind="outline"], [data-kind="raised"]):active:not(
+  :disabled
+) {
+  translate: 0;
+  filter: drop-shadow(0 1px 0 var(--pt-shadow-ink));
 }
 .wb-icon-button:disabled {
   color: var(--wb-text-tertiary);
   cursor: not-allowed;
+  filter: none;
 }
 
-/* Toggle (394:75) */
+/* Toggle (Figma 609:493). The button is unclipped so its ring shows; the
+   track and the knob are clipped layers. The knob is ink on the lime track
+   and the text color on the fill track, so position and ink show the state. */
 .wb-toggle {
   position: relative;
   flex: none;
@@ -288,24 +536,31 @@
   height: 22px;
   padding: 0;
   border: 0;
-  border-radius: 11px;
-  background: var(--wb-line-control);
+  border-radius: 0;
+  background: transparent;
 }
-.wb-toggle[aria-checked="true"] {
-  background: var(--wb-signal-base);
-}
+.wb-toggle::before,
 .wb-toggle::after {
   content: "";
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--wb-knob);
-  box-shadow: 0 1px 2px #0d0d0f33;
+  clip-path: var(--pt-corner-sm);
+}
+.wb-toggle::before {
+  inset: 0;
+  background: var(--pt-bg-fill-hover);
+}
+.wb-toggle::after {
+  top: 4px;
+  left: 4px;
+  width: 14px;
+  height: 14px;
+  background: var(--wb-text-primary);
+}
+.wb-toggle[aria-checked="true"]::before {
+  background: var(--pt-bg-accent);
 }
 .wb-toggle[aria-checked="true"]::after {
+  background: var(--pt-ink);
   transform: translateX(14px);
 }
 .wb-toggle:disabled {
@@ -313,7 +568,8 @@
   cursor: not-allowed;
 }
 
-/* Field (394:102) and Area (394:115) */
+/* Field (Figma 609:373) and Area (609:411): a fill at rest, an ink edge with
+   a hard shadow while focused, a red edge on error. The caret is violet. */
 .wb-field {
   display: flex;
   flex-direction: column;
@@ -321,18 +577,19 @@
   min-width: 0;
 }
 .wb-field-label {
-  color: var(--wb-text-secondary);
+  color: var(--wb-text-primary);
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
 }
 .wb-field-box {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 40px;
   padding: 0 12px;
-  border-radius: 10px;
+  clip-path: var(--pt-corner-sm);
   background: var(--wb-bg-sunken);
   color: var(--wb-text-secondary);
 }
@@ -342,13 +599,16 @@
   padding: 10px 12px;
 }
 .wb-field-box:focus-within {
-  background: var(--wb-bg-panel);
-  outline: 1.5px solid var(--wb-signal-base);
-  outline-offset: -1.5px;
+  --frame-fill: var(--wb-bg-raised);
+  filter: drop-shadow(var(--pt-hard-ink-3));
 }
 .wb-field[data-invalid] .wb-field-box {
-  outline: 1.5px solid var(--wb-danger-base);
-  outline-offset: -1.5px;
+  --frame-edge: var(--wb-danger-base);
+  --frame-fill: var(--wb-danger-soft);
+  --frame-width: 1.5px;
+}
+.wb-field[data-invalid] .wb-field-box:focus-within {
+  --frame-width: 2px;
 }
 .wb-field-input {
   flex: 1;
@@ -356,6 +616,7 @@
   padding: 0;
   border: 0;
   background: transparent;
+  caret-color: var(--pt-status-caret);
   color: var(--wb-text-primary);
   font-size: 14px;
   line-height: 20px;
@@ -370,6 +631,9 @@ textarea.wb-field-input {
   color: var(--wb-text-tertiary);
   opacity: 1;
 }
+.wb-field-box:has(:disabled) {
+  background: var(--pt-bg-chip);
+}
 .wb-field-trail,
 .wb-field-counter {
   flex: none;
@@ -382,22 +646,25 @@ textarea.wb-field-input {
   text-align: right;
 }
 .wb-field-error {
+  margin: 0;
   color: var(--wb-danger-base);
+  font-family: var(--wb-font-mono);
   font-size: 12px;
   line-height: 16px;
 }
 
-/* Chip (394:206) and FilterChip (430:15167) */
+/* Chip and FilterChip (Figma 609:515, the Pill). A selected FilterChip is
+   lime and shows a check, so the state does not rest on color. */
 .wb-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   height: 28px;
   padding: 0 6px 0 10px;
-  border: 1px solid var(--wb-line-strong);
-  border-radius: 8px;
-  background: var(--wb-bg-panel);
+  clip-path: var(--pt-corner-sm);
+  background: var(--pt-bg-fill);
   font-size: 13px;
+  font-weight: 500;
   line-height: 18px;
   white-space: nowrap;
 }
@@ -405,44 +672,54 @@ textarea.wb-field-input {
   display: inline-flex;
   padding: 2px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   color: var(--wb-text-secondary);
 }
 .wb-chip-remove:hover {
-  background: var(--wb-bg-hover);
+  background: var(--pt-bg-fill-hover);
   color: var(--wb-text-primary);
+}
+.wb-chip-remove:focus-visible {
+  outline-offset: 0;
 }
 .wb-filter-chip {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   height: 30px;
   padding: 0 12px;
   border: 0;
-  border-radius: 15px;
-  background: var(--wb-bg-sunken);
-  color: var(--wb-text-secondary);
+  border-radius: 0;
+  clip-path: var(--pt-corner-sm);
+  background: var(--pt-bg-fill);
+  color: var(--wb-text-primary);
   font-size: 13px;
   font-weight: 500;
   line-height: 18px;
   white-space: nowrap;
 }
 .wb-filter-chip:hover {
-  color: var(--wb-text-primary);
+  background: var(--pt-bg-fill-hover);
 }
 .wb-filter-chip[aria-pressed="true"] {
-  background: var(--wb-ink-fill);
-  color: var(--wb-text-inverse);
+  --ring: var(--pt-ink);
+  background: var(--pt-bg-accent);
+  color: var(--pt-ink);
 }
 
-/* StatusPill (394:205) */
+/* StatusPill (Figma 611:434): an ink toast with a pixel dot. The tone sets
+   the dot, and the label states the status in words. */
 .wb-status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 22px;
-  padding: 0 9px 0 8px;
-  border-radius: 11px;
+  gap: 8px;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  clip-path: var(--pt-corner-sm);
+  background: var(--pt-ink);
+  color: var(--pt-paper-50);
+  font-family: var(--wb-font-mono);
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
@@ -450,61 +727,59 @@ textarea.wb-field-input {
 }
 .wb-status::before {
   content: "";
+  flex: none;
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  background: currentColor;
+  background: var(--wb-status-dot, var(--pt-gray-400));
 }
 .wb-status[data-status="live"] {
-  background: var(--wb-success-soft);
-  color: var(--wb-success-base);
-}
-.wb-status[data-status="draft"] {
-  background: var(--wb-bg-sunken);
-  color: var(--wb-text-secondary);
-}
-.wb-status[data-status="issue"] {
-  background: var(--wb-danger-soft);
-  color: var(--wb-danger-base);
+  --wb-status-dot: var(--pt-green-500);
 }
 .wb-status[data-status="pending"] {
-  background: var(--wb-warning-soft);
-  color: var(--wb-warning-base);
+  --wb-status-dot: var(--pt-yellow-400);
+}
+.wb-status[data-status="issue"] {
+  --wb-status-dot: var(--pt-red-400);
 }
 
-/* SectionRow (394:175) */
+/* SectionRow (Figma 611:538): grip, sprite, name and a trailing eye or
+   chevron. Selected is a lime fill inside an ink edge. Dragging lifts the
+   row on a hard ink shadow. */
 .wb-section-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
   height: 56px;
-  padding: 0 12px 0 8px;
-  border: 1px solid var(--wb-line-hairline);
-  border-radius: 14px;
-  background: var(--wb-bg-panel);
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--pt-corner-md);
+  background: var(--wb-bg-row, var(--wb-bg-sunken));
   color: var(--wb-text-secondary);
   text-align: left;
 }
 .wb-section-row:hover {
   background: var(--wb-bg-hover);
 }
-.wb-section-row[aria-current="true"] {
-  background: var(--wb-bg-selected);
-  outline: 1.5px solid var(--wb-signal-base);
-  outline-offset: -1.5px;
-  border-color: transparent;
+.wb-section-row:is([aria-current="true"], [data-dragging]) {
+  --frame-corner: var(--pt-corner-md);
+  --frame-fill: var(--wb-bg-selected);
+  background: transparent;
 }
-.wb-section-row[aria-current="true"]:focus-visible {
-  outline-width: 2px;
-  outline-offset: 2px;
+.wb-section-row[data-dragging] {
+  --frame-fill: var(--wb-bg-raised);
+  filter: drop-shadow(var(--pt-hard-ink-4));
+  cursor: grabbing;
 }
 .wb-section-row-grip {
-  opacity: 0.45;
+  color: var(--wb-text-tertiary);
 }
 .wb-section-row:hover .wb-section-row-grip,
-.wb-section-row[aria-current="true"] .wb-section-row-grip {
-  opacity: 1;
+.wb-section-row:is([aria-current="true"], [data-dragging])
+  .wb-section-row-grip {
+  color: var(--wb-text-primary);
 }
 .wb-section-row-tile {
   display: flex;
@@ -513,12 +788,16 @@ textarea.wb-field-input {
   flex: none;
   width: 32px;
   height: 32px;
-  border-radius: 9px;
-  background: var(--wb-bg-sunken);
+  clip-path: var(--pt-corner-sm);
+  background: var(--wb-bg-raised);
   color: var(--wb-text-primary);
 }
-.wb-section-row[aria-current="true"] .wb-section-row-tile {
-  background: var(--wb-bg-panel);
+.wb-section-row-sprite {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  object-fit: contain;
 }
 .wb-section-row-name {
   flex: 1;
@@ -539,18 +818,17 @@ textarea.wb-field-input {
   flex: none;
   width: 8px;
   height: 8px;
-  border-radius: 50%;
   background: var(--wb-danger-base);
 }
 
-/* Segmented control: Style > Mode (413:6455) and the canvas
-   device switch (406:1159, size "s") */
+/* Segmented control: Style > Mode (Figma 609:591) and the canvas device
+   switch. The selected segment is ink with inverse text. */
 .wb-segmented {
   display: flex;
   gap: 2px;
   padding: 3px;
-  border-radius: 12px;
-  background: var(--wb-bg-sunken);
+  clip-path: var(--pt-corner-md);
+  background: var(--pt-bg-fill);
 }
 .wb-segment {
   display: inline-flex;
@@ -561,7 +839,8 @@ textarea.wb-field-input {
   height: 34px;
   padding: 0 10px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 0;
+  clip-path: var(--pt-corner-sm);
   background: transparent;
   color: var(--wb-text-secondary);
   font-size: 13px;
@@ -569,7 +848,8 @@ textarea.wb-field-input {
   line-height: 18px;
   white-space: nowrap;
 }
-.wb-segment:hover:not(:disabled) {
+.wb-segment:hover:not(:disabled, [aria-checked="true"]) {
+  background: var(--pt-bg-fill-hover);
   color: var(--wb-text-primary);
 }
 .wb-segment:disabled {
@@ -577,59 +857,116 @@ textarea.wb-field-input {
   cursor: not-allowed;
 }
 .wb-segment[aria-checked="true"] {
-  background: var(--wb-bg-panel);
-  color: var(--wb-text-primary);
-  box-shadow:
-    inset 0 0 0 1px var(--wb-line-control),
-    var(--wb-shadow-lift);
+  --ring: var(--pt-text-inverse);
+  background: var(--wb-ink-fill);
+  color: var(--wb-text-inverse);
 }
 .wb-segmented[data-size="s"] {
   display: inline-flex;
-  border: 1px solid var(--wb-line-hairline);
-  border-radius: 11px;
-  background: var(--wb-bg-panel);
 }
 .wb-segmented[data-size="s"] .wb-segment {
   flex: none;
   width: 30px;
   height: 28px;
   padding: 0;
-  border-radius: 8px;
-}
-.wb-segmented[data-size="s"] .wb-segment[aria-checked="true"] {
-  background: var(--wb-bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--wb-line-control);
 }
 
-/* Popover (414:9500) */
+/* Popover (Figma 414:9500) and Menu (611:665): an ink-edged panel on a hard
+   shadow. */
 .wb-popover-anchor {
   position: relative;
   display: inline-flex;
 }
-.wb-popover {
+.wb-popover,
+.wb-menu {
+  --frame-corner: var(--pt-corner-md);
+  --frame-fill: var(--wb-bg-raised);
   position: absolute;
   z-index: 30;
   top: calc(100% + 8px);
   display: flex;
   flex-direction: column;
-  gap: 14px;
   width: max-content;
-  max-width: min(400px, calc(100vw - 32px));
-  padding: 16px;
-  border: 1px solid var(--wb-line-hairline);
-  border-radius: 18px;
-  background: var(--wb-bg-raised);
-  box-shadow: var(--wb-shadow-popover);
+  filter: drop-shadow(var(--pt-hard-ink-4));
   color: var(--wb-text-primary);
 }
-.wb-popover[data-align="start"] {
+.wb-popover {
+  gap: 14px;
+  max-width: min(400px, calc(100vw - 32px));
+  padding: 16px;
+}
+.wb-menu {
+  gap: 2px;
+  min-width: 220px;
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+}
+.wb-popover[data-align="start"],
+.wb-menu[data-align="start"] {
   left: 0;
 }
-.wb-popover[data-align="end"] {
+.wb-popover[data-align="end"],
+.wb-menu[data-align="end"] {
   right: 0;
 }
+.wb-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--pt-corner-sm);
+  background: transparent;
+  color: var(--wb-text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: left;
+  white-space: nowrap;
+}
+.wb-menu-item:is(:hover, :focus-visible):not(:disabled) {
+  --ring: var(--pt-ink);
+  background: var(--pt-bg-accent);
+  color: var(--pt-ink);
+}
+.wb-menu-item[data-danger] {
+  color: var(--wb-danger-base);
+}
+.wb-menu-item[data-danger]:is(:hover, :focus-visible):not(:disabled) {
+  --ring: var(--wb-text-primary);
+  background: var(--wb-danger-soft);
+  color: var(--wb-danger-base);
+}
+.wb-menu-item:disabled {
+  color: var(--wb-text-tertiary);
+  cursor: not-allowed;
+}
 
-/* Dialog: gallery modal (431:15279) on desktop, sheet (433:18313) on mobile */
+/* Progress (Figma 611:435): done segments are ink, the current one lime
+   inside an ink edge, the rest fill. */
+.wb-progress {
+  display: flex;
+  gap: 4px;
+}
+.wb-progress-segment {
+  flex: 1 1 0;
+  min-width: 12px;
+  height: 8px;
+  background: var(--pt-bg-fill);
+}
+.wb-progress-segment[data-state="done"] {
+  background: var(--pt-border-strong);
+}
+.wb-progress-segment[data-state="current"] {
+  background: var(--pt-bg-accent);
+  box-shadow: inset 0 0 0 2px var(--pt-border-strong);
+}
+
+/* Dialog: gallery modal (431:15279) on desktop, sheet (433:18313) on mobile.
+   The frame hangs off the dialog, so the body scrolls rather than the dialog. */
 .wb-dialog-layer {
   position: fixed;
   inset: 0;
@@ -645,17 +982,16 @@ textarea.wb-field-input {
   background: var(--wb-overlay-scrim);
 }
 .wb-dialog {
+  --frame-corner: var(--pt-corner-lg);
+  --frame-fill: var(--wb-bg-raised);
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 20px;
   width: min(var(--wb-dialog-width, 578px), 100%);
   max-height: calc(100dvh - 48px);
-  padding: 20px 24px 24px;
-  overflow: auto;
-  border-radius: 24px;
-  background: var(--wb-bg-raised);
-  box-shadow: var(--wb-shadow-popover);
+  padding: 22px 26px 26px;
+  filter: drop-shadow(var(--pt-hard-ink-5));
   color: var(--wb-text-primary);
 }
 .wb-dialog:focus {
@@ -663,22 +999,24 @@ textarea.wb-field-input {
 }
 .wb-dialog-header {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 4px;
 }
 .wb-dialog-title {
   flex: 1;
   margin: 0;
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 600;
-  line-height: 24px;
-  letter-spacing: -0.01em;
+  line-height: 26px;
+  letter-spacing: -0.03em;
 }
 .wb-dialog-body {
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-height: 0;
+  overflow: auto;
 }
 .wb-dialog-handle {
   display: none;
@@ -697,22 +1035,36 @@ html.wb-scroll-lock {
     width: 100%;
     max-height: calc(100dvh - 56px);
     padding: 10px 16px max(16px, env(safe-area-inset-bottom));
-    border-radius: 28px 28px 0 0;
-    background: var(--wb-bg-panel);
+    --frame-bleed: 12px;
+    filter: none;
   }
   .wb-dialog-handle {
     display: block;
     align-self: center;
     width: 36px;
     height: 4px;
-    border-radius: 2px;
     background: var(--wb-line-strong);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .wb-button,
+  .wb-icon-button,
+  .wb-filter-chip,
+  .wb-segment,
+  .wb-section-row,
+  .wb-menu-item {
+    transition:
+      background-color 160ms ease,
+      color 160ms ease;
+  }
+  .wb-toggle::before {
+    transition: background-color 140ms ease;
+  }
   .wb-toggle::after {
-    transition: transform 140ms ease;
+    transition:
+      transform 140ms ease,
+      background-color 140ms ease;
   }
   .wb-dialog {
     animation: wb-dialog-in 160ms ease-out;

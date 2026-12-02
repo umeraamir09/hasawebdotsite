@@ -9,7 +9,10 @@ import {
   Field,
   FilterChip,
   IconButton,
+  Menu,
+  MenuItem,
   Popover,
+  Progress,
   SectionRow,
   SegmentedControl,
   StatusPill,
@@ -41,6 +44,7 @@ function Board({ scheme }: { scheme: "light" | "dark" }) {
   return (
     <section
       className={`workbench ${styles.board}`}
+      data-wb-look="pixel"
       data-wb-scheme={scheme}
       aria-label={scheme === "light" ? "Light" : "Dark"}
     >
@@ -48,7 +52,9 @@ function Board({ scheme }: { scheme: "light" | "dark" }) {
         <Button kind="primary" icon="plus">
           Add section
         </Button>
+        <Button kind="accent">Publish</Button>
         <Button kind="secondary">Preview</Button>
+        <Button kind="outline">Copy link</Button>
         <Button kind="ghost">Cancel</Button>
         <Button kind="danger">Remove</Button>
         <Button kind="primary" size="s">
@@ -57,10 +63,14 @@ function Board({ scheme }: { scheme: "light" | "dark" }) {
         <Button disabled>Publish</Button>
       </div>
       <div className={styles.row}>
-        <IconButton icon="more" label="More" />
-        <IconButton icon="more" label="More" kind="secondary" />
-        <IconButton icon="more" label="More" kind="raised" />
-        <IconButton icon="more" label="More" kind="soft" />
+        <IconButton icon="plus" label="Add" kind="primary" />
+        <IconButton icon="plus" label="Add" kind="accent" />
+        <IconButton icon="plus" label="Add" kind="secondary" />
+        <IconButton icon="plus" label="Add" kind="outline" />
+        <IconButton icon="plus" label="Add" />
+        <IconButton icon="plus" label="Add" disabled />
+      </div>
+      <div className={styles.row}>
         <Toggle aria-label="Face reveal" checked={on} onCheckedChange={setOn} />
         <Toggle
           aria-label="Show location"
@@ -70,9 +80,9 @@ function Board({ scheme }: { scheme: "light" | "dark" }) {
       </div>
       <div className={styles.row}>
         <StatusPill status="live">Live</StatusPill>
+        <StatusPill status="pending">Saving</StatusPill>
         <StatusPill status="draft">Draft</StatusPill>
         <StatusPill status="issue">2 issues</StatusPill>
-        <StatusPill status="pending">Publishing</StatusPill>
         {skills.map((skill) => (
           <Chip
             key={skill}
@@ -109,18 +119,24 @@ function Board({ scheme }: { scheme: "light" | "dark" }) {
           onChange={(event) => setBio(event.target.value)}
         />
       </div>
+      <Progress label="Setup" value={2} max={5} />
       <div className={styles.rows}>
         {["Profile", "Projects", "Contact"].map((name) => (
           <SectionRow
             key={name}
             name={name}
             icon="grid"
+            sprite={
+              name === "Projects" ? "/landing/town/s_box.webp" : undefined
+            }
             meta={name === "Projects" ? 3 : undefined}
             issueLabel={name === "Contact" ? "Has an issue" : undefined}
+            trail={name === "Contact" ? "eye" : "chevron"}
             selected={selected === name}
             onClick={() => setSelected(name)}
           />
         ))}
+        <SectionRow name="Skills" icon="code" trail="eye" dragging />
       </div>
       <div className={styles.fields}>
         <SegmentedControl
@@ -162,6 +178,20 @@ function Board({ scheme }: { scheme: "light" | "dark" }) {
             Publish
           </Button>
         </Popover>
+        <Menu
+          label="Section actions"
+          align="start"
+          trigger={(props) => (
+            <IconButton {...props} icon="more" label="More" />
+          )}
+        >
+          <MenuItem icon="pencil">Rename</MenuItem>
+          <MenuItem icon="plus">Duplicate</MenuItem>
+          <MenuItem icon="eye">Hide</MenuItem>
+          <MenuItem icon="trash" danger>
+            Delete
+          </MenuItem>
+        </Menu>
         <Button onClick={() => setDialogOpen(true)}>Decoration</Button>
         <Dialog
           open={dialogOpen}

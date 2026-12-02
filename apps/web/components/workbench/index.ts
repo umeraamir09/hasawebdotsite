@@ -9,6 +9,15 @@ export {
 } from "./controls";
 export { Dialog } from "./dialog";
 export { Area, Field } from "./field";
-export { Icon, type IconName, PixelIcon, type PixelIconName } from "./icons";
+export {
+  Glyph,
+  type GlyphName,
+  Icon,
+  type IconName,
+  PixelIcon,
+  type PixelIconName,
+} from "./icons";
+export { Menu, MenuItem, type MenuTriggerProps } from "./menu";
 export { Popover, type PopoverTriggerProps } from "./popover";
+export { Progress } from "./progress";
 export { SegmentedControl, type SegmentOption } from "./segmented-control";

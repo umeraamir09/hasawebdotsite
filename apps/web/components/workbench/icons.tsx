@@ -74,3 +74,18 @@ export function PixelIcon({
     </svg>
   );
 }
+
+/** A control's glyph: the pixel icon when the pixel set has one, else the line icon. */
+export type GlyphName = IconName | PixelIconName;
+
+function isPixelIcon(name: GlyphName): name is PixelIconName {
+  return name in pixelIconShapes;
+}
+
+export function Glyph({ name, size = 20 }: { name: GlyphName; size?: number }) {
+  return isPixelIcon(name) ? (
+    <PixelIcon name={name} size={size} />
+  ) : (
+    <Icon name={name} size={size} />
+  );
+}

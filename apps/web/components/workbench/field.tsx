@@ -1,5 +1,6 @@
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { Icon, type IconName } from "./icons";
+import "../pixel/pixel.css";
 import "./workbench.css";
 
 type FieldProps = Omit<ComponentProps<"input">, "id"> & {

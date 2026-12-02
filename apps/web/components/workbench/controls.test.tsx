@@ -10,7 +10,10 @@ import {
   Field,
   FilterChip,
   IconButton,
+  Menu,
+  MenuItem,
   Popover,
+  Progress,
   SectionRow,
   SegmentedControl,
   StatusPill,
@@ -99,6 +102,23 @@ describe("Button and IconButton", () => {
     expect(iconButton.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
       "true",
     );
+  });
+
+  it("offers the pixel kinds and shows a pixel glyph where one exists", () => {
+    const view = render(
+      <>
+        <Button kind="accent" icon="plus">
+          Publish
+        </Button>
+        <Button kind="outline">Copy link</Button>
+        <IconButton icon="more" label="More" kind="outline" />
+      </>,
+    );
+    expect(
+      [...view.querySelectorAll("button")].map((button) => button.dataset.kind),
+    ).toEqual(["accent", "outline", "outline"]);
+    expect(view.querySelector(".wb-pixel-icon")).toBeTruthy();
+    expect(view.querySelector('[aria-label="More"] .wb-pixel-icon')).toBeNull();
   });
 
   it("does not act while disabled", () => {
@@ -194,6 +214,19 @@ describe("Chip, FilterChip, StatusPill and SectionRow", () => {
     ).toEqual(["true", "false"]);
   });
 
+  it("adds a check to a selected filter chip so lime is not the only cue", () => {
+    const view = render(
+      <>
+        <FilterChip selected>All</FilterChip>
+        <FilterChip selected={false}>Animals</FilterChip>
+      </>,
+    );
+    const [selected, plain] = twoButtons(view);
+    expect(selected.querySelector("svg")).toBeTruthy();
+    expect(plain.querySelector("svg")).toBeNull();
+    expect(selected.textContent).toBe("All");
+  });
+
   it("states the status in its label", () => {
     const view = render(<StatusPill status="live">Live</StatusPill>);
     expect(view.textContent).toBe("Live");
@@ -220,6 +253,40 @@ describe("Chip, FilterChip, StatusPill and SectionRow", () => {
     expect(projects.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
       "true",
     );
+  });
+
+  it("shows a sprite, a dragging lift and a decorative eye", () => {
+    const view = render(
+      <SectionRow
+        name="Projects"
+        icon="grid"
+        sprite="/landing/town/s_box.webp"
+        trail="eye"
+        dragging
+      />,
+    );
+    const row = view.querySelector("button");
+    expect(row?.hasAttribute("data-dragging")).toBe(true);
+    const sprite = row?.querySelector("img");
+    expect(sprite?.getAttribute("src")).toBe("/landing/town/s_box.webp");
+    expect(sprite?.getAttribute("alt")).toBe("");
+    expect(row?.querySelectorAll("button")).toHaveLength(0);
+    expect(row?.textContent).toBe("Projects");
+  });
+});
+
+describe("Progress", () => {
+  it("is a progress bar with a spoken value and one segment per step", () => {
+    const view = render(<Progress label="Setup" value={2} max={5} />);
+    const bar = byRole("progressbar", "Setup");
+    expect(bar.getAttribute("aria-valuenow")).toBe("2");
+    expect(bar.getAttribute("aria-valuemax")).toBe("5");
+    expect(bar.getAttribute("aria-valuetext")).toBe("2 of 5");
+    expect(
+      [...view.querySelectorAll("[data-state], .wb-progress-segment")].map(
+        (segment) => segment.getAttribute("data-state"),
+      ),
+    ).toEqual(["done", "done", "current", null, null]);
   });
 });
 
@@ -401,6 +468,122 @@ describe("Popover", () => {
   });
 });
 
+describe("Menu", () => {
+  function Harness({ onSelect }: { onSelect?: () => void }) {
+    return (
+      <>
+        <button type="button">Outside</button>
+        <Menu
+          label="Section actions"
+          trigger={(props) => (
+            <IconButton {...props} icon="more" label="Section actions" />
+          )}
+        >
+          <MenuItem icon="pencil">Rename</MenuItem>
+          <MenuItem icon="eye" onSelect={onSelect}>
+            Hide
+          </MenuItem>
+          <MenuItem icon="trash" danger>
+            Delete
+          </MenuItem>
+        </Menu>
+      </>
+    );
+  }
+  const trigger = () => byRole("button", "Section actions");
+  const items = () =>
+    [...document.querySelectorAll('[role="menuitem"]')].map((item) =>
+      item.textContent?.trim(),
+    );
+
+  it("opens as a menu with focus on the first item", () => {
+    render(<Harness />);
+    expect(trigger().getAttribute("aria-haspopup")).toBe("menu");
+    trigger().focus();
+    click(trigger());
+    const menu = document.querySelector('[role="menu"]');
+    expect(menu?.getAttribute("aria-label")).toBe("Section actions");
+    expect(trigger().getAttribute("aria-expanded")).toBe("true");
+    expect(trigger().getAttribute("aria-controls")).toBe(menu?.id);
+    expect(items()).toEqual(["Rename", "Hide", "Delete"]);
+    expect(active()?.textContent).toBe("Rename");
+    expect(
+      [...document.querySelectorAll('[role="menuitem"]')].every(
+        (item) => (item as HTMLElement).tabIndex === -1,
+      ),
+    ).toBe(true);
+  });
+
+  it("opens from the trigger with ArrowDown", () => {
+    render(<Harness />);
+    trigger().focus();
+    key(trigger(), "ArrowDown");
+    expect(document.querySelector('[role="menu"]')).toBeTruthy();
+    expect(active()?.textContent).toBe("Rename");
+  });
+
+  it("moves with the arrow keys, Home and End, wrapping at both ends", () => {
+    render(<Harness />);
+    click(trigger());
+    key(active(), "ArrowDown");
+    expect(active()?.textContent).toBe("Hide");
+    key(active(), "End");
+    expect(active()?.textContent).toBe("Delete");
+    key(active(), "ArrowDown");
+    expect(active()?.textContent).toBe("Rename");
+    key(active(), "ArrowUp");
+    expect(active()?.textContent).toBe("Delete");
+    key(active(), "Home");
+    expect(active()?.textContent).toBe("Rename");
+  });
+
+  it("closes on Escape back to the trigger, and on Tab", () => {
+    render(<Harness />);
+    trigger().focus();
+    click(trigger());
+    key(active(), "Escape");
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(active()).toBe(trigger());
+
+    click(trigger());
+    key(active(), "Tab");
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it("closes on a click or focus outside", () => {
+    render(<Harness />);
+    click(trigger());
+    act(() => byRole("button", "Outside").focus());
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it("closes and returns focus to the trigger before the item acts", () => {
+    let focusedWhenSelected: Element | null = null;
+    render(
+      <Harness
+        onSelect={() => {
+          focusedWhenSelected = active();
+        }}
+      />,
+    );
+    trigger().focus();
+    click(trigger());
+    key(active(), "ArrowDown");
+    click(active());
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(focusedWhenSelected).toBe(trigger());
+  });
+
+  it("names each item by its text and marks danger", () => {
+    render(<Harness />);
+    click(trigger());
+    expect(byRole("menuitem", "Delete").hasAttribute("data-danger")).toBe(true);
+    expect(byRole("menuitem", "Rename").hasAttribute("data-danger")).toBe(
+      false,
+    );
+  });
+});
+
 describe("Dialog", () => {
   function Harness({ onClose }: { onClose?: () => void }) {
     const [open, setOpen] = useState(false);
@@ -442,6 +625,10 @@ describe("Dialog", () => {
     expect(
       dialog.closest("[data-wb-scheme]")?.getAttribute("data-wb-scheme"),
     ).toBe("dark");
+    // The layer is outside the editor's root, so it asks for the pixel remap.
+    expect(dialog.closest("[data-wb-look]")?.getAttribute("data-wb-look")).toBe(
+      "pixel",
+    );
     expect(document.documentElement.classList).toContain("wb-scroll-lock");
   });
 

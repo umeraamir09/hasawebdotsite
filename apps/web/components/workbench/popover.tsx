@@ -1,16 +1,9 @@
 "use client";
 
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useEffectEvent,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { focusableWithin } from "./focus";
+import { usePopup } from "./popup";
+import "../pixel/pixel.css";
 import "./workbench.css";
 
 export type PopoverTriggerProps = {
@@ -46,40 +39,12 @@ export function Popover({
   open: controlledOpen,
   onOpenChange,
 }: PopoverProps) {
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
-  const open = controlledOpen ?? uncontrolledOpen;
-  const id = useId();
-  const anchorRef = useRef<HTMLSpanElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-
-  function setOpen(next: boolean) {
-    if (controlledOpen === undefined) setUncontrolledOpen(next);
-    onOpenChange?.(next);
-  }
-  function closeOnEscape(event: KeyboardEvent) {
-    if (!open || event.key !== "Escape") return;
-    event.stopPropagation();
-    setOpen(false);
-    triggerRef.current?.focus();
-  }
-  const closeFromOutside = useEffectEvent((target: EventTarget | null) => {
-    if (!(target instanceof Node) || !anchorRef.current?.contains(target))
-      setOpen(false);
-  });
-
-  useEffect(() => {
-    if (!open) return;
-    const panel = panelRef.current;
-    if (panel) (focusableWithin(panel)[0] ?? panel).focus();
-    const onOutside = (event: Event) => closeFromOutside(event.target);
-    document.addEventListener("pointerdown", onOutside);
-    document.addEventListener("focusin", onOutside);
-    return () => {
-      document.removeEventListener("pointerdown", onOutside);
-      document.removeEventListener("focusin", onOutside);
-    };
-  }, [open]);
+  const { open, setOpen, id, anchorRef, panelRef, triggerRef, closeOnEscape } =
+    usePopup<HTMLDivElement>({
+      open: controlledOpen,
+      onOpenChange,
+      focusOnOpen: (panel) => (focusableWithin(panel)[0] ?? panel).focus(),
+    });
 
   return (
     <span ref={anchorRef} className="wb-popover-anchor">
