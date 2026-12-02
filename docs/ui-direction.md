@@ -52,14 +52,15 @@ The shell's own parts:
 - **Top bar.** The home mark is the house sprite. The address is in Geist Mono after a pixel dot for the publication status; the status word is for assistive technology only. The save state is a StatusPill: green when saved, yellow while saving or loading, red when a save failed or input is unsaved. Publish is ink, and lime with ink text while the saved draft differs from the live site or nothing is live yet.
 - **Rail.** Build, Style and Share have pixel icons and Silkscreen labels. The open panel is lime inside an ink edge.
 - **Panel.** Each view has one title, in a solid header that stays at the top while the panel scrolls. Section editors do not repeat it. Group kickers such as "Sections 4" are Silkscreen.
-- **Page outline.** Sections are SectionRows with their sprite and item count. The profile card has pixel corners and no border.
+- **Page outline.** Sections are SectionRows with their sprite and item count. Hovering or focusing a row swaps its chevron for a remove button, which touch screens always show. The profile card has pixel corners and no border.
 - **Add section.** Each tile has the section's sprite and name under its preview. A section that is already on the page shows the added state from Figma `5:321`: a faded preview and an ink check.
 - **Canvas outline.** The selection is an ink outline with a lime tag inside its top edge, so the tag never covers the portfolio header. The outline clears while Style or Share is open and comes back with Build.
 - **"You're live"** (Figma `612:662`) is an ink sign with a lime light and the host, the title, and Copy and Open.
 - **Phone.** The dock and sheets have pixel corners and a hard ink shadow, and the canvas keeps room at the bottom so the dock never covers the end of the preview.
 
 - **Section editors.** List items (projects, roles, skills, categories) are collapsible rows: grip, sprite or logo, title, chevron and a row menu with Move up, Move down and Remove. A list of up to three rows starts open and a longer one starts closed; a new row and the row a publish issue points at open. Rich text has one toolbar row: a block-type menu (Paragraph, Heading 2 to 4), bullet and numbered lists, a link popover, Undo and Redo.
-- **Uploads.** An upload tile shows empty, drag over, uploading (segmented progress), filled and error states (Figma `611:606`) and accepts a dropped file. The crop and removal dialogs are pixel Dialogs; removal uses a danger button beside a secondary Cancel.
+- **Uploads.** The upload tile is the drop zone and the upload button: clicking it picks a file, dropping a file on it uploads, and a filled tile shows a pencil badge and replaces the image. It shows empty, drag over, uploading (segmented progress), filled and error states (Figma `611:606`). Face Reveal and the other section image slots use the same empty tile. The crop and removal dialogs are pixel Dialogs; removal uses a danger button beside a secondary Cancel.
+- **Account deletion.** Delete account opens a pixel Dialog that lists what goes, with a secondary Keep my account (focused) beside a danger Delete permanently.
 
 ## Pixel town foundations
 
