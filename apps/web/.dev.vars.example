@@ -1,6 +1,6 @@
 # Local values only. Copy to apps/web/.dev.vars. Never commit real secrets.
 NEXTJS_ENV=development
-# Match the URL used in the browser. Use port 3000 with pnpm dev:web.
+# Match the URL used in the browser. Use port 3000 with pnpm dev:web and pnpm dev:session.
 APP_ORIGIN=http://127.0.0.1:8787
 BETTER_AUTH_SECRET=replace-with-a-random-secret-of-at-least-32-characters
 GITHUB_CLIENT_ID=replace-with-local-github-oauth-client-id

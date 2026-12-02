@@ -16,7 +16,19 @@ pnpm local:seed
 pnpm dev
 ```
 
-Open http://127.0.0.1:8787. `pnpm dev` builds and starts web, site and jobs together in workerd; web is the entry point and the others are reached over service bindings. `pnpm dev:runtime` restarts without rebuilding (Worker source reloads; Next.js changes need a rebuild). `pnpm dev:web` gives Next.js hot reload on port 3000 but cannot reach the jobs owner API.
+Open http://127.0.0.1:8787. `pnpm dev` builds and starts web, site and jobs together in workerd; web is the entry point and the others are reached over service bindings. `pnpm dev:runtime` restarts without rebuilding (Worker source reloads; Next.js changes need a rebuild). `pnpm dev:web` gives Next.js hot reload on port 3000; see "Live editor work" below for signing in and reaching the jobs owner API.
+
+### Live editor work
+
+To edit the editor UI with hot reload and real drafts, run these in three terminals, with `APP_ORIGIN=http://127.0.0.1:3000` in both `.dev.vars` files:
+
+```sh
+pnpm dev:jobs     # builds and runs only the jobs Worker, on port 8788
+pnpm dev:web      # Next.js with hot reload, on port 3000
+pnpm dev:session  # signs in as the seeded local owner, no OAuth
+```
+
+`dev:session` prints a one-time `http://127.0.0.1:<port>/` link. Open it to set the session cookie, and it redirects to `/editor`. The session lasts 12 hours and replaces the previous one. Pass `--account=<user ID>` for another seeded account. It refuses an `APP_ORIGIN` that is not loopback http. Under `dev:web`, `/api/owner` requests go to the running jobs Worker through the `OWNER_API` binding, which only works while `dev:jobs` runs and not alongside `pnpm dev` from another checkout (the Workers share one local registry by name).
 
 Local D1/R2 state lives in `.wrangler/state/`. Delete it to reset, then seed again. The seed applies migrations and adds runtime fixtures and two development accounts with empty private drafts (no sessions or credentials).
 
