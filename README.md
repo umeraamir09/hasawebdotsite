@@ -26,7 +26,7 @@ If `pnpm` in WSL resolves to a Windows executable, use `npm exec --yes --package
 
 ### Local setup
 
-1. Copy `apps/web/.dev.vars.example` to `apps/web/.dev.vars` and `apps/jobs/.dev.vars.example` to `apps/jobs/.dev.vars`. Both Workers need the same `APP_ORIGIN`, `BETTER_AUTH_SECRET` (32+ characters) and development OAuth credentials, because the jobs owner API verifies sessions independently.
+1. Copy `apps/web/.dev.vars.example` to `apps/web/.dev.vars` and `apps/jobs/.dev.vars.example` to `apps/jobs/.dev.vars`. Both Workers need the same `APP_ORIGIN`, `BETTER_AUTH_SECRET` (32+ characters) and development OAuth credentials, because the jobs owner API verifies sessions independently. In a worktree, `pnpm dev:vars` copies both files from the main checkout at `~/hasawebdotsite` (set `HASAWEB_MAIN_CHECKOUT` to use another path).
 2. Set `APP_ORIGIN` to the exact browser origin without a trailing slash: `http://127.0.0.1:8787` for `pnpm dev`, `http://127.0.0.1:3000` for `pnpm dev:web`. Never a LAN address, portfolio host or path.
 3. Register development OAuth apps with callbacks `{APP_ORIGIN}/api/auth/callback/github` and `{APP_ORIGIN}/api/auth/callback/google`.
 4. To use the real guide and editor, add `OWNER_ENTRY_ACTIVATION=active` to `apps/web/.dev.vars`. Without it `/auth/entry` and `/editor` show the welcome shell.
