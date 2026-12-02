@@ -1,122 +1,15 @@
 /* Setup guide (Figma "Setup v2" on page 325:2; kit 471:11455). Desktop
    frames 471:11501 and 477:13531, mobile frames 476:12712 and 477:14158.
    It wears the pixel-town landing's look (page 553:2): Host Grotesk, ink
-   lines with stepped corners, lime selection. Colors come from the
-   Workbench tokens, so both schemes follow the OS. */
+   lines with stepped corners, lime selection. Fills, corners and fonts are
+   the shared `--pt-*` tokens (components/pixel/pixel.css); text colors come
+   from the Workbench tokens. Both schemes follow the OS. */
 
 .setup-guide {
-  --wb-font-sans: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --px-font: "Silkscreen", var(--wb-font-mono);
-  --wb-bg-canvas: #ffffff;
-  /* Nothing is outlined: each piece is a filled shape whose stepped
-     corners come from its clip. Containers (cards, lists, the Review
-     frame) sit on a warm surface, as the landing's browser window does;
-     fields, pills and secondary buttons take a deeper fill. */
-  --px-surface: #f4f3ef;
-  --px-fill: #e9e8e2;
-  --px-fill-hover: #dfded7;
-  --px-raised: #ffffff;
-  --px-focus: var(--wb-text-primary);
-  --px-lime: #c4f25c;
-  --px-green: #7fd13b;
-  --px-moss: #3d8a1f;
-  --px-on-lime: #151515;
-  /* Pixel-circle corners cut by clip-path, stepped on a 2px grid:
-     sm for buttons, pills and chips, md for fields, lists and the avatar
-     photo, lg for cards, the Review frame and the avatar ring. */
-  --px-sm: polygon(
-    0 4px,
-    2px 4px,
-    2px 2px,
-    4px 2px,
-    4px 0,
-    calc(100% - 4px) 0,
-    calc(100% - 4px) 2px,
-    calc(100% - 2px) 2px,
-    calc(100% - 2px) 4px,
-    100% 4px,
-    100% calc(100% - 4px),
-    calc(100% - 2px) calc(100% - 4px),
-    calc(100% - 2px) calc(100% - 2px),
-    calc(100% - 4px) calc(100% - 2px),
-    calc(100% - 4px) 100%,
-    4px 100%,
-    4px calc(100% - 2px),
-    2px calc(100% - 2px),
-    2px calc(100% - 4px),
-    0 calc(100% - 4px)
-  );
-  --px-md: polygon(
-    0 6px,
-    2px 6px,
-    2px 4px,
-    2px 2px,
-    6px 2px,
-    6px 0,
-    calc(100% - 6px) 0,
-    calc(100% - 6px) 2px,
-    calc(100% - 2px) 2px,
-    calc(100% - 2px) 4px,
-    calc(100% - 2px) 6px,
-    100% 6px,
-    100% calc(100% - 6px),
-    calc(100% - 2px) calc(100% - 6px),
-    calc(100% - 2px) calc(100% - 4px),
-    calc(100% - 2px) calc(100% - 2px),
-    calc(100% - 6px) calc(100% - 2px),
-    calc(100% - 6px) 100%,
-    6px 100%,
-    6px calc(100% - 2px),
-    2px calc(100% - 2px),
-    2px calc(100% - 4px),
-    2px calc(100% - 6px),
-    0 calc(100% - 6px)
-  );
-  --px-lg: polygon(
-    0 8px,
-    2px 8px,
-    2px 6px,
-    2px 4px,
-    4px 4px,
-    4px 2px,
-    8px 2px,
-    8px 0,
-    calc(100% - 8px) 0,
-    calc(100% - 8px) 2px,
-    calc(100% - 4px) 2px,
-    calc(100% - 4px) 4px,
-    calc(100% - 2px) 4px,
-    calc(100% - 2px) 6px,
-    calc(100% - 2px) 8px,
-    100% 8px,
-    100% calc(100% - 8px),
-    calc(100% - 2px) calc(100% - 8px),
-    calc(100% - 2px) calc(100% - 6px),
-    calc(100% - 2px) calc(100% - 4px),
-    calc(100% - 4px) calc(100% - 4px),
-    calc(100% - 4px) calc(100% - 2px),
-    calc(100% - 8px) calc(100% - 2px),
-    calc(100% - 8px) 100%,
-    8px 100%,
-    8px calc(100% - 2px),
-    4px calc(100% - 2px),
-    4px calc(100% - 4px),
-    2px calc(100% - 4px),
-    2px calc(100% - 6px),
-    2px calc(100% - 8px),
-    0 calc(100% - 8px)
-  );
+  --wb-font-sans: var(--pt-font-sans);
+  --wb-bg-canvas: var(--pt-bg-page);
   min-height: 100dvh;
   background: var(--wb-bg-canvas);
-}
-@media (prefers-color-scheme: dark) {
-  .setup-guide {
-    --wb-bg-canvas: #0e0e10;
-    --px-surface: #17171a;
-    --px-fill: #232327;
-    --px-fill-hover: #2c2c31;
-    --px-raised: #2a2a2f;
-  }
 }
 
 .guide-loading {
@@ -200,7 +93,7 @@
   background: var(--wb-ink-fill);
 }
 .guide-progress ol li[data-state="current"] {
-  background: var(--px-lime);
+  background: var(--pt-bg-accent);
 }
 .guide-topbar-end {
   grid-column: 3;
@@ -263,7 +156,7 @@
 .guide-kicker {
   margin: 0;
   color: var(--wb-text-tertiary);
-  font-family: var(--px-font);
+  font-family: var(--pt-font-pixel);
   font-size: 16px;
   font-weight: 700;
   line-height: 16px;
@@ -296,13 +189,13 @@
   min-width: 0;
   height: 64px;
   padding: 0 16px 0 22px;
-  background: var(--px-fill);
+  background: var(--pt-bg-fill);
   color: var(--wb-text-secondary);
   cursor: text;
-  clip-path: var(--px-md);
+  clip-path: var(--pt-corner-md);
 }
 .guide-big-field:focus-within {
-  box-shadow: inset 0 0 0 3px var(--px-focus);
+  box-shadow: inset 0 0 0 3px var(--pt-border-strong);
 }
 .guide-big-field[data-invalid] {
   background: var(--wb-danger-soft);
@@ -386,7 +279,7 @@
   padding: 2px 6px;
   background: var(--wb-bg-canvas);
   color: var(--wb-text-tertiary);
-  clip-path: var(--px-sm);
+  clip-path: var(--pt-corner-sm);
   font-family: var(--wb-font-mono);
   font-size: 13px;
   font-weight: 500;
@@ -438,20 +331,20 @@ button.guide-kbd:disabled {
   height: 34px;
   padding: 0 14px 0 10px;
   border: 0;
-  background: var(--px-fill);
+  background: var(--pt-bg-fill);
   color: var(--wb-text-primary);
-  clip-path: var(--px-sm);
+  clip-path: var(--pt-corner-sm);
   font-size: 13px;
   font-weight: 500;
   line-height: 18px;
   white-space: nowrap;
 }
 .guide-pill:hover:not(:disabled) {
-  background: var(--px-fill-hover);
+  background: var(--pt-bg-fill-hover);
 }
 .guide-pill[aria-pressed="true"] {
-  background: var(--px-lime);
-  color: var(--px-on-lime);
+  background: var(--pt-bg-accent);
+  color: var(--pt-ink);
 }
 .guide-pill:disabled {
   cursor: default;
@@ -461,8 +354,8 @@ button.guide-kbd:disabled {
 .guide-card {
   position: relative;
   overflow: hidden;
-  background: var(--px-surface);
-  clip-path: var(--px-lg);
+  background: var(--pt-bg-surface);
+  clip-path: var(--pt-corner-lg);
 }
 .guide-popover-fields {
   display: flex;
@@ -508,20 +401,20 @@ button.guide-kbd:disabled {
 }
 .guide-profile .image-slot[data-variant="avatar"] .image-slot-picture::before {
   inset: 0;
-  background: var(--px-surface);
-  clip-path: var(--px-lg);
+  background: var(--pt-bg-surface);
+  clip-path: var(--pt-corner-lg);
 }
 .guide-profile .image-slot[data-variant="avatar"] .image-slot-picture::after {
   inset: 4px;
-  background: var(--px-fill);
-  clip-path: var(--px-md);
+  background: var(--pt-bg-fill);
+  clip-path: var(--pt-corner-md);
 }
 .guide-profile .image-slot[data-variant="avatar"] .image-slot-picture img {
   inset: 4px;
   width: calc(100% - 8px);
   height: calc(100% - 8px);
   border-radius: 0;
-  clip-path: var(--px-md);
+  clip-path: var(--pt-corner-md);
 }
 .guide-profile .image-slot[data-variant="avatar"] .wb-popover-anchor,
 .guide-profile
@@ -627,8 +520,8 @@ button.guide-kbd:disabled {
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: var(--px-surface);
-  clip-path: var(--px-md);
+  background: var(--pt-bg-surface);
+  clip-path: var(--pt-corner-md);
   pointer-events: none;
 }
 .guide-link-row {
@@ -669,10 +562,10 @@ button.guide-kbd:disabled {
   font-size: 13px;
   line-height: 18px;
   text-align: left;
-  clip-path: var(--px-sm);
+  clip-path: var(--pt-corner-sm);
 }
 .guide-link-open:hover:not(:disabled) {
-  background: var(--px-fill);
+  background: var(--pt-bg-fill);
 }
 .guide-link-value {
   flex: 1 1 auto;
@@ -706,12 +599,12 @@ button.guide-kbd:disabled {
   gap: 6px;
   min-height: 64px;
   padding: 12px 14px;
-  background: var(--px-fill);
+  background: var(--pt-bg-fill);
   cursor: text;
-  clip-path: var(--px-md);
+  clip-path: var(--pt-corner-md);
 }
 .guide-token-box:focus-within {
-  box-shadow: inset 0 0 0 3px var(--px-focus);
+  box-shadow: inset 0 0 0 3px var(--pt-border-strong);
 }
 .guide-tokens {
   display: contents;
@@ -725,9 +618,9 @@ button.guide-kbd:disabled {
   gap: 2px;
   height: 30px;
   padding: 0 4px 0 2px;
-  background: var(--px-lime);
-  color: var(--px-on-lime);
-  clip-path: var(--px-sm);
+  background: var(--pt-bg-accent);
+  color: var(--pt-ink);
+  clip-path: var(--pt-corner-sm);
 }
 .guide-token-name {
   height: 26px;
@@ -748,7 +641,7 @@ button.guide-kbd:disabled {
   border: 0;
   background: transparent;
   color: inherit;
-  clip-path: var(--px-sm);
+  clip-path: var(--pt-corner-sm);
 }
 .guide-token-remove:hover:not(:disabled) {
   background: #15151520;
@@ -772,9 +665,9 @@ button.guide-kbd:disabled {
   gap: 2px;
   margin: 0;
   padding: 6px;
-  background: var(--px-surface);
+  background: var(--pt-bg-surface);
   list-style: none;
-  clip-path: var(--px-md);
+  clip-path: var(--pt-corner-md);
 }
 .guide-options[hidden] {
   display: none;
@@ -788,14 +681,14 @@ button.guide-kbd:disabled {
   color: var(--wb-text-primary);
   font-size: 14px;
   cursor: pointer;
-  clip-path: var(--px-sm);
+  clip-path: var(--pt-corner-sm);
 }
 .guide-option .wb-icon {
   color: var(--wb-text-tertiary);
 }
 .guide-option[aria-selected="true"] {
-  background: var(--px-lime);
-  color: var(--px-on-lime);
+  background: var(--pt-bg-accent);
+  color: var(--pt-ink);
 }
 
 /* Projects (471:11747) */
@@ -819,9 +712,9 @@ button.guide-kbd:disabled {
   height: 38px;
   padding: 0 14px 0 4px;
   border: 0;
-  background: var(--px-fill);
+  background: var(--pt-bg-fill);
   font-size: 13px;
-  clip-path: var(--px-sm);
+  clip-path: var(--pt-corner-sm);
   font-weight: 500;
 }
 .guide-project-tab > .wb-icon {
@@ -834,8 +727,8 @@ button.guide-kbd:disabled {
   object-fit: cover;
 }
 .guide-project-tab[aria-pressed="true"] {
-  background: var(--px-lime);
-  color: var(--px-on-lime);
+  background: var(--pt-bg-accent);
+  color: var(--pt-ink);
 }
 .guide-project-tab[aria-pressed="true"] > .wb-icon {
   color: inherit;
@@ -844,7 +737,7 @@ button.guide-kbd:disabled {
   width: 38px;
   height: 38px;
   border: 0;
-  background: var(--px-fill);
+  background: var(--pt-bg-fill);
 }
 .guide-project .image-slot[data-variant="tile"] .image-slot-picture {
   aspect-ratio: 558 / 200;
@@ -904,8 +797,8 @@ button.guide-kbd:disabled {
   width: 100%;
   height: 200px;
   border: 0;
-  background: var(--px-fill);
-  clip-path: var(--px-md);
+  background: var(--pt-bg-fill);
+  clip-path: var(--pt-corner-md);
   color: var(--wb-text-secondary);
   font-size: 14px;
   font-weight: 500;
@@ -948,16 +841,16 @@ button.guide-kbd:disabled {
   background: var(--wb-bg-sunken);
 }
 .guide-calendar span[data-level="1"] {
-  background: color-mix(in srgb, var(--px-lime) 50%, var(--wb-bg-panel));
+  background: color-mix(in srgb, var(--pt-bg-accent) 50%, var(--wb-bg-panel));
 }
 .guide-calendar span[data-level="2"] {
-  background: var(--px-lime);
+  background: var(--pt-bg-accent);
 }
 .guide-calendar span[data-level="3"] {
-  background: var(--px-green);
+  background: var(--pt-green-500);
 }
 .guide-calendar span[data-level="4"] {
-  background: var(--px-moss);
+  background: var(--pt-moss-600);
 }
 .guide-github-note {
   margin: 0;
@@ -983,16 +876,16 @@ button.guide-kbd:disabled {
   width: 100%;
   height: 64px;
   padding: 0 22px;
-  background: var(--px-fill);
+  background: var(--pt-bg-fill);
   color: var(--wb-text-primary);
   font-size: 20px;
   font-weight: 500;
   line-height: 28px;
   letter-spacing: -0.2px;
-  clip-path: var(--px-md);
+  clip-path: var(--pt-corner-md);
 }
 .setup-guide .guide-github-connect.wb-button:hover:not(:disabled) {
-  background: var(--px-fill-hover);
+  background: var(--pt-bg-fill-hover);
 }
 .guide-github-remove {
   align-self: flex-start;
@@ -1001,9 +894,9 @@ button.guide-kbd:disabled {
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background: var(--px-surface);
+  background: var(--pt-bg-surface);
   list-style: none;
-  clip-path: var(--px-md);
+  clip-path: var(--pt-corner-md);
 }
 .guide-shared li {
   display: flex;
@@ -1060,8 +953,8 @@ button.guide-kbd:disabled {
   align-items: center;
   gap: 2px;
   padding: 4px;
-  background: var(--px-surface);
-  clip-path: var(--px-sm);
+  background: var(--pt-bg-surface);
+  clip-path: var(--pt-corner-sm);
 }
 .guide-review-controls .wb-segmented {
   padding: 0;
@@ -1073,8 +966,8 @@ button.guide-kbd:disabled {
   height: 28px;
 }
 .guide-review-controls .wb-icon-button[aria-pressed="true"] {
-  background: var(--px-lime);
-  color: var(--px-on-lime);
+  background: var(--pt-bg-accent);
+  color: var(--pt-ink);
 }
 .guide-review-divider {
   width: 1px;
@@ -1089,8 +982,8 @@ button.guide-kbd:disabled {
 .guide-review-frame {
   position: relative;
   overflow: hidden;
-  background: var(--px-surface);
-  clip-path: var(--px-lg);
+  background: var(--pt-bg-surface);
+  clip-path: var(--pt-corner-lg);
 }
 /* Browser chrome as on the landing: three colored squares and the
    address. */
@@ -1102,7 +995,7 @@ button.guide-kbd:disabled {
   gap: 6px;
   height: 40px;
   margin: 0;
-  background: var(--px-surface);
+  background: var(--pt-bg-surface);
   color: var(--wb-text-tertiary);
   font-family: var(--wb-font-mono);
   font-size: 12px;
@@ -1118,7 +1011,8 @@ button.guide-kbd:disabled {
   background:
     linear-gradient(#ff9ec9, #ff9ec9) 0 0 / 8px 8px no-repeat,
     linear-gradient(#ffd84a, #ffd84a) 16px 0 / 8px 8px no-repeat,
-    linear-gradient(var(--px-green), var(--px-green)) 32px 0 / 8px 8px no-repeat;
+    linear-gradient(var(--pt-green-500), var(--pt-green-500)) 32px 0 / 8px 8px
+    no-repeat;
   transform: translateY(-50%);
 }
 .guide-review-frame .editor-canvas {
@@ -1210,7 +1104,7 @@ button.guide-kbd:disabled {
   background: var(--wb-danger-soft);
   color: var(--wb-text-primary);
   font-size: 13px;
-  clip-path: var(--px-md);
+  clip-path: var(--pt-corner-md);
 }
 
 /* Setup v2 / Actions (471:11461) */
@@ -1236,11 +1130,11 @@ button.guide-kbd:disabled {
    inside the clipped edge so they stay visible. */
 .setup-guide :is(.wb-button, .wb-icon-button) {
   border-radius: 0;
-  clip-path: var(--px-sm);
+  clip-path: var(--pt-corner-sm);
 }
 .setup-guide :is(.wb-button, .wb-icon-button)[data-kind="secondary"] {
   border-color: transparent;
-  background: var(--px-fill);
+  background: var(--pt-bg-fill);
 }
 .setup-guide
   :is(
@@ -1257,21 +1151,21 @@ button.guide-kbd:disabled {
 .setup-guide .wb-popover {
   border: 0;
   border-radius: 0;
-  background: var(--px-raised);
+  background: var(--pt-bg-popover);
   box-shadow: none;
-  clip-path: var(--px-md);
+  clip-path: var(--pt-corner-md);
 }
 .setup-guide .wb-field-box {
   border-radius: 0;
-  background: var(--px-fill);
-  clip-path: var(--px-sm);
+  background: var(--pt-bg-fill);
+  clip-path: var(--pt-corner-sm);
 }
 /* The stepped clip would cut an outline at the corners, so focus and
    errors draw inside the shape, as on the answer fields. */
 .setup-guide .wb-field-box:focus-within {
-  background: var(--px-fill);
+  background: var(--pt-bg-fill);
   outline: 0;
-  box-shadow: inset 0 0 0 3px var(--px-focus);
+  box-shadow: inset 0 0 0 3px var(--pt-border-strong);
 }
 .setup-guide .wb-field[data-invalid] .wb-field-box {
   background: var(--wb-danger-soft);
@@ -1286,16 +1180,16 @@ button.guide-kbd:disabled {
   :is(.wb-segment, .wb-chip, .wb-chip-remove, .wb-status, .wb-toggle) {
   border: 0;
   border-radius: 0;
-  clip-path: var(--px-sm);
+  clip-path: var(--pt-corner-sm);
 }
 /* Matches Workbench's small-segment rule so the guide's fill wins. */
 .setup-guide .wb-segmented[data-size] .wb-segment[aria-checked="true"] {
-  background: var(--px-lime);
+  background: var(--pt-bg-accent);
   box-shadow: none;
-  color: var(--px-on-lime);
+  color: var(--pt-ink);
 }
 .setup-guide .wb-chip {
-  background: var(--px-fill);
+  background: var(--pt-bg-fill);
 }
 /* The status dot and the switch knob are square pixels. */
 .setup-guide .wb-status::before {
@@ -1304,7 +1198,7 @@ button.guide-kbd:disabled {
 .setup-guide .wb-toggle::after {
   border-radius: 0;
   box-shadow: none;
-  clip-path: var(--px-sm);
+  clip-path: var(--pt-corner-sm);
 }
 .setup-guide
   :is(.wb-segment, .wb-chip-remove, .guide-token-remove):focus-visible {

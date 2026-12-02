@@ -1,0 +1,292 @@
+/* Pixel town foundations, shared by the entry page, sign-in, the setup guide
+   and the editor. Names mirror Figma "Foundations / Pixel town" (613:6):
+   `bg/surface` is `--pt-bg-surface`, `gray/600` is `--pt-gray-600`.
+   pixel-tokens.json records the Figma values and pixel.test.ts checks this
+   file against them. Published portfolios never load this file.
+
+   Colors follow the light board everywhere. The dark board applies only
+   inside `.workbench`, which follows the operating system's scheme unless
+   data-wb-scheme pins one, so the entry page stays light. */
+
+@font-face {
+  font-family: "Host Grotesk";
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url("../../fonts/host-grotesk/HostGrotesk-Variable.ttf")
+    format("truetype");
+}
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../fonts/geist-mono/geist-mono-variable.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Silkscreen";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../fonts/silkscreen/Silkscreen-Bold.ttf") format("truetype");
+}
+
+:root {
+  /* Primitives */
+  --pt-ink: #151515;
+  --pt-white: #ffffff;
+  --pt-gray-600: #6f6f6f;
+  --pt-gray-400: #a3a3a0;
+  --pt-gray-100: #eef0ea;
+  --pt-paper-50: #f7f8f5;
+  --pt-paper-100: #f4f4f0;
+  --pt-paper-200: #e9e8e2;
+  --pt-paper-300: #dfded7;
+  --pt-lime-500: #c4f25c;
+  --pt-lime-300: #ddf3b4;
+  --pt-lime-100: #eef9d9;
+  --pt-leaf-400: #bdeb70;
+  --pt-green-500: #7fd13b;
+  --pt-moss-600: #3d8a1f;
+  --pt-olive-800: #3f4a33;
+  --pt-olive-900: #232b1b;
+  --pt-violet-600: #7a4dff;
+  --pt-violet-500: #9a6bff;
+  --pt-violet-200: #e2d4fc;
+  --pt-plum-900: #2d1a3d;
+  --pt-pink-400: #ff9bd2;
+  --pt-pink-100: #ffe1f2;
+  --pt-sky-400: #7fd3ff;
+  --pt-sky-200: #bfe9ff;
+  --pt-navy-800: #1d4a63;
+  --pt-yellow-400: #ffdf5e;
+  --pt-cream-100: #fff8e7;
+  --pt-red-500: #d93a3a;
+  --pt-red-400: #ff7a6b;
+  --pt-red-100: #ffe4df;
+  --pt-red-900: #3a1a17;
+  --pt-night-950: #0e0e10;
+  --pt-night-900: #17171a;
+  --pt-night-800: #232327;
+  --pt-night-700: #2a2a2f;
+  --pt-night-600: #2c2c31;
+
+  /* Light board */
+  --pt-bg-page: #ffffff;
+  --pt-bg-surface: #f4f4f0;
+  --pt-bg-surface-raised: #f7f8f5;
+  --pt-bg-popover: #ffffff;
+  --pt-bg-fill: #e9e8e2;
+  --pt-bg-fill-hover: #dfded7;
+  --pt-bg-chip: #eef0ea;
+  --pt-bg-inverse: #151515;
+  --pt-bg-accent: #c4f25c;
+  --pt-bg-accent-muted: #ddf3b4;
+  --pt-bg-accent-soft: #eef9d9;
+  --pt-bg-violet: #9a6bff;
+  --pt-bg-violet-soft: #e2d4fc;
+  --pt-bg-cream: #fff8e7;
+  --pt-bg-pink: #ffe1f2;
+  --pt-bg-sky: #bfe9ff;
+  --pt-bg-yellow: #ffdf5e;
+  --pt-bg-danger-soft: #ffe4df;
+  --pt-text-primary: #151515;
+  --pt-text-secondary: #6f6f6f;
+  --pt-text-tertiary: #a3a3a0;
+  --pt-text-inverse: #ffffff;
+  --pt-text-answer: #3f4a33;
+  --pt-border-strong: #151515;
+  --pt-border-subtle: #eef0ea;
+  --pt-status-live: #7fd13b;
+  --pt-status-success: #3d8a1f;
+  --pt-status-caret: #7a4dff;
+  --pt-status-danger: #d93a3a;
+  --pt-shadow-ink: #151515;
+
+  /* Hard shadows (Figma "Hard / Ink 3, 4, 5, 12"). A clip-path cuts a
+     box-shadow off, so use them in filter: drop-shadow() on the clipped
+     element's wrapper. */
+  --pt-hard-ink-3: 0 3px 0 var(--pt-shadow-ink);
+  --pt-hard-ink-4: 0 4px 0 var(--pt-shadow-ink);
+  --pt-hard-ink-5: 0 5px 0 var(--pt-shadow-ink);
+  --pt-hard-ink-12: 12px 12px 0 var(--pt-shadow-ink);
+
+  --pt-font-sans: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --pt-font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", monospace;
+  --pt-font-pixel: "Silkscreen", var(--pt-font-mono);
+
+  /* Stepped corners cut by clip-path on a 2px grid. sm: a 4px corner in
+     two steps (buttons, pills, chips); md: 6px (fields, rows, popovers);
+     lg: 8px (cards, panels, frames); xl: 16px (hero blocks). */
+  --pt-corner-sm: polygon(
+    0 4px,
+    2px 4px,
+    2px 2px,
+    4px 2px,
+    4px 0,
+    calc(100% - 4px) 0,
+    calc(100% - 4px) 2px,
+    calc(100% - 2px) 2px,
+    calc(100% - 2px) 4px,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 2px),
+    calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    4px calc(100% - 2px),
+    2px calc(100% - 2px),
+    2px calc(100% - 4px),
+    0 calc(100% - 4px)
+  );
+  --pt-corner-md: polygon(
+    0 6px,
+    2px 6px,
+    2px 2px,
+    6px 2px,
+    6px 0,
+    calc(100% - 6px) 0,
+    calc(100% - 6px) 2px,
+    calc(100% - 2px) 2px,
+    calc(100% - 2px) 6px,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 2px) calc(100% - 6px),
+    calc(100% - 2px) calc(100% - 2px),
+    calc(100% - 6px) calc(100% - 2px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    6px calc(100% - 2px),
+    2px calc(100% - 2px),
+    2px calc(100% - 6px),
+    0 calc(100% - 6px)
+  );
+  --pt-corner-lg: polygon(
+    0 8px,
+    2px 8px,
+    2px 4px,
+    4px 4px,
+    4px 2px,
+    8px 2px,
+    8px 0,
+    calc(100% - 8px) 0,
+    calc(100% - 8px) 2px,
+    calc(100% - 4px) 2px,
+    calc(100% - 4px) 4px,
+    calc(100% - 2px) 4px,
+    calc(100% - 2px) 8px,
+    100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 2px) calc(100% - 8px),
+    calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 8px) calc(100% - 2px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    8px calc(100% - 2px),
+    4px calc(100% - 2px),
+    4px calc(100% - 4px),
+    2px calc(100% - 4px),
+    2px calc(100% - 8px),
+    0 calc(100% - 8px)
+  );
+  --pt-corner-xl: polygon(
+    0 16px,
+    4px 16px,
+    4px 8px,
+    8px 8px,
+    8px 4px,
+    16px 4px,
+    16px 0,
+    calc(100% - 16px) 0,
+    calc(100% - 16px) 4px,
+    calc(100% - 8px) 4px,
+    calc(100% - 8px) 8px,
+    calc(100% - 4px) 8px,
+    calc(100% - 4px) 16px,
+    100% 16px,
+    100% calc(100% - 16px),
+    calc(100% - 4px) calc(100% - 16px),
+    calc(100% - 4px) calc(100% - 8px),
+    calc(100% - 8px) calc(100% - 8px),
+    calc(100% - 8px) calc(100% - 4px),
+    calc(100% - 16px) calc(100% - 4px),
+    calc(100% - 16px) 100%,
+    16px 100%,
+    16px calc(100% - 4px),
+    8px calc(100% - 4px),
+    8px calc(100% - 8px),
+    4px calc(100% - 8px),
+    4px calc(100% - 16px),
+    0 calc(100% - 16px)
+  );
+}
+
+/* Dark board. Both blocks hold the same values: one follows the operating
+   system, the other is pinned by data-wb-scheme="dark". */
+@media (prefers-color-scheme: dark) {
+  .workbench:not([data-wb-scheme="light"]) {
+    --pt-bg-page: #0e0e10;
+    --pt-bg-surface: #17171a;
+    --pt-bg-surface-raised: #2a2a2f;
+    --pt-bg-popover: #2a2a2f;
+    --pt-bg-fill: #232327;
+    --pt-bg-fill-hover: #2c2c31;
+    --pt-bg-chip: #232327;
+    --pt-bg-inverse: #f7f8f5;
+    --pt-bg-accent: #c4f25c;
+    --pt-bg-accent-muted: #3f4a33;
+    --pt-bg-accent-soft: #232b1b;
+    --pt-bg-violet: #7a4dff;
+    --pt-bg-violet-soft: #2d1a3d;
+    --pt-bg-cream: #232327;
+    --pt-bg-pink: #2d1a3d;
+    --pt-bg-sky: #1d4a63;
+    --pt-bg-yellow: #ffdf5e;
+    --pt-bg-danger-soft: #3a1a17;
+    --pt-text-primary: #f7f8f5;
+    --pt-text-secondary: #a3a3a0;
+    --pt-text-tertiary: #6f6f6f;
+    --pt-text-inverse: #151515;
+    --pt-text-answer: #bdeb70;
+    --pt-border-strong: #f7f8f5;
+    --pt-border-subtle: #2a2a2f;
+    --pt-status-live: #7fd13b;
+    --pt-status-success: #7fd13b;
+    --pt-status-caret: #9a6bff;
+    --pt-status-danger: #ff7a6b;
+  }
+}
+.workbench[data-wb-scheme="dark"] {
+  --pt-bg-page: #0e0e10;
+  --pt-bg-surface: #17171a;
+  --pt-bg-surface-raised: #2a2a2f;
+  --pt-bg-popover: #2a2a2f;
+  --pt-bg-fill: #232327;
+  --pt-bg-fill-hover: #2c2c31;
+  --pt-bg-chip: #232327;
+  --pt-bg-inverse: #f7f8f5;
+  --pt-bg-accent: #c4f25c;
+  --pt-bg-accent-muted: #3f4a33;
+  --pt-bg-accent-soft: #232b1b;
+  --pt-bg-violet: #7a4dff;
+  --pt-bg-violet-soft: #2d1a3d;
+  --pt-bg-cream: #232327;
+  --pt-bg-pink: #2d1a3d;
+  --pt-bg-sky: #1d4a63;
+  --pt-bg-yellow: #ffdf5e;
+  --pt-bg-danger-soft: #3a1a17;
+  --pt-text-primary: #f7f8f5;
+  --pt-text-secondary: #a3a3a0;
+  --pt-text-tertiary: #6f6f6f;
+  --pt-text-inverse: #151515;
+  --pt-text-answer: #bdeb70;
+  --pt-border-strong: #f7f8f5;
+  --pt-border-subtle: #2a2a2f;
+  --pt-status-live: #7fd13b;
+  --pt-status-success: #7fd13b;
+  --pt-status-caret: #9a6bff;
+  --pt-status-danger: #ff7a6b;
+}

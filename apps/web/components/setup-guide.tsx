@@ -58,6 +58,7 @@ import {
   type ReviewAction,
 } from "./guide-review-step";
 import { Button, Icon, StatusPill } from "./workbench";
+import "./pixel/pixel.css";
 import "./setup-guide.css";
 
 type Owner = { ownerId: string; portfolioId: string };
