@@ -18,6 +18,7 @@ export const iconShapes = {
   "chevron-left": { paths: ["M12.5 15L7.5 10L12.5 5"] },
   "chevron-down": { paths: ["M5 7.5L10 12.5L15 7.5"] },
   plus: { paths: ["M4.167 10H15.833", "M10 4.167V15.833"] },
+  minus: { paths: ["M4.167 10H15.833"] },
   x: { paths: ["M15 5L5 15", "M5 5L15 15"] },
   check: { paths: ["M16.667 5L7.5 14.167L3.333 10"] },
   search: {

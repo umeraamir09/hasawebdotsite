@@ -8,6 +8,7 @@ import {
   validationInputKey,
 } from "../lib/draft/validation-input";
 import "./draft-status.css";
+import { Button } from "./workbench";
 
 const messages: Record<string, string> = {
   address_unavailable:
@@ -140,14 +141,15 @@ function DraftStatusControls({
       )}
       {!state.suspended &&
         (state.status === "failed" || state.batch || state.discardJournal) && (
-          <button
-            className="ghost-button"
+          <Button
+            kind="secondary"
+            size="s"
             type="button"
             disabled={busy}
             onClick={() => void action(() => controller.retry())}
           >
             Retry
-          </button>
+          </Button>
         )}
       {!managedRecovery &&
         state.recoveries
@@ -158,16 +160,18 @@ function DraftStatusControls({
                 Unfinished {entry.context === "setup" ? "setup" : "editor"}{" "}
                 input is available from this browser.
               </p>
-              <button
-                className="ghost-button"
+              <Button
+                kind="secondary"
+                size="s"
                 type="button"
                 disabled={busy}
                 onClick={() => void action(() => controller.restore(entry.id))}
               >
                 Restore input
-              </button>
-              <button
-                className="ghost-button"
+              </Button>
+              <Button
+                kind="secondary"
+                size="s"
                 type="button"
                 disabled={busy}
                 onClick={() =>
@@ -175,7 +179,7 @@ function DraftStatusControls({
                 }
               >
                 Discard local recovery
-              </button>
+              </Button>
             </div>
           ))}
       {(state.pending ||
@@ -192,14 +196,15 @@ function DraftStatusControls({
             (state.batch ||
               (state.validationJournal && knownValidation) ||
               (state.pending?.context === "validation" && knownValidation)) && (
-              <button
-                className="ghost-button"
+              <Button
+                kind="secondary"
+                size="s"
                 type="button"
                 disabled={busy}
                 onClick={() => void action(() => controller.resumeAttempt())}
               >
                 Resume save
-              </button>
+              </Button>
             )}
           {state.pending?.state !== "committed" &&
             !state.batch &&
@@ -209,8 +214,9 @@ function DraftStatusControls({
                 browser.
               </p>
             )}
-          <button
-            className="ghost-button"
+          <Button
+            kind="secondary"
+            size="s"
             type="button"
             disabled={busy}
             onClick={() => setConfirm(true)}
@@ -218,7 +224,7 @@ function DraftStatusControls({
             {state.pending?.state === "committed"
               ? "Review saved receipt"
               : "Discard staged save"}
-          </button>
+          </Button>
           {confirm && (
             <fieldset
               className="draft-confirm"
@@ -229,8 +235,9 @@ function DraftStatusControls({
                   ? "Confirm the saved revision and clear its receipt?"
                   : "Discard this staged attempt? Your canonical draft and local input will remain."}
               </p>
-              <button
-                className="ghost-button"
+              <Button
+                kind="secondary"
+                size="s"
                 type="button"
                 disabled={busy}
                 onClick={() =>
@@ -241,14 +248,15 @@ function DraftStatusControls({
                 }
               >
                 Confirm
-              </button>
-              <button
-                className="ghost-button"
+              </Button>
+              <Button
+                kind="secondary"
+                size="s"
                 type="button"
                 onClick={() => setConfirm(false)}
               >
                 Cancel
-              </button>
+              </Button>
             </fieldset>
           )}
         </div>
@@ -272,8 +280,9 @@ function DraftStatusControls({
               </label>
             )}
             {(!issue || issue.code === "invalid_destination") && (
-              <button
-                className="ghost-button"
+              <Button
+                kind="secondary"
+                size="s"
                 type="button"
                 disabled={busy}
                 onClick={() =>
@@ -283,19 +292,20 @@ function DraftStatusControls({
                 }
               >
                 {issue ? "Validate correction" : "Validate saved draft"}
-              </button>
+              </Button>
             )}
           </div>
         )}
       {(validating || state.error === "unsupported_version") && (
-        <button
-          className="ghost-button"
+        <Button
+          kind="secondary"
+          size="s"
           type="button"
           disabled={busy}
           onClick={() => void action(download)}
         >
           Download original draft
-        </button>
+        </Button>
       )}
     </section>
   );

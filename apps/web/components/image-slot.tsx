@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import { privateImageUrl } from "../lib/assets/browser";
 import { EditorAvatar } from "./editor-avatar";
 import { type UploadPurpose, useImageUpload } from "./image-upload";
-import { Button, Field, IconButton, Popover } from "./workbench";
+import { Button, Field, IconButton, Popover, Progress } from "./workbench";
 
 // An editor image (Figma 409:2175): the picture itself with a camera button.
 // The button picks a file when the slot is empty and otherwise opens the
@@ -50,6 +50,7 @@ export function ImageSlot({
 }) {
   const [unavailable, setUnavailable] = useState<string | null>(null);
   const [options, setOptions] = useState(false);
+  const [over, setOver] = useState(false);
   const picture = useRef<HTMLDivElement>(null);
   // The options close as an action starts, so focus returns to the camera.
   const camera = () =>
@@ -85,7 +86,36 @@ export function ImageSlot({
       data-variant={variant}
       aria-label={`${label} image`}
     >
-      <div className="image-slot-picture" ref={picture}>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: Dropping a file is a pointer shortcut; the camera button stays the accessible way in. */}
+      <div
+        className="image-slot-picture"
+        ref={picture}
+        data-state={
+          state.kind === "uploading"
+            ? "uploading"
+            : state.kind === "failed" || state.kind === "error"
+              ? "error"
+              : over
+                ? "over"
+                : value
+                  ? "filled"
+                  : "empty"
+        }
+        onDragOver={(event) => {
+          if (disabled || busy || !event.dataTransfer.types.includes("Files"))
+            return;
+          event.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(event) => {
+          setOver(false);
+          const dropped = event.dataTransfer.files[0];
+          if (disabled || busy || !dropped) return;
+          event.preventDefault();
+          upload.drop(dropped);
+        }}
+      >
         {worn && !broken && (
           <EditorAvatar
             assetId={value?.assetId}
@@ -235,10 +265,11 @@ export function ImageSlot({
                   ? `Uploading ${state.progress}%`
                   : "Confirming upload..."}
               </p>
-              <progress
-                value={state.progress}
-                max="100"
-                aria-label={`${label} upload`}
+              <Progress
+                label={`${label} upload`}
+                value={Math.round(state.progress / 10)}
+                max={10}
+                valueText={`${state.progress}%`}
               />
               <Button size="s" kind="ghost" onClick={upload.cancel}>
                 Cancel upload

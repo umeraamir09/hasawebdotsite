@@ -39,7 +39,13 @@ import {
 import { AddressControl } from "./address-control";
 import { DraftTextField } from "./draft-text-field";
 import { ComponentRemovalDialog } from "./section-removal-dialog";
-import { Button, Icon, type IconName, StatusPill } from "./workbench";
+import {
+  Button,
+  Icon,
+  IconButton,
+  type IconName,
+  StatusPill,
+} from "./workbench";
 import "./publish-popover.css";
 
 type Check = Awaited<ReturnType<typeof checkPublication>>;
@@ -528,11 +534,15 @@ export function PublicationCorrection({
       tabIndex={-1}
       ref={region}
     >
-      <h2>{publicationIssueLabel(issue, state.working)}</h2>
+      <div className="publication-correction-header">
+        <h2>{publicationIssueLabel(issue, state.working)}</h2>
+        <IconButton icon="x" label="Close correction" onClick={onClose} />
+      </div>
       {catalog && (
-        <label>
-          Approved option
+        <label className="wb-field">
+          <span className="wb-field-label">Approved option</span>
           <select
+            className="publication-correction-select"
             disabled={disabled}
             value={typeof value === "string" ? value : ""}
             onChange={(event) => controller.edit(target, event.target.value)}
@@ -549,8 +559,8 @@ export function PublicationCorrection({
         </label>
       )}
       {catalog && issue.path[0] === "profile" && (
-        <button
-          type="button"
+        <Button
+          kind="secondary"
           disabled={disabled}
           onClick={() => {
             const profile = { ...draft.profile };
@@ -560,11 +570,10 @@ export function PublicationCorrection({
           }}
         >
           Remove decoration
-        </button>
+        </Button>
       )}
       {component && (
         <>
-          <p>{componentRegistry[component.type].picker.title}</p>
           {(typeof value === "string" || issue.path.at(-1) === "endDate") &&
             issue.code === "required" && (
               <DraftTextField
@@ -576,9 +585,10 @@ export function PublicationCorrection({
               />
             )}
           {component.type === "text" && issue.path.at(-1) === "body" && (
-            <label>
-              Section text
+            <label className="wb-field">
+              <span className="wb-field-label">Section text</span>
               <textarea
+                className="publication-correction-text"
                 disabled={disabled}
                 defaultValue={typeof textInput === "string" ? textInput : ""}
                 onChange={(event) => {
@@ -598,18 +608,14 @@ export function PublicationCorrection({
               />
             </label>
           )}
-          <p className="editor-muted">
-            Complete this section using its controls, or remove it to publish
-            without it. Configuration tools for some sections are not available
-            in this editor yet.
-          </p>
-          <button
-            type="button"
+          <Button
+            kind="danger"
+            icon="trash"
             disabled={disabled}
             onClick={() => setRemoving(true)}
           >
             Remove this section
-          </button>
+          </Button>
           {removing && (
             <ComponentRemovalDialog
               title={componentRegistry[component.type].picker.title}
@@ -630,8 +636,8 @@ export function PublicationCorrection({
         </>
       )}
       {issue.path[0] === "profile" && issue.path[1] === "faceReveal" && (
-        <button
-          type="button"
+        <Button
+          kind="secondary"
           disabled={disabled}
           onClick={() => {
             controller.edit(["profile", "faceReveal", "enabled"], false);
@@ -639,11 +645,11 @@ export function PublicationCorrection({
           }}
         >
           Turn Face Reveal off
-        </button>
+        </Button>
       )}
       {issue.path[0] === "seo" && issue.path[1] === "ogImage" && (
-        <button
-          type="button"
+        <Button
+          kind="secondary"
           disabled={disabled}
           onClick={() => {
             const seo = { ...draft.seo };
@@ -653,11 +659,8 @@ export function PublicationCorrection({
           }}
         >
           Use the default sharing image
-        </button>
+        </Button>
       )}
-      <button type="button" onClick={onClose}>
-        Close correction
-      </button>
     </section>
   );
 }

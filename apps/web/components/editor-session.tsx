@@ -571,7 +571,7 @@ function Scope({
         </nav>
       )}
       {compact && (
-        <div className="editor-legacy editor-notices" inert={sheetOpen}>
+        <div className="editor-notices" inert={sheetOpen}>
           <DraftRecovery recovery={recovery} />
         </div>
       )}
@@ -599,17 +599,15 @@ function Scope({
       >
         {compact && <span className="editor-sheet-handle" aria-hidden="true" />}
         {correction && (
-          <div className="editor-legacy">
-            <PublicationCorrection
-              controller={controller}
-              key={JSON.stringify(correction)}
-              issue={correction.issue}
-              componentId={correction.componentId}
-              target={correction.target}
-              disabled={disabled}
-              onClose={() => setCorrection(null)}
-            />
-          </div>
+          <PublicationCorrection
+            controller={controller}
+            key={JSON.stringify(correction)}
+            issue={correction.issue}
+            componentId={correction.componentId}
+            target={correction.target}
+            disabled={disabled}
+            onClose={() => setCorrection(null)}
+          />
         )}
         {panel === "build" ? (
           view === "page" ? (
@@ -665,11 +663,7 @@ function Scope({
             )}
           </>
         )}
-        {!compact && (
-          <div className="editor-legacy">
-            <DraftRecovery recovery={recovery} />
-          </div>
-        )}
+        {!compact && <DraftRecovery recovery={recovery} />}
       </section>
       {draft &&
         !["unauthorized", "owner_changed"].includes(state.error ?? "") && (
@@ -771,29 +765,27 @@ function Scope({
         </div>
       )}
       {removal && (
-        <div className="editor-legacy">
-          <ComponentRemovalDialog
-            disabled={disabled}
-            withdrawal={removal.type === "github"}
-            title={sectionTitle(removal.type)}
-            onCancel={() => setRemoving(null)}
-            onRemove={async () => {
-              // Private access goes first, at once and without Publish. A
-              // failure keeps the section so nothing claims a removal.
-              if (removal.type === "github") await withdrawGraphAccess();
-              if (
-                !removeEditorComponent(controller, removal.id, {
-                  accessWithdrawn: removal.type === "github",
-                })
-              )
-                return;
-              if (active.kind === "component" && active.id === removal.id)
-                setSelection({ kind: "profile" });
-              setDocked(false);
-              setRemoving(null);
-            }}
-          />
-        </div>
+        <ComponentRemovalDialog
+          disabled={disabled}
+          withdrawal={removal.type === "github"}
+          title={sectionTitle(removal.type)}
+          onCancel={() => setRemoving(null)}
+          onRemove={async () => {
+            // Private access goes first, at once and without Publish. A
+            // failure keeps the section so nothing claims a removal.
+            if (removal.type === "github") await withdrawGraphAccess();
+            if (
+              !removeEditorComponent(controller, removal.id, {
+                accessWithdrawn: removal.type === "github",
+              })
+            )
+              return;
+            if (active.kind === "component" && active.id === removal.id)
+              setSelection({ kind: "profile" });
+            setDocked(false);
+            setRemoving(null);
+          }}
+        />
       )}
     </main>
   );

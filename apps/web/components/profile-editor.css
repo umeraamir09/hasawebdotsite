@@ -29,6 +29,19 @@
   background: var(--wb-bg-sunken);
   color: var(--wb-text-tertiary);
 }
+/* Upload states (Figma 611:606). */
+.image-slot-picture[data-state="over"] {
+  background: var(--pt-bg-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--pt-text-primary);
+}
+.image-slot-picture[data-state="error"] {
+  background: var(--pt-bg-danger-soft);
+  box-shadow: inset 0 0 0 2px var(--pt-status-danger);
+}
+.image-slot-status .wb-progress {
+  width: 100%;
+  max-width: 160px;
+}
 .image-slot-picture img {
   position: absolute;
   inset: 0;

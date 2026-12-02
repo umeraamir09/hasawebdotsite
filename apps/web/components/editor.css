@@ -72,9 +72,6 @@
   font-size: 12px;
   color: #924c12;
 }
-.editor-legacy .draft-status {
-  font-size: 13px;
-}
 .editor-legacy pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -120,8 +117,7 @@
   border-radius: 12px;
 }
 
-.publication-checklist,
-.publication-correction {
+.publication-checklist {
   padding: 0 0 24px;
   border-bottom: 1px solid #dde2d8;
 }
@@ -135,31 +131,8 @@
   text-align: left;
   overflow-wrap: anywhere;
 }
-.publication-correction {
-  background: #eff2eb;
-  padding: 16px;
-  border-radius: 12px;
-}
-.publication-correction select,
-.publication-correction textarea {
-  display: block;
-  width: 100%;
-  min-height: 48px;
-  margin: 8px 0 16px;
-  font: inherit;
-  color: inherit;
-  border: 1px solid #7a856e;
-  border-radius: 12px;
-  background: #fcfdf9;
-}
-.publication-correction:focus,
-.publication-correction select:focus-visible {
-  outline: 2px solid #365414;
-  outline-offset: 3px;
-}
 
-.publication-checklist button,
-.publication-correction button {
+.publication-checklist button {
   min-height: 44px;
 }
 .publication-checklist > button {
@@ -251,8 +224,7 @@
 .editor-order-actions {
   margin-top: 8px;
 }
-.ordered-items button,
-.component-removal button {
+.ordered-items button {
   min-height: 44px;
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -267,28 +239,6 @@
 .editor-order-status {
   font-size: 14px;
   line-height: 1.5;
-}
-.component-removal {
-  color: #20241e;
-  background: #fcfdf9;
-  border: 1px solid #dde2d8;
-  border-radius: 24px;
-  padding: 32px;
-  max-width: min(480px, calc(100vw - 36px));
-}
-.component-removal::backdrop {
-  background: #20241e80;
-}
-.component-removal button {
-  font: inherit;
-  padding: 12px;
-  border: 1px solid #7a856e;
-  border-radius: 999px;
-  background: #bdeb70;
-}
-.component-removal button:focus-visible {
-  outline: 2px solid #596f34;
-  outline-offset: 3px;
 }
 
 .project-entry {

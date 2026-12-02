@@ -1,0 +1,9 @@
+.component-removal p {
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+.component-removal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

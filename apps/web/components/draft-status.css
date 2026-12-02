@@ -4,15 +4,16 @@
   gap: 12px;
   max-width: 100%;
   overflow-wrap: anywhere;
-  padding: 20px;
-  border: 1px solid var(--border-control);
-  border-radius: 12px;
-  background: var(--bg-raised);
+  padding: 16px;
+  background: var(--pt-bg-surface-raised);
+  box-shadow: inset 0 0 0 2px var(--pt-text-primary);
+  clip-path: var(--pt-corner-md);
+  color: var(--pt-text-primary);
   font-size: 14px;
   line-height: 20px;
 }
 .draft-message {
-  color: var(--text-secondary);
+  color: var(--pt-text-secondary);
 }
 .draft-recovery,
 .draft-confirm {
@@ -27,8 +28,8 @@
 }
 .draft-confirm {
   padding: 16px;
-  background: var(--bg-surface);
-  border-radius: 12px;
+  background: var(--pt-bg-fill);
+  clip-path: var(--pt-corner-sm);
 }
 .draft-status label {
   display: grid;
@@ -36,18 +37,18 @@
   width: 100%;
 }
 .draft-status input {
-  min-height: 48px;
+  min-height: 40px;
   max-width: 100%;
-  padding: 12px;
-  border: 1px solid var(--border-control);
-  border-radius: 12px;
-  background: var(--bg-page);
-  color: var(--text-primary);
+  padding: 8px 12px;
+  border: 0;
+  background: var(--pt-bg-fill);
+  color: var(--pt-text-primary);
+  clip-path: var(--pt-corner-sm);
   font: inherit;
 }
 .draft-status input:focus-visible {
-  outline: 2px solid var(--text-primary);
-  outline-offset: 4px;
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--pt-text-primary);
 }
 .draft-recovery-layout {
   display: grid;
@@ -60,15 +61,18 @@
   min-width: 0;
 }
 .draft-review h2 {
-  font-size: 24px;
-  line-height: 1.25;
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
 }
 .draft-review-item {
   min-width: 0;
   width: 100%;
-  padding: 16px;
-  border: 1px solid var(--border-control);
-  border-radius: 12px;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  background: var(--pt-bg-fill);
+  clip-path: var(--pt-corner-sm);
 }
 .draft-review-item legend {
   max-width: 100%;
@@ -84,7 +88,7 @@
   flex: 0 0 24px;
   width: 24px;
   min-height: 24px;
-  accent-color: var(--text-primary);
+  accent-color: var(--pt-text-primary);
 }
 .draft-review dl {
   display: grid;

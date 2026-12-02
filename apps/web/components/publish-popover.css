@@ -240,3 +240,57 @@
 .address-save {
   align-self: flex-start;
 }
+
+/* PublicationCorrection: the fix for one publish issue, above the panel. */
+.publication-correction {
+  display: grid;
+  gap: 12px;
+  margin: 12px 16px;
+  padding: 16px;
+  background: var(--pt-bg-surface-raised);
+  box-shadow: inset 0 0 0 2px var(--pt-text-primary);
+  clip-path: var(--pt-corner-md);
+  color: var(--pt-text-primary);
+}
+.publication-correction:focus {
+  outline: none;
+}
+.publication-correction:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--pt-text-primary);
+}
+.publication-correction-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.publication-correction h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.publication-correction-select,
+.publication-correction-text {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  font: inherit;
+  color: var(--pt-text-primary);
+  background: var(--pt-bg-fill);
+  clip-path: var(--pt-corner-sm);
+}
+.publication-correction-text {
+  min-height: 96px;
+  resize: vertical;
+}
+.publication-correction-select:focus-visible,
+.publication-correction-text:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--pt-text-primary);
+}
+.publication-correction > .wb-button {
+  justify-self: start;
+}
