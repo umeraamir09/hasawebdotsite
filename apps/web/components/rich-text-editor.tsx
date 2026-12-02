@@ -285,6 +285,12 @@ export function RichTextEditor({
   );
   const blockName = blockLevel ? `Heading ${blockLevel}` : "Paragraph";
   const off = inactive || !editor;
+  // Focuses the editor now. TipTap's focus() waits a frame, which would take
+  // focus back from a popover that opened in between.
+  const chain = () => {
+    editor?.view.focus();
+    return editor?.chain();
+  };
   return (
     <>
       <div className="rich-text">
@@ -310,17 +316,13 @@ export function RichTextEditor({
               </Button>
             )}
           >
-            <MenuItem
-              onSelect={() => editor?.chain().focus().setParagraph().run()}
-            >
+            <MenuItem onSelect={() => chain()?.setParagraph().run()}>
               Paragraph
             </MenuItem>
             {([2, 3, 4] as const).map((level) => (
               <MenuItem
                 key={level}
-                onSelect={() =>
-                  editor?.chain().focus().setHeading({ level }).run()
-                }
+                onSelect={() => chain()?.setHeading({ level }).run()}
               >
                 {`Heading ${level}`}
               </MenuItem>
@@ -332,14 +334,14 @@ export function RichTextEditor({
             label="Bullet list"
             aria-pressed={editor?.isActive("bulletList") ?? false}
             disabled={off}
-            onClick={() => editor?.chain().focus().toggleBulletList().run()}
+            onClick={() => chain()?.toggleBulletList().run()}
           />
           <IconButton
             icon="list-number"
             label="Numbered list"
             aria-pressed={editor?.isActive("orderedList") ?? false}
             disabled={off}
-            onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+            onClick={() => chain()?.toggleOrderedList().run()}
           />
           <Popover
             label="Link"
@@ -376,12 +378,7 @@ export function RichTextEditor({
                   kind="ghost"
                   size="s"
                   onClick={() => {
-                    editor
-                      ?.chain()
-                      .focus()
-                      .extendMarkRange("link")
-                      .unsetLink()
-                      .run();
+                    chain()?.extendMarkRange("link").unsetLink().run();
                     setLinking(false);
                   }}
                 >
@@ -405,10 +402,8 @@ export function RichTextEditor({
                       setLinkError("Select the text to link first.");
                       return;
                     }
-                    editor
-                      ?.chain()
-                      .focus()
-                      .extendMarkRange("link")
+                    chain()
+                      ?.extendMarkRange("link")
                       .setLink({ href: parsed.data })
                       .run();
                     setDestination("");
@@ -425,13 +420,13 @@ export function RichTextEditor({
             icon="undo"
             label="Undo"
             disabled={off}
-            onClick={() => editor?.chain().focus().undo().run()}
+            onClick={() => chain()?.undo().run()}
           />
           <IconButton
             icon="redo"
             label="Redo"
             disabled={off}
-            onClick={() => editor?.chain().focus().redo().run()}
+            onClick={() => chain()?.redo().run()}
           />
         </div>
         <EditorContent editor={editor} />
