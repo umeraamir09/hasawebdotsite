@@ -148,6 +148,19 @@ Phases 51.1 to 51.5 move the editor and the setup guide to the Workbench design 
 - [x] Complete when ON-01 to ON-19 pass on the new screens, required steps still offer no skip or bypass, and the guide matches the frames on desktop and mobile in both schemes.
   - This PR: Setup v2 shell and step cards in `setup-guide.tsx` and the `guide-*-step.tsx` files, `BIO_MAX` in the setup and publication check, and the guide journeys moved to the new controls.
 
+### Phase 51.6. Pixel editor
+
+- Dependencies: 51.1 and 51.5. The fourth item also completes 51.3.
+- Restyle the editor in the pixel town look of the landing and the setup guide (Figma `605:104` and `613:6`) on the existing Workbench shell (`406:1147`), and fix the gaps an audit of the editor found: duplicate panel titles, helper copy, a card per list item with full-width move buttons, no toasts, no undo and no readiness signal. There are no new Figma screens and no new dependencies. The work is a stack of eight pull requests, each with before and after screenshots.
+- [ ] Shared pixel layer: `components/pixel/pixel.css` holds the Figma foundations as `--pt-*` tokens, the landing, sign-in and setup guide read them, and the pixel icon shapes and section sprite map sit beside the Workbench icons. Complete when those screens render as before and `pixel.test.ts` checks the tokens against `pixel-tokens.json`.
+- [ ] Controls in pixel dress: every Workbench control follows the pixel library in both schemes and the editor remaps its `--wb-*` tokens, with Menu and Progress added. Complete when `controls.test.tsx`, `workbench.test.ts` and the shell journey pass and every state keeps a visible 3:1 focus ring.
+- [ ] Shell hierarchy: top bar, rail, panel, outline, Add section gallery, canvas tag, Publish popover, account menu and phone dock use the pixel look, with one title per panel view. Complete when the `shell`, `publish-journey`, `appearance`, `sharing` and `draft-preview` journeys pass.
+- [ ] Content editors: the image upload states, crop dialog, removal dialog and every section editor leave the legacy styles, with collapsible list rows and a compact rich-text toolbar. Complete when 51.3's criteria pass, including `editor` and `uploads`.
+- [ ] Motion and toasts: a toast region reports adds, removals, copies, uploads, publishes and save failures, and panel changes, reorders and the Publish steps move, each with a reduced-motion still. Complete when the toast contract is in [acceptance-criteria.md](acceptance-criteria.md) and the `editor` journeys pass with reduced motion emulated.
+- [ ] Undo and redo: a history in `lib/draft/` records the inverse of each committed change and replays it through the controller, grouped per field and capped at about 100 steps. Complete when removing a section and choosing Undo restores it and saves it, and `api` and `uploads` pass.
+- [ ] Keyboard shortcuts: modifier combinations open Build, Style, Share, Add section and Publish, switch the preview device, move the selected section and open a shortcuts dialog. Complete when the key map has unit coverage and one shortcut has an `editor` journey.
+- [ ] Readiness meter: a progress meter beside Publish counts the checks in the publish issue list, and each remaining issue jumps to its field. Complete when an issue, its jump and its fix fill the meter in an `editor` journey.
+
 Phases 51A to 51C test whether a beta of about 15 portfolios (5 editing sessions and 5 publishes a day) can launch on Workers Free instead of Paid. Every Free quota fits that load. The open question is the 10 ms CPU limit: October's native runs measured publication batches at about 30 ms p95, and the generated sharing card has never been measured. Free terminates a Worker only once it goes over the limit "consistently", so only a native run settles it.
 
 ### Phase 51A. Split the cron and bound each trigger
