@@ -444,6 +444,54 @@ html:has(.owner-editor) body {
 .page-outline-sections .wb-section-row {
   touch-action: none;
 }
+/* The remove button sits over the trailing chevron and shows while the
+   row is hovered or holds focus. Touch screens always show it. */
+.page-outline-row {
+  position: relative;
+}
+.page-outline-remove {
+  position: absolute;
+  top: 12px;
+  right: 8px;
+  opacity: 0;
+  pointer-events: none;
+}
+.page-outline-remove:hover:not(:disabled) {
+  background: var(--pt-bg-danger-soft);
+  color: var(--pt-status-danger);
+}
+.page-outline-row:is(:hover, :focus-within)
+  .page-outline-remove:not(:disabled) {
+  opacity: 1;
+  pointer-events: auto;
+}
+.page-outline-row:is(:hover, :focus-within):has(
+    .page-outline-remove:not(:disabled)
+  )
+  .wb-section-row {
+  padding-right: 44px;
+}
+.page-outline-row:is(:hover, :focus-within):has(
+    .page-outline-remove:not(:disabled)
+  )
+  .wb-section-row
+  > :last-child {
+  display: none;
+}
+@media (hover: none) {
+  .page-outline-remove:not(:disabled) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .page-outline-row:has(.page-outline-remove:not(:disabled)) .wb-section-row {
+    padding-right: 44px;
+  }
+  .page-outline-row:has(.page-outline-remove:not(:disabled))
+    .wb-section-row
+    > :last-child {
+    display: none;
+  }
+}
 .page-outline-add {
   display: flex;
   align-items: center;

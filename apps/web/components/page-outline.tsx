@@ -180,6 +180,7 @@ export function PageOutline({
                   }
                   onClick={() => onSelect(own, "pointer")}
                   onKeyDown={keys(own)}
+                  onRemove={() => onRemove(component.id)}
                 />
               );
             })}
@@ -296,6 +297,7 @@ function OutlineRow({
   disabled,
   onClick,
   onKeyDown,
+  onRemove,
 }: {
   id: string;
   label: string;
@@ -306,6 +308,7 @@ function OutlineRow({
   disabled: boolean;
   onClick(): void;
   onKeyDown(event: KeyboardEvent<HTMLButtonElement>): void;
+  onRemove(): void;
 }) {
   const { listeners, setNodeRef, transform, transition } = useSortable({
     id,
@@ -319,6 +322,7 @@ function OutlineRow({
     <li
       ref={setNodeRef}
       style={{ transform: DndCSS.Transform.toString(transform), transition }}
+      className="page-outline-row"
       data-order-id={id}
     >
       <SectionRow
@@ -332,6 +336,13 @@ function OutlineRow({
         aria-keyshortcuts="ArrowUp ArrowDown Alt+ArrowUp Alt+ArrowDown Delete"
         onClick={onClick}
         onKeyDown={onKeyDown}
+      />
+      <IconButton
+        className="page-outline-remove"
+        icon="trash"
+        label={`Remove ${label}`}
+        disabled={disabled}
+        onClick={onRemove}
       />
     </li>
   );
