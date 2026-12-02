@@ -134,7 +134,7 @@ export function ImageSlot({
               <IconButton
                 {...props}
                 icon="camera"
-                kind="raised"
+                kind="secondary"
                 label={`Edit ${noun}`}
                 className="image-slot-camera"
                 disabled={disabled || busy}
@@ -200,7 +200,7 @@ export function ImageSlot({
         ) : (
           <IconButton
             icon="camera"
-            kind="raised"
+            kind="secondary"
             label={`Add ${noun}`}
             className="image-slot-camera"
             disabled={disabled || busy}

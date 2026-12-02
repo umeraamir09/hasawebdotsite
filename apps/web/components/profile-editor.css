@@ -78,15 +78,21 @@
   right: -14px;
   bottom: -6px;
 }
+/* The camera is a dark pixel-cornered tile with a white icon. It sits on a
+   photo, so its fill stays dark in both schemes. */
 .image-slot-camera.wb-icon-button {
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  background: var(--pt-ink);
+  color: var(--pt-white);
+  --ring: var(--pt-white);
+}
+.image-slot-camera.wb-icon-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--pt-ink) 80%, var(--pt-white));
 }
 .image-slot[data-variant="avatar"] .image-slot-camera.wb-icon-button {
   width: 26px;
   height: 26px;
-  border-radius: 8px;
 }
 .image-slot-retry {
   position: relative;
