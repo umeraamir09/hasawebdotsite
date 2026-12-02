@@ -6,6 +6,7 @@ import {
   type DraftDoc,
 } from "@hasaweb/schema";
 import type { IconName } from "../../components/workbench/icon-shapes";
+import type { SpriteName } from "../landing";
 
 // One icon per section type, shared by the page outline, the Add section
 // gallery and the canvas tags inside the preview.
@@ -18,6 +19,22 @@ export const sectionIcons = {
   github: "github",
   contact: "mail",
 } as const satisfies Record<ComponentType | "profile", IconName>;
+
+// One pixel-town sprite per section type, from public/landing/town. The
+// links row of the profile has one too.
+export const sectionSprites = {
+  skills: "s_tools",
+  projects: "s_box",
+  "work-experience": "s_briefcase",
+  text: "s_postcard",
+  contact: "s_mailbox",
+  github: "s_github",
+  links: "s_globe",
+} as const satisfies Record<ComponentType | "links", SpriteName>;
+
+export function sectionSpriteUrl(type: keyof typeof sectionSprites): string {
+  return `/landing/town/${sectionSprites[type]}.webp`;
+}
 
 export function sectionTitle(type: ComponentType | "profile"): string {
   return type === "profile" ? "Profile" : componentRegistry[type].picker.title;

@@ -1,6 +1,14 @@
+import { existsSync } from "node:fs";
+import { componentRegistry } from "@hasaweb/schema";
 import { describe, expect, it } from "vitest";
 import { completeDraft } from "../../../../packages/schema/src/fixtures.test-support";
-import { activeSelection, moveTarget, outlineKey } from "./sections";
+import {
+  activeSelection,
+  moveTarget,
+  outlineKey,
+  sectionSprites,
+  sectionSpriteUrl,
+} from "./sections";
 
 const ids = ["a", "b", "c"];
 const key = (name: string, altKey = false) => ({ key: name, altKey });
@@ -84,5 +92,25 @@ describe("section moves and selection", () => {
     expect(activeSelection(null, { kind: "component", id: first.id })).toEqual({
       kind: "profile",
     });
+  });
+});
+
+describe("section sprites", () => {
+  it("cover every section type and the profile's links", () => {
+    expect(Object.keys(sectionSprites).sort()).toEqual(
+      [...Object.keys(componentRegistry), "links"].sort(),
+    );
+  });
+
+  it("name files that exist in the pixel town art", () => {
+    for (const type of Object.keys(
+      sectionSprites,
+    ) as (keyof typeof sectionSprites)[]) {
+      const file = new URL(
+        `../../public${sectionSpriteUrl(type)}`,
+        import.meta.url,
+      );
+      expect(existsSync(file), type).toBe(true);
+    }
   });
 });
