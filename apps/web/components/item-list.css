@@ -5,23 +5,36 @@
   padding: 0;
   list-style: none;
 }
+/* The stepped corners sit on a backdrop layer, so the row itself never
+   clips its menu. */
 .item-list-row {
+  position: relative;
+  isolation: isolate;
   min-width: 0;
-  background: var(--pt-bg-fill);
-  clip-path: var(--pt-corner-sm);
   overflow-wrap: anywhere;
 }
-.item-list-row[data-open] {
+.item-list-row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--pt-bg-fill);
+  clip-path: var(--pt-corner-sm);
+}
+.item-list-row[data-open]::before {
   background: var(--pt-bg-surface-raised);
   box-shadow: inset 0 0 0 2px var(--pt-border-subtle);
 }
 .item-list-row[data-dragging] {
-  position: relative;
   z-index: 1;
+  filter: drop-shadow(4px 4px 0 var(--pt-shadow-ink));
+}
+.item-list-row[data-dragging]::before {
   background: var(--pt-bg-surface-raised);
-  box-shadow:
-    inset 0 0 0 2px var(--pt-text-primary),
-    var(--pt-hard-ink-4);
+  box-shadow: inset 0 0 0 2px var(--pt-text-primary);
+}
+.item-list-row:has(.wb-menu) {
+  z-index: 2;
 }
 .item-list-head {
   display: flex;

@@ -41,9 +41,11 @@ export type ListItem = {
   children: ReactNode;
 };
 
-// A list of collapsible rows (grip, lead, title, chevron, menu). Rows start
-// closed; a row added after the list mounts opens so its fields can take
-// focus. Bodies stay mounted while closed so an upload inside keeps going.
+const OPEN_LIMIT = 3;
+
+// A list of collapsible rows (grip, lead, title, chevron, menu). Lists of
+// more than OPEN_LIMIT rows start closed; a row added after the list mounts
+// opens so its fields can take focus. Bodies stay mounted while closed so an upload inside keeps going.
 export function ItemList({
   label,
   items,
@@ -61,8 +63,16 @@ export function ItemList({
   const [announcement, setAnnouncement] = useState("");
   const known = useRef<Set<string> | null>(null);
   known.current ??= new Set(items.map((item) => item.id));
+  // A short list opens whole; a long one starts closed so it stays scannable.
   const [open, setOpen] = useState<ReadonlySet<string>>(
-    () => new Set(forced ? [forced] : []),
+    () =>
+      new Set(
+        items.length <= OPEN_LIMIT
+          ? items.map((item) => item.id)
+          : forced
+            ? [forced]
+            : [],
+      ),
   );
   const ids = items.map((item) => item.id).join(" ");
   // biome-ignore lint/correctness/useExhaustiveDependencies: ids stands for items.
