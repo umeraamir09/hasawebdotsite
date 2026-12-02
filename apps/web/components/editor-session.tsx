@@ -642,6 +642,7 @@ function Scope({
                 disabled={disabled}
                 publicationKey={publicationKey}
                 githubNotice={githubNotice}
+                openItem={correctionItem(correction?.target)}
               />
             </div>
           )
@@ -985,4 +986,15 @@ function SaveState({ status }: { status: keyof typeof saveLabels }) {
       </StatusPill>
     </span>
   );
+}
+
+// The list row a correction points at: the id after "entries" or "categories".
+function correctionItem(target: readonly unknown[] | undefined) {
+  const at =
+    target?.findIndex((part) => part === "entries" || part === "categories") ??
+    -1;
+  const next = at < 0 ? undefined : target?.[at + 1];
+  return next && typeof next === "object" && "id" in next
+    ? String(next.id)
+    : null;
 }

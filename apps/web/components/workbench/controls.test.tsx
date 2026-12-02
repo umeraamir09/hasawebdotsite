@@ -190,6 +190,22 @@ describe("Field and Area", () => {
     });
     expect(counter?.textContent).toBe("5/160");
   });
+
+  it("hides the count while an empty area shows its placeholder", () => {
+    const view = render(
+      <Area
+        label="Description"
+        value=""
+        placeholder="I build tools."
+        maxLength={160}
+        onChange={() => {}}
+      />,
+    );
+    expect(view.querySelector(".wb-field-counter")).toBeNull();
+    expect(
+      view.querySelector("textarea")?.hasAttribute("aria-describedby"),
+    ).toBe(false);
+  });
 });
 
 describe("Chip, FilterChip, StatusPill and SectionRow", () => {

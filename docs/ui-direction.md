@@ -58,7 +58,8 @@ The shell's own parts:
 - **"You're live"** (Figma `612:662`) is an ink sign with a lime light and the host, the title, and Copy and Open.
 - **Phone.** The dock and sheets have pixel corners and a hard ink shadow, and the canvas keeps room at the bottom so the dock never covers the end of the preview.
 
-The sharing image upload and the content editors keep their earlier bordered buttons and lime selection, in Geist, until phase 51.3 moves them.
+- **Section editors.** List items (projects, roles, skills, categories) are collapsible rows: grip, sprite or logo, title, chevron and a row menu with Move up, Move down and Remove. Rows start closed; a new row and the row a publish issue points at open. Rich text has one toolbar row: a block-type menu (Paragraph, Heading 2 to 4), bullet and numbered lists, a link popover, Undo and Redo.
+- **Uploads.** An upload tile shows empty, drag over, uploading (segmented progress), filled and error states (Figma `611:606`) and accepts a dropped file. The crop and removal dialogs are pixel Dialogs; removal uses a danger button beside a secondary Cancel.
 
 ## Pixel town foundations
 

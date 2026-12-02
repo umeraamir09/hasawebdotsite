@@ -5,6 +5,7 @@ import { useStore } from "zustand";
 import type { DraftController } from "../lib/draft/controller";
 import { moveEditorItem } from "../lib/editor/components";
 import { readEditorField } from "../lib/editor/fields";
+import { sectionSpriteUrl } from "../lib/editor/sections";
 import {
   addSkill,
   addSkillCategory,
@@ -12,14 +13,17 @@ import {
   removeSkillCategory,
   setSkillCategory,
 } from "../lib/editor/skills";
+import { ConfirmRemoval } from "./confirm-removal";
 import { DraftTextField } from "./draft-text-field";
-import { OrderedItems } from "./ordered-items";
+import { ItemList } from "./item-list";
 import { SkillLogoPicker } from "./skill-logo-picker";
+import { Button } from "./workbench";
 
 export function SkillsControls(props: {
   controller: DraftController;
   componentId: string;
   disabled: boolean;
+  openItem?: string | null | undefined;
 }) {
   return (
     <Controls
@@ -33,10 +37,12 @@ function Controls({
   controller,
   componentId,
   disabled,
+  openItem,
 }: {
   controller: DraftController;
   componentId: string;
   disabled: boolean;
+  openItem?: string | null | undefined;
 }) {
   const state = useStore(controller.store);
   const prefix = useId();
@@ -57,117 +63,106 @@ function Controls({
     );
   const full =
     "This draft cannot fit more skills. Shorten text or remove unused content and try again.";
+  const sprite = <img src={sectionSpriteUrl("skills")} alt="" />;
   return (
     <section
       ref={section}
       aria-label="Skills and technologies controls"
-      className="skills-controls"
+      className="section-editor skills-controls"
     >
-      <p className="editor-muted">
-        Add the skills and technologies you choose to list. Each skill needs a
-        name before Publish. Categories are optional and uncategorized skills
-        appear after the categories. Edits stay private until Publish.
-      </p>
       {entries.length > 0 && (
-        <OrderedItems
+        <ItemList
           label="Skill order"
           disabled={inactive}
-          items={entries.map((entry, index) => ({
-            id: entry.id,
-            label: entry.name || `Skill ${index + 1}`,
-          }))}
+          open={openItem}
           onMove={(id, target) =>
             moveEditorItem(controller, id, target, {
               componentId,
               collection: "entries",
             })
           }
+          items={entries.map((entry, index) => {
+            const path = [...base, "entries", { id: entry.id }];
+            const label = entry.name || `Skill ${index + 1}`;
+            return {
+              id: entry.id,
+              label,
+              lead: sprite,
+              attributes: { "data-skill-id": entry.id },
+              removeLabel: "Remove skill",
+              onRemove: () => setRemoving(entry.id),
+              children: (
+                <>
+                  <DraftTextField
+                    controller={controller}
+                    disabled={inactive}
+                    label="Skill name"
+                    path={[...path, "name"]}
+                    error={
+                      !readEditorField(state, [...path, "name"]).trim()
+                        ? "Add a skill name before Publish."
+                        : undefined
+                    }
+                  />
+                  {categories.length > 0 && (
+                    <div className="wb-field">
+                      <label
+                        className="wb-field-label"
+                        htmlFor={`${prefix}-${entry.id}-category`}
+                      >
+                        Category (optional)
+                      </label>
+                      <div className="wb-field-box">
+                        <select
+                          id={`${prefix}-${entry.id}-category`}
+                          className="wb-field-input"
+                          disabled={inactive}
+                          value={entry.categoryId ?? ""}
+                          onChange={(event) =>
+                            setSkillCategory(
+                              controller,
+                              componentId,
+                              entry.id,
+                              event.target.value || null,
+                            )
+                          }
+                        >
+                          <option value="">Uncategorized</option>
+                          {categories.map((category, categoryIndex) => (
+                            <option key={category.id} value={category.id}>
+                              {category.name || `Category ${categoryIndex + 1}`}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  )}
+                  <SkillLogoPicker
+                    controller={controller}
+                    componentId={componentId}
+                    entry={entry}
+                  />
+                  {removing === entry.id && (
+                    <ConfirmRemoval
+                      label="Confirm skill removal"
+                      confirm="Confirm remove skill"
+                      keep="Keep skill"
+                      onConfirm={() => {
+                        removeSkill(controller, componentId, entry.id);
+                        setRemoving(null);
+                        focus("[data-add-skill]");
+                      }}
+                      onKeep={() => setRemoving(null)}
+                    />
+                  )}
+                </>
+              ),
+            };
+          })}
         />
       )}
-      {entries.map((entry, index) => {
-        const path = [...base, "entries", { id: entry.id }];
-        return (
-          <fieldset
-            key={entry.id}
-            disabled={inactive}
-            className="skill-entry"
-            data-skill-id={entry.id}
-          >
-            <legend>
-              Skill {index + 1}
-              {entry.name ? ` · ${entry.name}` : ""}
-            </legend>
-            <DraftTextField
-              controller={controller}
-              disabled={inactive}
-              label="Skill name"
-              path={[...path, "name"]}
-              error={
-                !readEditorField(state, [...path, "name"]).trim()
-                  ? "Add a skill name before Publish."
-                  : undefined
-              }
-            />
-            {categories.length > 0 && (
-              <div className="editor-field">
-                <label htmlFor={`${prefix}-${entry.id}-category`}>
-                  Category (optional)
-                </label>
-                <select
-                  id={`${prefix}-${entry.id}-category`}
-                  value={entry.categoryId ?? ""}
-                  onChange={(event) =>
-                    setSkillCategory(
-                      controller,
-                      componentId,
-                      entry.id,
-                      event.target.value || null,
-                    )
-                  }
-                >
-                  <option value="">Uncategorized</option>
-                  {categories.map((category, categoryIndex) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name || `Category ${categoryIndex + 1}`}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-            <SkillLogoPicker
-              controller={controller}
-              componentId={componentId}
-              entry={entry}
-            />
-            <button type="button" onClick={() => setRemoving(entry.id)}>
-              Remove skill
-            </button>
-            {removing === entry.id && (
-              <fieldset aria-label="Confirm skill removal">
-                <p>
-                  Remove this skill and its entered content? Your public site
-                  changes after Publish.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    removeSkill(controller, componentId, entry.id);
-                    setRemoving(null);
-                    focus("[data-add-skill]");
-                  }}
-                >
-                  Confirm remove skill
-                </button>
-                <button type="button" onClick={() => setRemoving(null)}>
-                  Keep skill
-                </button>
-              </fieldset>
-            )}
-          </fieldset>
-        );
-      })}
-      <button
-        type="button"
+      <Button
+        icon="plus"
         data-add-skill
         disabled={inactive}
         onClick={() => {
@@ -177,86 +172,71 @@ function Controls({
         }}
       >
         Add skill
-      </button>
-      <h3>Categories (optional)</h3>
-      {categories.length > 1 && (
-        <OrderedItems
+      </Button>
+      <h3 className="section-editor-kicker">Categories</h3>
+      {categories.length > 0 && (
+        <ItemList
           label="Category order"
           disabled={inactive}
-          items={categories.map((category, index) => ({
-            id: category.id,
-            label: category.name || `Category ${index + 1}`,
-          }))}
           onMove={(id, target) =>
             moveEditorItem(controller, id, target, {
               componentId,
               collection: "categories",
             })
           }
+          items={categories.map((category, index) => {
+            const path = [...base, "categories", { id: category.id }];
+            const members = entries.filter(
+              (entry) => entry.categoryId === category.id,
+            ).length;
+            return {
+              id: category.id,
+              label: category.name || `Category ${index + 1}`,
+              attributes: { "data-category-id": category.id },
+              removeLabel: "Remove category",
+              onRemove: () => setRemoving(`category:${category.id}`),
+              children: (
+                <>
+                  <DraftTextField
+                    controller={controller}
+                    disabled={inactive}
+                    label="Category name"
+                    path={[...path, "name"]}
+                    error={
+                      !readEditorField(state, [...path, "name"]).trim()
+                        ? "Add a category name before Publish."
+                        : undefined
+                    }
+                  />
+                  {removing === `category:${category.id}` && (
+                    <ConfirmRemoval
+                      label="Confirm category removal"
+                      confirm="Confirm remove category"
+                      keep="Keep category"
+                      onConfirm={() => {
+                        removeSkillCategory(
+                          controller,
+                          componentId,
+                          category.id,
+                        );
+                        setRemoving(null);
+                        focus("[data-add-category]");
+                      }}
+                      onKeep={() => setRemoving(null)}
+                    >
+                      {members
+                        ? `Its ${members} ${members === 1 ? "skill stays" : "skills stay"} in your list as uncategorized.`
+                        : null}
+                    </ConfirmRemoval>
+                  )}
+                </>
+              ),
+            };
+          })}
         />
       )}
-      {categories.map((category, index) => {
-        const path = [...base, "categories", { id: category.id }];
-        const members = entries.filter(
-          (entry) => entry.categoryId === category.id,
-        ).length;
-        return (
-          <fieldset
-            key={category.id}
-            disabled={inactive}
-            className="skill-category"
-            data-category-id={category.id}
-          >
-            <legend>
-              Category {index + 1}
-              {category.name ? ` · ${category.name}` : ""}
-            </legend>
-            <DraftTextField
-              controller={controller}
-              disabled={inactive}
-              label="Category name"
-              path={[...path, "name"]}
-              error={
-                !readEditorField(state, [...path, "name"]).trim()
-                  ? "Add a category name before Publish."
-                  : undefined
-              }
-            />
-            <button
-              type="button"
-              onClick={() => setRemoving(`category:${category.id}`)}
-            >
-              Remove category
-            </button>
-            {removing === `category:${category.id}` && (
-              <fieldset aria-label="Confirm category removal">
-                <p>
-                  Remove this category?{" "}
-                  {members
-                    ? `Its ${members} ${members === 1 ? "skill stays" : "skills stay"} in your list as uncategorized.`
-                    : "It has no skills."}{" "}
-                  Your public site changes after Publish.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    removeSkillCategory(controller, componentId, category.id);
-                    setRemoving(null);
-                    focus("[data-add-category]");
-                  }}
-                >
-                  Confirm remove category
-                </button>
-                <button type="button" onClick={() => setRemoving(null)}>
-                  Keep category
-                </button>
-              </fieldset>
-            )}
-          </fieldset>
-        );
-      })}
-      <button
-        type="button"
+      <Button
+        icon="plus"
         data-add-category
         disabled={inactive}
         onClick={() => {
@@ -266,8 +246,10 @@ function Controls({
         }}
       >
         Add category
-      </button>
-      <p role="status">{message}</p>
+      </Button>
+      <p role="status" className="section-editor-status">
+        {message}
+      </p>
     </section>
   );
 }

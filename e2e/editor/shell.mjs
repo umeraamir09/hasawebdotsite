@@ -197,3 +197,23 @@ export async function openAccount(page) {
   await menu.waitFor();
   return menu;
 }
+
+// Opens a list row's menu (grip, title, chevron, menu) and chooses an item.
+// `scope` is the row, or anything that holds the row titled `label`.
+export async function itemAction(scope, name, label) {
+  const trigger = label
+    ? scope.getByRole("button", { name: `${label} actions`, exact: true })
+    : scope
+        .locator(".item-list-head")
+        .first()
+        .getByRole("button", { name: / actions$/ });
+  await trigger.click();
+  await scope.getByRole("menuitem", { name, exact: true }).click();
+}
+
+// Opens a collapsed list row so its fields can be read and edited.
+export async function openItem(row) {
+  const title = row.locator(".item-list-title").first();
+  if ((await title.getAttribute("aria-expanded")) === "false")
+    await title.click();
+}

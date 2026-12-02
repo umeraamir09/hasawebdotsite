@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { openChecklist, openPanel, openSection, resize } from "./shell.mjs";
+import {
+  itemAction,
+  openChecklist,
+  openPanel,
+  openSection,
+  resize,
+} from "./shell.mjs";
 
 export async function checkPublicationControls({
   getPage,
@@ -82,9 +88,7 @@ export async function checkPublicationControls({
         })
         .first()
         .click();
-      await getPage()
-        .getByRole("button", { name: "Move Second up", exact: true })
-        .click();
+      await itemAction(getPage(), "Move Second up", "Second");
       await getPage().getByLabel("Required value").fill("First project");
       const entries = await getPage().evaluate(
         () =>

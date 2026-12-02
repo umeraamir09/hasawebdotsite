@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { addSection, openChecklist, openSection, resize } from "./shell.mjs";
+import {
+  addSection,
+  itemAction,
+  openChecklist,
+  openSection,
+  resize,
+} from "./shell.mjs";
 
 export async function checkProjectControls({
   getPage,
@@ -83,9 +89,7 @@ export async function checkProjectControls({
       await second
         .getByLabel("Demo URL (optional)", { exact: true })
         .fill("javascript:alert(1)");
-      await page
-        .getByRole("button", { name: "Move Second project up", exact: true })
-        .click();
+      await itemAction(page, "Move Second project up", "Second project");
       assert.equal(
         await page
           .locator("[data-project-id]")
@@ -94,20 +98,18 @@ export async function checkProjectControls({
           .inputValue(),
         "javascript:alert(1)",
       );
-      await page
-        .locator("[data-project-id]")
-        .first()
-        .getByRole("button", { name: "Remove project", exact: true })
-        .click();
+      await itemAction(
+        page.locator("[data-project-id]").first(),
+        "Remove project",
+      );
       await page
         .getByRole("button", { name: "Keep project", exact: true })
         .click();
       assert.equal(await page.locator("[data-project-id]").count(), 2);
-      await page
-        .locator("[data-project-id]")
-        .first()
-        .getByRole("button", { name: "Remove project", exact: true })
-        .click();
+      await itemAction(
+        page.locator("[data-project-id]").first(),
+        "Remove project",
+      );
       await page
         .getByRole("button", { name: "Confirm remove project", exact: true })
         .click();
@@ -248,9 +250,7 @@ export async function preparePublishedProjects(page, image) {
   await second
     .getByLabel("Summary", { exact: true })
     .fill("Only required fields");
-  await page
-    .getByRole("button", { name: "Move Minimal project up", exact: true })
-    .click();
+  await itemAction(page, "Move Minimal project up", "Minimal project");
   await page.evaluate(() =>
     window.editorFixture.recovery.store.getState().controller.flushValid(),
   );

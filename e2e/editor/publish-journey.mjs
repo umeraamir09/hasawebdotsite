@@ -4,7 +4,13 @@ import {
   assertPublishedProjects,
   preparePublishedProjects,
 } from "./project-controls.mjs";
-import { openChecklist, openPanel, openSection, outline } from "./shell.mjs";
+import {
+  itemAction,
+  openChecklist,
+  openPanel,
+  openSection,
+  outline,
+} from "./shell.mjs";
 import {
   assertPublishedSkills,
   preparePublishedSkills,
@@ -581,9 +587,7 @@ export async function checkPublishJourney({
           .getByLabel("Project title", { exact: true })
           .and(page.locator('input[value="Owner project"]')),
       });
-      await fullProject
-        .getByRole("button", { name: "Remove project", exact: true })
-        .click();
+      await itemAction(fullProject, "Remove project");
       await page
         .getByRole("button", { name: "Confirm remove project", exact: true })
         .click();

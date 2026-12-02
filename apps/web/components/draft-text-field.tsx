@@ -40,19 +40,28 @@ export function DraftTextField({
   };
   return (
     <div
-      className="editor-field"
+      className="wb-field"
+      data-invalid={raw || error ? "" : undefined}
       data-publication-field={
         path[0] === "profile" ? String(path[1]) : undefined
       }
     >
-      <label htmlFor={id}>{label}</label>
-      {multiline ? <textarea {...props} rows={4} /> : <input {...props} />}
+      <label className="wb-field-label" htmlFor={id}>
+        {label}
+      </label>
+      <div className="wb-field-box" data-multiline={multiline ? "" : undefined}>
+        {multiline ? (
+          <textarea {...props} className="wb-field-input" rows={4} />
+        ) : (
+          <input {...props} className="wb-field-input" />
+        )}
+      </div>
       {(raw || error) && (
-        <span className="editor-input-note" id={`${id}-note`}>
+        <p className="wb-field-error" id={`${id}-note`}>
           {raw
             ? "Unfinished input stays in this browser. The preview keeps the last valid value."
             : error}
-        </span>
+        </p>
       )}
     </div>
   );

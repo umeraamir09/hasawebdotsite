@@ -9,6 +9,8 @@ import {
   skillLogoImage,
 } from "../lib/editor/skill-logos";
 import { setSkillIcon } from "../lib/editor/skills";
+import { Field, FilterChip, Glyph } from "./workbench";
+import "./skill-logo-picker.css";
 
 // The name after the set prefix: "logos:docker-icon" shows as "docker-icon".
 const iconName = (id: string) => id.slice(id.indexOf(":") + 1);
@@ -88,7 +90,7 @@ export function SkillLogoPicker({
         ? iconName(shown.iconId)
         : "No logo";
   return (
-    <div className="editor-field skill-logo">
+    <div className="skill-logo">
       <button
         type="button"
         className="skill-logo-toggle"
@@ -101,6 +103,7 @@ export function SkillLogoPicker({
       >
         <Chip logo={entry.iconId === "none" ? null : (shown ?? null)} />
         <span>Logo: {label}</span>
+        <Glyph name={open ? "chevron-up" : "chevron-down"} size={16} />
       </button>
       {open && (
         <fieldset
@@ -109,24 +112,22 @@ export function SkillLogoPicker({
           aria-label="Choose a logo"
         >
           <div className="skill-logo-choices">
-            <button
-              type="button"
-              aria-pressed={entry.iconId === undefined}
+            <FilterChip
+              selected={entry.iconId === undefined}
               onClick={() => choose(null)}
             >
               Automatic
-            </button>
-            <button
-              type="button"
-              aria-pressed={entry.iconId === "none"}
+            </FilterChip>
+            <FilterChip
+              selected={entry.iconId === "none"}
               onClick={() => choose("none")}
             >
               No logo
-            </button>
+            </FilterChip>
           </div>
-          <label htmlFor={`${panel}-search`}>Search logos</label>
-          <input
-            id={`${panel}-search`}
+          <Field
+            label="Search logos"
+            lead="search"
             type="search"
             maxLength={100}
             value={query}

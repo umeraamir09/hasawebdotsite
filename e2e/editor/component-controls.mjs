@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import {
   addSection,
+  itemAction,
   openPanel,
   outline,
   outlineOrder,
@@ -479,12 +480,8 @@ export async function checkComponentControls({
       await (await outline(getPage()))
         .getByRole("button", { name: "Skills and technologies", exact: true })
         .click();
-      await getPage()
-        .getByRole("button", { name: "Move Git up", exact: true })
-        .click();
-      await getPage()
-        .getByRole("button", { name: "Move Tools up", exact: true })
-        .click();
+      await itemAction(getPage(), "Move Git up", "Git");
+      await itemAction(getPage(), "Move Tools up", "Tools");
       await flush();
       const saved = (await stored()).components[0].data;
       assert.deepEqual(

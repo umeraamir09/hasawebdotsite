@@ -10,30 +10,15 @@ import { ProjectControls } from "./project-controls";
 import { SkillsControls } from "./skills-controls";
 import { TextControls } from "./text-controls";
 import { WorkExperienceControls } from "./work-experience-controls";
+import "./section-editors.css";
 
-// The Build panel's editor for the selected section. The profile editor is
-// built from Workbench controls; the section editors still use the earlier
-// controls until they move over.
+// The Build panel's editor for the selected section.
 export function EditorFields(props: Parameters<typeof SectionFields>[0]) {
   if (props.selection.kind === "profile")
     return (
       <ProfileEditor controller={props.controller} disabled={props.disabled} />
     );
-  // Sections on Workbench controls render without the earlier styles.
-  const selected = props.selection;
-  const modern =
-    selected.kind === "component" &&
-    props.controller.store
-      .getState()
-      .working?.components.some(
-        (item) => item.id === selected.id && item.type === "github",
-      );
-  if (modern) return <SectionFields {...props} />;
-  return (
-    <div className="editor-legacy">
-      <SectionFields {...props} />
-    </div>
-  );
+  return <SectionFields {...props} />;
 }
 
 function SectionFields({
@@ -42,6 +27,7 @@ function SectionFields({
   disabled,
   publicationKey,
   githubNotice = "",
+  openItem,
 }: {
   controller: DraftController;
   selection: PreviewSelection;
@@ -49,6 +35,8 @@ function SectionFields({
   publicationKey?: string | undefined;
   // A refused GitHub link that started in the graph section.
   githubNotice?: string;
+  // A list row to open, such as the item a publication correction targets.
+  openItem?: string | null | undefined;
 }) {
   const state = useStore(controller.store);
   const draft = state.working;
@@ -62,6 +50,7 @@ function SectionFields({
         controller={controller}
         componentId={component.id}
         disabled={disabled}
+        openItem={openItem}
         publicationKey={publicationKey}
       />
     );
@@ -97,6 +86,7 @@ function SectionFields({
         controller={controller}
         componentId={component.id}
         disabled={disabled}
+        openItem={openItem}
       />
     );
   if (component.type === "work-experience")
@@ -105,6 +95,7 @@ function SectionFields({
         controller={controller}
         componentId={component.id}
         disabled={disabled}
+        openItem={openItem}
       />
     );
   // Every registry type has a panel above; the type check proves it.
