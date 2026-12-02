@@ -90,10 +90,43 @@
   margin: 0;
   font-size: 13px;
 }
+.profile-image-actions:empty {
+  display: none;
+}
+/* The tile is the upload button. */
+.profile-image-preview {
+  position: relative;
+  cursor: pointer;
+}
+.profile-image-preview:hover:not([data-state="error"]) {
+  background: var(--pt-bg-fill-hover);
+}
+.profile-image-control:has(input[type="file"]:focus-visible)
+  .profile-image-preview {
+  box-shadow: inset 0 0 0 2px var(--pt-text-primary);
+}
+.profile-image-control:has(input[type="file"]:disabled) .profile-image-preview {
+  cursor: default;
+}
+.profile-image-edit {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: var(--pt-bg-surface);
+  color: var(--pt-text-primary);
+  box-shadow: inset 0 0 0 2px var(--pt-text-primary);
+}
+.profile-image-preview-logo .profile-image-edit {
+  display: none;
+}
+/* The resume upload's label button. */
 .profile-image-file {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   height: 36px;
   padding: 0 14px;
   font-size: 14px;
@@ -102,17 +135,6 @@
   color: var(--pt-text-primary);
   clip-path: var(--pt-corner-sm);
   cursor: pointer;
-}
-.profile-image-file:hover {
-  background: var(--pt-bg-fill-hover);
-}
-.profile-image-control:has(input[type="file"]:focus-visible)
-  .profile-image-file {
-  box-shadow: inset 0 0 0 2px var(--pt-text-primary);
-}
-.profile-image-control:has(input[type="file"]:disabled) .profile-image-file {
-  opacity: 0.5;
-  cursor: default;
 }
 /* Crop dialog: the pixel Dialog with an ink frame and a pixel slider. */
 .image-crop-stage {

@@ -3,11 +3,18 @@
 
 import type { DecorationModel } from "@hasaweb/components";
 import type { ImageReference } from "@hasaweb/schema";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { privateImageUrl } from "../lib/assets/browser";
 import { EditorAvatar } from "./editor-avatar";
 import { type UploadPurpose, useImageUpload } from "./image-upload";
-import { Button, Field, IconButton, Popover, Progress } from "./workbench";
+import {
+  Button,
+  Field,
+  Glyph,
+  IconButton,
+  Popover,
+  Progress,
+} from "./workbench";
 
 // An editor image (Figma 409:2175): the picture itself with a camera button.
 // The button picks a file when the slot is empty and otherwise opens the
@@ -51,6 +58,7 @@ export function ImageSlot({
   const [unavailable, setUnavailable] = useState<string | null>(null);
   const [options, setOptions] = useState(false);
   const [over, setOver] = useState(false);
+  const inputId = useId();
   const picture = useRef<HTMLDivElement>(null);
   // The options close as an action starts, so focus returns to the camera.
   const camera = () =>
@@ -76,6 +84,10 @@ export function ImageSlot({
     upload.file.current?.click();
   };
   const broken = value !== undefined && unavailable === value.assetId;
+  // An empty banner or tile is itself the upload button and drop zone, like
+  // the upload tile. The avatar is too small for words and keeps its camera.
+  const dropZone = !value && !providerPortfolioId && variant !== "avatar";
+  const failed = state.kind === "failed" || state.kind === "error";
   const worn =
     variant === "avatar" && decoration && decoration !== "none"
       ? decoration
@@ -227,6 +239,17 @@ export function ImageSlot({
               )}
             </div>
           </Popover>
+        ) : dropZone ? (
+          <label htmlFor={inputId} className="image-slot-drop">
+            <Glyph
+              name={failed ? "x" : over ? "download" : "upload"}
+              size={20}
+            />
+            <span>{over ? "Drop it" : `Add your ${noun}`}</span>
+            <span className="profile-image-formats">
+              JPEG, PNG or WebP · 5 MiB
+            </span>
+          </label>
         ) : (
           <IconButton
             icon="camera"
@@ -240,9 +263,10 @@ export function ImageSlot({
       </div>
       <input
         ref={upload.file}
+        id={inputId}
         type="file"
         className="wb-visually-hidden"
-        tabIndex={-1}
+        tabIndex={dropZone ? undefined : -1}
         aria-label={value ? `Replace ${noun}` : `Upload ${noun}`}
         accept="image/jpeg,image/png,image/webp"
         disabled={disabled || busy}

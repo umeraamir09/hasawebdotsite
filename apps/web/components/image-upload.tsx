@@ -310,8 +310,10 @@ export function ImageUpload({
       aria-label={/ image$/i.test(label) ? label : `${label} image`}
     >
       <h3>{label}</h3>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: Dropping a file is a pointer shortcut; the file input stays the accessible way in. */}
-      <div
+      {/* The tile is the file input's label: a click, a drop or Enter on the
+          focused input picks a file. */}
+      <label
+        htmlFor={`${id}-file`}
         className={`profile-image-preview profile-image-preview-${purpose}`}
         data-state={picture}
         onDragOver={(event) => {
@@ -375,21 +377,23 @@ export function ImageUpload({
             </span>
           </span>
         )}
-      </div>
+        {picture === "filled" ? (
+          <span className="profile-image-edit" aria-hidden="true">
+            <Glyph name="pencil" size={16} />
+          </span>
+        ) : null}
+      </label>
+      <input
+        ref={file}
+        id={`${id}-file`}
+        type="file"
+        className="wb-visually-hidden"
+        aria-label={value ? `Replace ${noun}` : `Upload ${noun}`}
+        accept="image/jpeg,image/png,image/webp"
+        disabled={disabled || busy}
+        onChange={upload.choose}
+      />
       <div className="profile-image-actions">
-        <label className="profile-image-file" htmlFor={`${id}-file`}>
-          <Glyph name="upload" size={16} />
-          {value ? `Replace ${noun}` : `Upload ${noun}`}
-        </label>
-        <input
-          ref={file}
-          id={`${id}-file`}
-          type="file"
-          className="wb-visually-hidden"
-          accept="image/jpeg,image/png,image/webp"
-          disabled={disabled || busy}
-          onChange={upload.choose}
-        />
         {providerPortfolioId && (
           <Button
             kind="ghost"
