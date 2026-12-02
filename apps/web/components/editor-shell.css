@@ -342,9 +342,20 @@ html:has(.owner-editor) body {
   text-align: left;
   cursor: pointer;
 }
+/* The card is clipped to its stepped corners, which would cut an outline
+   off. Focus draws a 2px ring as a stepped shape behind the whole card. */
+.page-outline-profile {
+  z-index: 1;
+}
 .page-outline-profile:focus-visible {
-  outline: 2px solid var(--wb-text-primary);
-  outline-offset: -8px;
+  outline: none;
+}
+.page-outline-profile-card:has(> .page-outline-profile:focus-visible)::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  clip-path: var(--pt-corner-md);
+  background: var(--wb-text-primary);
 }
 .page-outline-banner {
   position: absolute;
@@ -377,6 +388,7 @@ html:has(.owner-editor) body {
 /* A decorated avatar is the portfolio avatar at the outline's 52px size. The
    portrait draws the ring itself and the decoration spills past it. */
 .page-outline-avatar[data-decorated] {
+  z-index: 2;
   overflow: visible;
   border: 0;
   border-radius: 0;
