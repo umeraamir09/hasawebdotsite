@@ -10,7 +10,7 @@ import {
 } from "@hasaweb/components";
 import type { DraftDoc, ImageReference } from "@hasaweb/schema";
 import { appearanceCatalog } from "@hasaweb/theme";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { privateImageUrl } from "../lib/assets/browser";
 import { decorationChoices, galleryTools } from "../lib/editor/decorations";
@@ -190,6 +190,35 @@ function DecorationThumbnail({
     const dy = view.innerHeight * 0.56 - (box.top + box.height / 2);
     element.style.translate = `${dx}px ${dy}px`;
   }, [target, decoration, profile.avatar?.assetId]);
+  // The frame runs no script, so the portfolio's own image script never
+  // marks the banner and avatar loaded and they would stay on "Image
+  // loading". Settle them here the way the portfolio does.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: settle again when the images change.
+  useEffect(() => {
+    const images = [
+      ...(target?.querySelectorAll<HTMLImageElement>(".pf-image img") ?? []),
+    ];
+    const settlers = images.map((image) => {
+      const settle = () => {
+        const slot = image.closest<HTMLElement>(".pf-image");
+        if (!slot) return;
+        const success = image.complete && image.naturalWidth > 0;
+        slot.dataset.assetState = success ? "ready" : "unavailable";
+        const status = slot.querySelector(".pf-image-status");
+        if (status) status.textContent = success ? "" : "Image unavailable";
+      };
+      image.addEventListener("load", settle);
+      image.addEventListener("error", settle);
+      if (image.complete) settle();
+      return () => {
+        image.removeEventListener("load", settle);
+        image.removeEventListener("error", settle);
+      };
+    });
+    return () => {
+      for (const stop of settlers) stop();
+    };
+  }, [target, decoration, profile.avatar?.assetId, profile.banner?.assetId]);
   return (
     <span className="decoration-tile-thumb" aria-hidden="true">
       <iframe
