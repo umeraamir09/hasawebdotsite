@@ -639,8 +639,9 @@ export async function checkAppearanceJourney({
         await tab.evaluate(() => localStorage.clear());
         // The graph switch paints the levels from the custom color's accent
         // in the preview at once, and on the public page after Publish.
-        const heat = (target) =>
-          target.evaluate(() => {
+        const heat = async (target) => {
+          await settleAppearance(target);
+          return target.evaluate(() => {
             const probe = document.createElement("span");
             document.body.append(probe);
             const colors = [1, 2, 3, 4].map((level) => {
@@ -650,6 +651,7 @@ export async function checkAppearanceJourney({
             probe.remove();
             return colors;
           });
+        };
         const themedHeat = [1, 2, 3, 4].map((level) =>
           rgb(customPreview.properties[`--pf-custom-dark-heat-${level}`]),
         );
