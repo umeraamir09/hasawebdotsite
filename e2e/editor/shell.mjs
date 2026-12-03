@@ -106,6 +106,14 @@ export async function settleMotion(page) {
   );
 }
 
+// Waits for a portfolio frame's colors to finish fading after a theme, font
+// or color mode change. A color read before then is partway between the two.
+export async function settleAppearance(frame) {
+  await frame.waitForFunction(
+    () => !document.documentElement.hasAttribute("data-appearance-change"),
+  );
+}
+
 // The section ids in outline order.
 export async function outlineOrder(page) {
   await outline(page);

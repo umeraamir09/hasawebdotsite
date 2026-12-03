@@ -6,6 +6,7 @@ import {
   openChecklist,
   openSection,
   resize,
+  settleAppearance,
 } from "./shell.mjs";
 
 const readGroups = (root) =>
@@ -269,8 +270,9 @@ export async function checkSkillsControls({
 
       // A black logo follows the page's ink in both color schemes.
       await resize(page, { width: 1500, height: 1000 });
-      const ink = () =>
-        frame().evaluate(() => {
+      const ink = async () => {
+        await settleAppearance(frame());
+        return frame().evaluate(() => {
           const path = document
             .querySelectorAll(".pf-tags li")[1]
             ?.querySelector(".pf-skill-logo path");
@@ -280,6 +282,7 @@ export async function checkSkillsControls({
             color: page.color,
           };
         });
+      };
       const light = await ink();
       assert.equal(light.fill, light.color);
       const scheme = page.getByRole("button", { name: "Dark preview" });
