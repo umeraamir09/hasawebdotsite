@@ -347,6 +347,53 @@ export async function checkComponentControls({
         "true",
       );
       assert.deepEqual(await selectedInFrame(), ["profile"]);
+      // Undo on the toast brings the section back, in place and saved.
+      await page
+        .getByRole("region", { name: "Notifications", exact: true })
+        .getByRole("button", { name: "Undo", exact: true })
+        .click();
+      await page.waitForFunction(
+        (ids) =>
+          JSON.stringify(
+            [
+              ...document.querySelectorAll(
+                ".page-outline-sections [data-order-id]",
+              ),
+            ].map((row) => row.dataset.orderId),
+          ) === JSON.stringify(ids),
+        before,
+      );
+      await flush();
+      assert.deepEqual(
+        (await stored()).components.map((item) => item.id),
+        before,
+      );
+      // Ctrl+Z on the page undoes a removal too, and Shift+Ctrl+Z redoes it.
+      await removeSection(page, "My story");
+      await page
+        .getByRole("button", { name: "Remove section", exact: true })
+        .click();
+      await page.keyboard.press("Control+z");
+      await page.waitForFunction(
+        (count) =>
+          document.querySelectorAll(".page-outline-sections [data-order-id]")
+            .length === count,
+        before.length,
+      );
+      await flush();
+      assert.deepEqual(
+        (await stored()).components.map((item) => item.id),
+        before,
+      );
+      await page.keyboard.press("Control+Shift+Z");
+      await page.waitForFunction(
+        (count) =>
+          document.querySelectorAll(".page-outline-sections [data-order-id]")
+            .length === count,
+        before.length - 1,
+      );
+      await flush();
+      assert.equal((await stored()).components.length, before.length - 1);
     },
   );
   await run(

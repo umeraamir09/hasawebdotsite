@@ -30,6 +30,7 @@ import {
   removeSocialLink,
   validLinkDestination,
 } from "../lib/editor/social-links";
+import { useRemovalToast } from "./use-removal-toast";
 import {
   Button,
   Field,
@@ -37,7 +38,6 @@ import {
   IconButton,
   type IconName,
   Popover,
-  useToast,
 } from "./workbench";
 import "./links-editor.css";
 
@@ -84,7 +84,7 @@ function Editor({
   const [text, setText] = useState("");
   const [problem, setProblem] = useState("");
   const [announcement, setAnnouncement] = useState("");
-  const toast = useToast();
+  const removed = useRemovalToast(controller);
   const [suggestion, setSuggestion] = useState<Suggestion>({ kind: "idle" });
   const [editing, setEditing] = useState<string | null>(null);
   const list = useRef<HTMLOListElement>(null);
@@ -194,7 +194,7 @@ function Editor({
                     setEditing(null);
                     removeSocialLink(controller, link.id);
                     setAnnouncement("Link removed.");
-                    toast({ message: "Link removed" });
+                    removed("Link removed");
                     paste.current?.querySelector("input")?.focus();
                   }}
                 />

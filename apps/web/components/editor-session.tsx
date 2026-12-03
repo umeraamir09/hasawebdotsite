@@ -26,12 +26,14 @@ import {
   removeEditorComponent,
 } from "../lib/editor/components";
 import { withdrawGraphAccess } from "../lib/editor/github-graph";
+import { historyKey } from "../lib/editor/history-keys";
 import {
   activeSelection,
   moveTarget,
   sectionLabel,
   sectionTitle,
 } from "../lib/editor/sections";
+import { redoEdit, undoEdit } from "../lib/editor/undo";
 import {
   siteHost,
   usePublicationSite,
@@ -56,6 +58,7 @@ import {
 import { ComponentRemovalDialog } from "./section-removal-dialog";
 import { SharingControls } from "./sharing-controls";
 import { SignInMethods } from "./sign-in-methods";
+import { useRemovalToast } from "./use-removal-toast";
 import {
   Button,
   Glyph,
@@ -152,6 +155,7 @@ function Scope({
   const state = useStore(controller.store);
   const compact = useCompact();
   const toast = useToast();
+  const removed = useRemovalToast(controller);
   const [selection, setSelection] = useState<PreviewSelection>({
     kind: "profile",
   });
@@ -268,6 +272,29 @@ function Scope({
     recoveryState.busy ||
     !draft ||
     state.error === "owner_changed";
+  // Ctrl/Cmd+Z undoes and Shift+Ctrl/Cmd+Z redoes the last draft change.
+  // The preview forwards the same keys. A blur ends the typing step.
+  const replay = useRef<(direction: "undo" | "redo") => void>(() => {});
+  replay.current = (direction) => {
+    if (disabled) return;
+    void (direction === "undo" ? undoEdit(controller) : redoEdit(controller));
+  };
+  useEffect(() => {
+    const keys = (event: KeyboardEvent) => {
+      if (document.querySelector("dialog[open], [aria-modal=true]")) return;
+      const direction = historyKey(event);
+      if (!direction) return;
+      event.preventDefault();
+      replay.current(direction);
+    };
+    const blur = () => controller.history.seal();
+    document.addEventListener("keydown", keys);
+    document.addEventListener("focusout", blur);
+    return () => {
+      document.removeEventListener("keydown", keys);
+      document.removeEventListener("focusout", blur);
+    };
+  }, [controller]);
   const sheetOpen = compact && sheet;
   function openPanel(next: Panel, nextView?: BuildView) {
     setPanel(next);
@@ -712,6 +739,7 @@ function Scope({
               scheme={scheme}
               onScheme={setScheme}
               onAction={act}
+              onHistory={(direction) => replay.current(direction)}
               canvasActions={!compact}
               reveal={reveal}
             />
@@ -810,7 +838,11 @@ function Scope({
               })
             )
               return;
-            toast({ message: `${sectionTitle(removal.type)} removed` });
+            // A GitHub section cannot come back: its access is withdrawn.
+            if (removal.type === "github") {
+              controller.history.clear();
+              toast({ message: `${sectionTitle(removal.type)} removed` });
+            } else removed(`${sectionTitle(removal.type)} removed`);
             if (active.kind === "component" && active.id === removal.id)
               setSelection({ kind: "profile" });
             setDocked(false);

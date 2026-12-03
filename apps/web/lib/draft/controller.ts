@@ -2,6 +2,8 @@ import {
   type AddressAvailability,
   type AddressReceipt,
   type AddressState,
+  type AssetPurpose,
+  collectDraftAssetReferences,
   type DraftDoc,
   type DraftReadResult,
   draftSchema,
@@ -14,6 +16,15 @@ import {
 } from "@hasaweb/schema";
 import { createStore } from "zustand/vanilla";
 import { createCoordinator } from "./coordination";
+import {
+  type Direction,
+  emptyHistory,
+  forget,
+  next as nextStep,
+  record as recordStep,
+  seal as sealHistory,
+  take,
+} from "./history";
 import {
   applyChange,
   batchMode,
@@ -93,6 +104,19 @@ export function recoverable(entry: RecoveryRecord) {
 export function createDraftController(options: Options) {
   const store = createStore<DraftState>()(initial);
   const id = options.id ?? crypto.randomUUID();
+  // Undo history of the working draft. Only `apply` records into it, and any
+  // other change of `working` (another tab, restore, address) clears it.
+  let hist = emptyHistory;
+  let known: DraftDoc | null = null;
+  let editKey: string | null = null;
+  let turn = 0;
+  let turnQueued = false;
+  let traveling = false;
+  // Step ids keep counting, so a toast from before a clear cannot match a
+  // later step.
+  function clearHistory() {
+    hist = { ...emptyHistory, nextId: hist.nextId };
+  }
   const network =
     options.transport ??
     createDraftTransport(options.ownerId, options.portfolioId);
@@ -107,6 +131,7 @@ export function createDraftController(options: Options) {
       (revision) => {
         const state = store.getState();
         if (state.confirmed && revision > state.confirmed.revision) {
+          clearHistory();
           // Notifications are advisory. Do not rebase or replace unsaved input.
           if (
             dirty() ||
@@ -360,12 +385,127 @@ export function createDraftController(options: Options) {
       throw new DraftFailure("owner_changed");
     if (contextClosed()) throw fail(new DraftFailure("setup_closed"));
   }
-  function update(draft: DraftDoc) {
+  function apply(draft: DraftDoc, recording: boolean) {
     editable();
-    const working = draftSchema.parse(draft);
-    store.setState({ working: structuredClone(working) });
+    const before = state().working;
+    const working = structuredClone(draftSchema.parse(draft));
+    known = working;
+    store.setState({ working });
+    if (
+      recording &&
+      before &&
+      JSON.stringify(before) !== JSON.stringify(working)
+    ) {
+      hist = recordStep(hist, {
+        before,
+        after: working,
+        key: editKey,
+        now: Date.now(),
+        turn,
+      });
+      if (!turnQueued) {
+        turnQueued = true;
+        queueMicrotask(() => {
+          turn++;
+          turnQueued = false;
+        });
+      }
+    }
     void persist();
     schedule();
+  }
+  const update = (draft: DraftDoc) => apply(draft, true);
+  store.subscribe((current) => {
+    if (current.working !== known) {
+      known = current.working;
+      clearHistory();
+    }
+  });
+  const githubIds = (draft: DraftDoc) =>
+    draft.components
+      .filter((component) => component.type === "github")
+      .map((component) => component.id)
+      .sort()
+      .join();
+  const canTravel = () =>
+    !paused &&
+    !disposed &&
+    state().working !== null &&
+    state().error !== "owner_changed" &&
+    !contextClosed() &&
+    !Object.values(state().pendingImages).some(Boolean);
+  // Replays the next step through `apply`, so autosave, recovery storage and
+  // other tabs see it like any edit. `available` reports whether assets the
+  // step brings back still exist; a step that would restore a missing one is
+  // dropped and the next step is tried. `stepId` limits the move to that step.
+  async function travel(
+    direction: Direction,
+    options: {
+      stepId?: number;
+      available?: (
+        refs: { assetId: string; kind: AssetPurpose }[],
+      ) => Promise<"ready" | "missing" | "unreachable">;
+    } = {},
+  ) {
+    if (traveling || !canTravel()) return false;
+    traveling = true;
+    try {
+      const base = sealHistory(hist);
+      hist = base;
+      if (
+        options.stepId !== undefined &&
+        nextStep(base, direction)?.id !== options.stepId
+      )
+        return false;
+      let candidate = base;
+      for (;;) {
+        const taken = take(candidate, direction);
+        if (!taken) {
+          hist = candidate;
+          return false;
+        }
+        const current = state().working as DraftDoc;
+        // An address is never undone, and neither is a GitHub section
+        // appearing or disappearing: its access was already granted or
+        // withdrawn on the server.
+        const { requestedSubdomain: _, ...rest } = taken.target;
+        const target: DraftDoc = {
+          ...rest,
+          ...(current.requestedSubdomain !== undefined && {
+            requestedSubdomain: current.requestedSubdomain,
+          }),
+        };
+        let usable = githubIds(target) === githubIds(current);
+        if (usable && options.available) {
+          const held = new Set(
+            collectDraftAssetReferences(current).map((ref) => ref.assetId),
+          );
+          const needed = collectDraftAssetReferences(target).filter(
+            (ref) => !held.has(ref.assetId),
+          );
+          const result = needed.length
+            ? await options.available(needed)
+            : "ready";
+          if (
+            hist !== base ||
+            state().working !== current ||
+            !canTravel() ||
+            result === "unreachable"
+          )
+            return false;
+          usable = result === "ready";
+        }
+        if (!usable) {
+          candidate = forget(taken.history, taken.step.id);
+          continue;
+        }
+        hist = taken.history;
+        apply(target, false);
+        return true;
+      }
+    } finally {
+      traveling = false;
+    }
   }
   function setInput(path: FieldPath, value: unknown) {
     editable();
@@ -437,7 +577,12 @@ export function createDraftController(options: Options) {
       const inputs = { ...state().inputs };
       delete inputs[JSON.stringify(path)];
       store.setState({ inputs });
-      update(next);
+      editKey = JSON.stringify(path);
+      try {
+        update(next);
+      } finally {
+        editKey = null;
+      }
       return true;
     } catch (error) {
       if (error instanceof DraftFailure) throw error;
@@ -1402,6 +1547,19 @@ export function createDraftController(options: Options) {
     }),
     scopeKey: JSON.stringify([options.ownerId, options.portfolioId, id]),
     store,
+    history: {
+      /** Ends the open step, as a blur does. */
+      seal() {
+        hist = sealHistory(hist);
+      },
+      clear: clearHistory,
+      /** The step the last change landed in, for a toast's Undo. */
+      lastId: () => hist.past.at(-1)?.id,
+      canUndo: () => hist.past.length > 0,
+      canRedo: () => hist.future.length > 0,
+      undo: (options?: Parameters<typeof travel>[1]) => travel("undo", options),
+      redo: (options?: Parameters<typeof travel>[1]) => travel("redo", options),
+    },
     initialize,
     update,
     edit,

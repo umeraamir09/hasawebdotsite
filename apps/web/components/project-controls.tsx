@@ -22,7 +22,8 @@ import { ConfirmRemoval } from "./confirm-removal";
 import { DraftTextField } from "./draft-text-field";
 import { ImageUpload } from "./image-upload";
 import { ItemList } from "./item-list";
-import { Button, useToast } from "./workbench";
+import { useRemovalToast } from "./use-removal-toast";
+import { Button } from "./workbench";
 
 export function ProjectControls(props: {
   controller: DraftController;
@@ -83,7 +84,7 @@ function Controls({
   const prefix = useId();
   const section = useRef<HTMLElement>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const toast = useToast();
+  const removed = useRemovalToast(controller);
   const [message, setMessage] = useState("");
   const component = state.working?.components.find(
     (item) => item.id === componentId,
@@ -337,7 +338,7 @@ function Controls({
                     keep="Keep project"
                     onConfirm={() => {
                       removeProject(controller, componentId, entry.id);
-                      toast({ message: "Project removed" });
+                      removed("Project removed");
                       setRemoving(null);
                       section.current
                         ?.querySelector<HTMLButtonElement>("[data-add-project]")

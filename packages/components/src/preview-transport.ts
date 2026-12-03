@@ -114,6 +114,11 @@ const wireSchema = z.discriminatedUnion("kind", [
     id: z.string().min(1).max(128),
   }),
   z.strictObject({ ...common, kind: z.literal("scheme"), mode: schemeSchema }),
+  z.strictObject({
+    ...common,
+    kind: z.literal("history"),
+    direction: z.enum(["undo", "redo"]),
+  }),
 ]);
 type Wire = z.infer<typeof wireSchema>;
 export type PreviewState =
@@ -515,6 +520,7 @@ export function connectPreviewBridge(options: {
   onSelect(selection: PreviewSelection): void;
   onAction?(action: PreviewAction, id: string): void;
   onScheme?(mode: PreviewScheme): void;
+  onHistory?(direction: "undo" | "redo"): void;
 }) {
   configuration(options.origin, options.channel);
   const { iframe, origin, channel } = options;
@@ -658,6 +664,7 @@ export function connectPreviewBridge(options: {
     } else if (message.kind === "action")
       options.onAction?.(message.action, message.id);
     else if (message.kind === "scheme") options.onScheme?.(message.mode);
+    else if (message.kind === "history") options.onHistory?.(message.direction);
     else if ("sequence" in message && message.sequence === pending?.sequence) {
       if (message.kind === "rejected") settle(false);
       else if (message.kind === "applied" && pending.offset === "applied")

@@ -6,6 +6,7 @@ import {
 import { watchResumeSheets } from "@hasaweb/components/resume-view";
 // The resume painter reads the sheet the preview just rendered.
 import { readOwner } from "../auth-client";
+import { historyKey } from "./history-keys";
 import { createEditorOverlay } from "./preview-overlay";
 
 export async function openEditorPreview(root: HTMLElement) {
@@ -32,9 +33,21 @@ export async function openEditorPreview(root: HTMLElement) {
     stopMount?.();
     stopMount = null;
   }
+  // Undo and redo work while the preview has focus; the editor replays them.
+  function forwardHistory(event: KeyboardEvent) {
+    const direction = historyKey(event);
+    if (!direction || !stopMount) return;
+    event.preventDefault();
+    window.parent.postMessage(
+      { protocol: 1, channel, kind: "history", direction },
+      location.origin,
+    );
+  }
+  document.addEventListener("keydown", forwardHistory);
   function dispose() {
     if (closed) return;
     closed = true;
+    document.removeEventListener("keydown", forwardHistory);
     unmount();
     window.removeEventListener("focus", reauthorize);
     window.removeEventListener("pageshow", show);

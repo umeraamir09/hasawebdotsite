@@ -17,7 +17,8 @@ import { ConfirmRemoval } from "./confirm-removal";
 import { DraftTextField } from "./draft-text-field";
 import { ItemList } from "./item-list";
 import { SkillLogoPicker } from "./skill-logo-picker";
-import { Button, useToast } from "./workbench";
+import { useRemovalToast } from "./use-removal-toast";
+import { Button } from "./workbench";
 
 export function SkillsControls(props: {
   controller: DraftController;
@@ -48,7 +49,7 @@ function Controls({
   const prefix = useId();
   const section = useRef<HTMLElement>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const toast = useToast();
+  const removed = useRemovalToast(controller);
   const [message, setMessage] = useState("");
   const component = state.working?.components.find(
     (item) => item.id === componentId,
@@ -150,7 +151,7 @@ function Controls({
                       keep="Keep skill"
                       onConfirm={() => {
                         removeSkill(controller, componentId, entry.id);
-                        toast({ message: "Skill removed" });
+                        removed("Skill removed");
                         setRemoving(null);
                         focus("[data-add-skill]");
                       }}
@@ -221,7 +222,7 @@ function Controls({
                           componentId,
                           category.id,
                         );
-                        toast({ message: "Category removed" });
+                        removed("Category removed");
                         setRemoving(null);
                         focus("[data-add-category]");
                       }}

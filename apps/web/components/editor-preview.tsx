@@ -39,6 +39,7 @@ export function EditorPreview({
   scheme,
   onScheme,
   onAction,
+  onHistory,
   canvasActions = true,
   reveal = null,
 }: {
@@ -56,6 +57,8 @@ export function EditorPreview({
   scheme?: PreviewScheme | null | undefined;
   onScheme?(mode: PreviewScheme): void;
   onAction?(action: PreviewAction, id: string): void;
+  // Undo or redo pressed inside the preview.
+  onHistory?(direction: "undo" | "redo"): void;
   // False while the mobile dock holds the section actions.
   canvasActions?: boolean;
   // Each new object scrolls the preview to its section once. Typing in the
@@ -92,8 +95,8 @@ export function EditorPreview({
   latestDraft.current = draft;
   const select = useRef(onSelect);
   select.current = onSelect;
-  const events = useRef({ onScheme, onAction });
-  events.current = { onScheme, onAction };
+  const events = useRef({ onScheme, onAction, onHistory });
+  events.current = { onScheme, onAction, onHistory };
   const showActions = useRef(canvasActions);
   showActions.current = canvasActions;
   const reported = useRef<PreviewScheme | null>(null);
@@ -114,6 +117,7 @@ export function EditorPreview({
       },
       onSelect: (value) => select.current?.(value),
       onAction: (action, id) => events.current.onAction?.(action, id),
+      onHistory: (direction) => events.current.onHistory?.(direction),
       onScheme: (mode) => {
         reported.current = mode;
         events.current.onScheme?.(mode);
