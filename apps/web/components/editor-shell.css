@@ -750,8 +750,26 @@ html:has(.owner-editor) body {
 }
 /* The save dot pops when a save finishes. */
 @media (prefers-reduced-motion: no-preference) {
+  .editor-section-editor {
+    animation: editor-view-forward 180ms steps(5, end);
+  }
+  .page-outline {
+    animation: editor-view-back 180ms steps(5, end);
+  }
   .editor-save-state[data-status="saved"] .wb-status::before {
     animation: editor-save-tick 280ms steps(5, end);
+  }
+}
+@keyframes editor-view-forward {
+  from {
+    transform: translateX(20px);
+    opacity: 0;
+  }
+}
+@keyframes editor-view-back {
+  from {
+    transform: translateX(-20px);
+    opacity: 0;
   }
 }
 @keyframes editor-save-tick {
