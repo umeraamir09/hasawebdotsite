@@ -1,0 +1,86 @@
+.readiness-meter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.readiness-trigger {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.readiness-trigger:focus-visible {
+  outline: 2px solid var(--pt-border-strong);
+  outline-offset: -2px;
+}
+.readiness-trigger .wb-progress {
+  width: 100%;
+}
+.readiness-trigger:disabled {
+  cursor: default;
+}
+.readiness-meter[data-complete] .wb-progress-segment {
+  background: var(--pt-bg-accent);
+  box-shadow: inset 0 0 0 2px var(--pt-border-strong);
+}
+.readiness-issues {
+  display: grid;
+  gap: 4px;
+  width: min(340px, calc(100vw - 32px));
+  max-height: 320px;
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  list-style: none;
+}
+.readiness-cheer {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  pointer-events: none;
+}
+.readiness-cheer img {
+  display: block;
+  image-rendering: pixelated;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .readiness-cheer {
+    animation: readiness-cheer 600ms steps(6, end) 2;
+  }
+}
+@keyframes readiness-cheer {
+  from {
+    transform: translateY(8px) scale(0.5);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(-6px) scale(1.3);
+    opacity: 1;
+  }
+}
+
+/* The field a readiness issue jumped to. Reduced motion keeps the still. */
+[data-readiness-flash] {
+  box-shadow: inset 0 0 0 2px var(--pt-border-strong);
+  background-color: var(--pt-bg-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-readiness-flash] {
+    animation: readiness-flash 1200ms steps(8, end);
+  }
+}
+@keyframes readiness-flash {
+  from {
+    background-color: var(--pt-bg-accent);
+  }
+  50% {
+    background-color: transparent;
+  }
+  to {
+    background-color: var(--pt-bg-accent);
+  }
+}

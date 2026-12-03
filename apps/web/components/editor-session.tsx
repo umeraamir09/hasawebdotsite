@@ -53,10 +53,12 @@ import { EditorFields } from "./editor-fields";
 import { EditorPreview, type PreviewDevice } from "./editor-preview";
 import { PageOutline } from "./page-outline";
 import {
+  type ChecklistRow,
   PublicationChecklist,
   PublicationCorrection,
   SitePill,
 } from "./publication-checklist";
+import { ReadinessMeter } from "./readiness-meter";
 import { ComponentRemovalDialog } from "./section-removal-dialog";
 import { SharingControls } from "./sharing-controls";
 import { ShortcutsDialog } from "./shortcuts-dialog";
@@ -210,6 +212,10 @@ function Scope({
   const [adding, setAdding] = useState(false);
   const [help, setHelp] = useState(false);
   const [issueCount, setIssueCount] = useState(0);
+  const [readiness, setReadiness] = useState<{
+    rows: ChecklistRow[];
+    hasMoreIssues: boolean;
+  } | null>(null);
   // The saved draft differs from the live site, or nothing is live yet.
   const [changed, setChanged] = useState(false);
   const site = usePublicationSite(controller);
@@ -307,6 +313,77 @@ function Scope({
     if (compact) {
       setSheet(true);
       setPublishOpen(false);
+    }
+  }
+  function openIssue(issue: PublicationIssue) {
+    setPublishOpen(false);
+    const target =
+      issue.path[0] === "seo" || issue.path[0] === "requestedSubdomain"
+        ? "share"
+        : issue.path[0] === "appearance"
+          ? "style"
+          : "build";
+    openPanel(target, target === "build" ? "edit" : undefined);
+    const index =
+      issue.path[0] === "components" && typeof issue.path[1] === "number"
+        ? issue.path[1]
+        : null;
+    const component = index === null ? undefined : draft?.components[index];
+    setSelection(
+      component ? { kind: "component", id: component.id } : { kind: "profile" },
+    );
+    if (
+      (issue.code === "catalog" && issue.path[0] !== "appearance") ||
+      component ||
+      issue.path[1] === "faceReveal" ||
+      issue.path[0] === "seo"
+    )
+      setCorrection({
+        issue,
+        componentId: component?.id ?? null,
+        target: issue.path.map((part, position) => {
+          const value =
+            typeof part === "number"
+              ? getAt(draft, issue.path.slice(0, position + 1))
+              : undefined;
+          return value &&
+            typeof value === "object" &&
+            "id" in value &&
+            typeof value.id === "string"
+            ? { id: value.id }
+            : part;
+        }),
+      });
+    else {
+      setCorrection(null);
+      requestAnimationFrame(() => {
+        const key =
+          issue.path[0] === "requestedSubdomain"
+            ? "address"
+            : issue.path[0] === "links"
+              ? "links"
+              : String(issue.path[1]);
+        const control = document.querySelector<HTMLElement>(
+          `[data-publication-field="${key}"]`,
+        );
+        const scroller = control?.closest(".editor-panel, .editor-publish");
+        if (control && scroller instanceof HTMLElement) {
+          const next =
+            control.getBoundingClientRect().top -
+            scroller.getBoundingClientRect().top +
+            scroller.scrollTop -
+            (scroller.clientHeight - control.offsetHeight) / 2;
+          scroller.scrollTo({ top: next });
+        }
+        (
+          control?.querySelector<HTMLElement>("input,textarea,button") ??
+          control
+        )?.focus({ preventScroll: true });
+        if (control) {
+          control.dataset.readinessFlash = "";
+          setTimeout(() => delete control.dataset.readinessFlash, 1400);
+        }
+      });
     }
   }
   // Moves focus to the new view's first control: the back button of an
@@ -527,6 +604,12 @@ function Scope({
             <Glyph name="arrow-up-right" size={16} />
             Preview
           </a>
+          <ReadinessMeter
+            readiness={readiness}
+            draft={draft}
+            disabled={disabled}
+            onOpen={openIssue}
+          />
           <Button
             kind={changed ? "accent" : "primary"}
             size={compact ? "s" : "m"}
@@ -579,81 +662,8 @@ function Scope({
                 message: host ? `you're live at ${host}` : "you're live",
               });
             }}
-            onOpen={(issue) => {
-              setPublishOpen(false);
-              const target =
-                issue.path[0] === "seo" ||
-                issue.path[0] === "requestedSubdomain"
-                  ? "share"
-                  : issue.path[0] === "appearance"
-                    ? "style"
-                    : "build";
-              openPanel(target, target === "build" ? "edit" : undefined);
-              const index =
-                issue.path[0] === "components" &&
-                typeof issue.path[1] === "number"
-                  ? issue.path[1]
-                  : null;
-              const component =
-                index === null ? undefined : draft?.components[index];
-              setSelection(
-                component
-                  ? { kind: "component", id: component.id }
-                  : { kind: "profile" },
-              );
-              if (
-                (issue.code === "catalog" && issue.path[0] !== "appearance") ||
-                component ||
-                issue.path[1] === "faceReveal" ||
-                issue.path[0] === "seo"
-              )
-                setCorrection({
-                  issue,
-                  componentId: component?.id ?? null,
-                  target: issue.path.map((part, position) => {
-                    const value =
-                      typeof part === "number"
-                        ? getAt(draft, issue.path.slice(0, position + 1))
-                        : undefined;
-                    return value &&
-                      typeof value === "object" &&
-                      "id" in value &&
-                      typeof value.id === "string"
-                      ? { id: value.id }
-                      : part;
-                  }),
-                });
-              else {
-                setCorrection(null);
-                requestAnimationFrame(() => {
-                  const key =
-                    issue.path[0] === "requestedSubdomain"
-                      ? "address"
-                      : issue.path[0] === "links"
-                        ? "links"
-                        : String(issue.path[1]);
-                  const control = document.querySelector<HTMLElement>(
-                    `[data-publication-field="${key}"]`,
-                  );
-                  const scroller = control?.closest(
-                    ".editor-panel, .editor-publish",
-                  );
-                  if (control && scroller instanceof HTMLElement) {
-                    const next =
-                      control.getBoundingClientRect().top -
-                      scroller.getBoundingClientRect().top +
-                      scroller.scrollTop -
-                      (scroller.clientHeight - control.offsetHeight) / 2;
-                    scroller.scrollTo({ top: next });
-                  }
-                  (
-                    control?.querySelector<HTMLElement>(
-                      "input,textarea,button",
-                    ) ?? control
-                  )?.focus({ preventScroll: true });
-                });
-              }
-            }}
+            onOpen={openIssue}
+            onReadiness={setReadiness}
           />
         </section>
       </header>

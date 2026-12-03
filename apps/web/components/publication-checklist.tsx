@@ -51,10 +51,14 @@ import {
 import "./publish-popover.css";
 
 type Check = Awaited<ReturnType<typeof checkPublication>>;
-type Row = { key: string; issue: PublicationIssue; label: string };
+export type ChecklistRow = {
+  key: string;
+  issue: PublicationIssue;
+  label: string;
+};
 
 // Where an issue lives, shown under its label with that section's icon.
-function issuePlace(
+export function issuePlace(
   issue: PublicationIssue,
   draft: DraftDoc | null | undefined,
 ): { place: string; icon: IconName } {
@@ -88,6 +92,7 @@ export function PublicationChecklist({
   onPublished,
   onIssues,
   onChanged,
+  onReadiness,
 }: {
   controller: DraftController;
   disabled: boolean;
@@ -99,6 +104,11 @@ export function PublicationChecklist({
   onIssues?(count: number): void;
   // Whether the saved draft differs from the live site.
   onChanged?(changed: boolean): void;
+  // The issues behind the readiness meter, read after each saved revision.
+  onReadiness?(readiness: {
+    rows: ChecklistRow[];
+    hasMoreIssues: boolean;
+  }): void;
 }) {
   const state = useStore(controller.store);
   const idPrefix = useId();
@@ -153,39 +163,48 @@ export function PublicationChecklist({
   const attempted = useRef<number | null>(null);
   const revision = state.confirmed?.revision ?? null;
   const readable =
-    open &&
     !disabled &&
     !publishingNow &&
     !current &&
     saved &&
     state.status === "saved" &&
     revision !== null;
+  // While the popover is closed the read waits for typing to pause, so the
+  // meter follows the draft without a request per keystroke.
+  const openNow = useRef(open);
+  openNow.current = open;
   useEffect(() => {
     if (!readable || revision === null || attempted.current === revision)
       return;
-    attempted.current = revision;
     const abort = new AbortController();
-    const draft = controller.store.getState().working;
     let finished = false;
-    setChecking(true);
-    setError("");
-    readPublicationIssues(controller.identity, revision, fetch, abort.signal)
-      .then(({ issues, hasMoreIssues }) => {
-        finished = true;
-        if (!abort.signal.aborted)
-          setResult({ revision, issues, hasMoreIssues, draft });
-      })
-      .catch(() => {
-        finished = true;
-        if (!abort.signal.aborted)
-          setError(
-            "Could not check this saved draft. Resolve any save or sign-in issue, then retry.",
-          );
-      })
-      .finally(() => {
-        if (!abort.signal.aborted) setChecking(false);
-      });
+    const start = () => {
+      attempted.current = revision;
+      const draft = controller.store.getState().working;
+      setChecking(true);
+      if (openNow.current) setError("");
+      readPublicationIssues(controller.identity, revision, fetch, abort.signal)
+        .then(({ issues, hasMoreIssues }) => {
+          finished = true;
+          if (!abort.signal.aborted)
+            setResult({ revision, issues, hasMoreIssues, draft });
+        })
+        .catch(() => {
+          finished = true;
+          if (!abort.signal.aborted && openNow.current)
+            setError(
+              "Could not check this saved draft. Resolve any save or sign-in issue, then retry.",
+            );
+        })
+        .finally(() => {
+          if (!abort.signal.aborted) setChecking(false);
+        });
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (openNow.current) start();
+    else timer = setTimeout(start, 1200);
     return () => {
+      if (timer) clearTimeout(timer);
       abort.abort();
       setChecking(false);
       // An interrupted read runs again when the draft is readable.
@@ -287,7 +306,7 @@ export function PublicationChecklist({
   const stepsDone = operation
     ? Math.min(steps, Math.max(0, stages.indexOf(operation.stage)))
     : 0;
-  const rows: Row[] = [
+  const rows: ChecklistRow[] = [
     ...Object.values(state.inputs).map((input) => {
       let path: PublicationIssue["path"];
       try {
@@ -308,6 +327,14 @@ export function PublicationChecklist({
       label: publicationIssueLabel(issue, state.working),
     })),
   ];
+  const reportReadiness = useRef(onReadiness);
+  reportReadiness.current = onReadiness;
+  const rowsKey = rows.map((row) => row.key).join("|");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: rows follow current and the unsaved inputs, which rowsKey names.
+  useEffect(() => {
+    if (current)
+      reportReadiness.current?.({ rows, hasMoreIssues: current.hasMoreIssues });
+  }, [current, rowsKey]);
   const ready = current !== null && rows.length === 0 && !current.hasMoreIssues;
   const buttonLabel = running
     ? "Publishing"
@@ -519,8 +546,11 @@ export function PublicationCorrection({
   const [removing, setRemoving] = useState(false);
   const state = useStore(controller.store);
   const region = useRef<HTMLElement>(null);
+  const [flash, setFlash] = useState(true);
   useEffect(() => {
     region.current?.focus();
+    const timer = setTimeout(() => setFlash(false), 1400);
+    return () => clearTimeout(timer);
   }, []);
   const draft = state.working;
   if (!draft) return null;
@@ -548,6 +578,7 @@ export function PublicationCorrection({
     <section
       className="publication-correction"
       aria-label="Publication correction"
+      data-readiness-flash={flash ? "" : undefined}
       tabIndex={-1}
       ref={region}
     >
