@@ -6,6 +6,7 @@
     "dev": "next dev --hostname 127.0.0.1",
     "build": "node scripts/build-preview-assets.mjs && opennextjs-cloudflare build",
     "build:next": "next build",
+    "deploy:waitlist": "node scripts/deploy-waitlist.mjs",
     "typecheck": "tsc --noEmit",
     "generate:avatar": "node scripts/regenerate-avatar-safe.mjs"
   },

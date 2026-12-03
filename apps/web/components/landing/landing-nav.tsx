@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { SpriteName } from "../../lib/landing";
+import { WAITLIST_MODE } from "../../lib/landing-mode";
 import { useLandingSession } from "./landing-session";
 import { Sprite } from "./sprite";
 
@@ -142,6 +143,12 @@ function AccountActions({
   signedIn: boolean;
   menu?: boolean;
 }) {
+  if (WAITLIST_MODE)
+    return (
+      <a className="px-button" data-style="primary" href="#top">
+        join the waitlist
+      </a>
+    );
   if (signedIn)
     return (
       <Link className="px-button" data-style="primary" href="/editor">

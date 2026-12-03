@@ -1,0 +1,23 @@
+{
+  // The pre-launch Worker: the entry page plus POST /api/waitlist. It is not
+  // the app, so it has no auth, R2 or service bindings. Deploy it with
+  // `pnpm deploy:waitlist` from the repo root. Its custom domain is attached
+  // in the Cloudflare dashboard (Workers & Pages, hasaweb-waitlist, Domains &
+  // Routes) and moves to the real web Worker at launch.
+  "name": "hasaweb-waitlist",
+  "main": "worker.ts",
+  "account_id": "b6f9a87e6702c76c45a8d61744826e0f",
+  "compatibility_date": "2026-10-14",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "vars": { "APP_ENV": "production", "LANDING_MODE": "waitlist" },
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "d1_databases": [
+    {
+      "binding": "WAITLIST_DB",
+      "database_name": "hasaweb-waitlist",
+      "database_id": "4ce90601-bd32-49c2-9229-3bbdacfb0ddf",
+      "migrations_dir": "waitlist/migrations"
+    }
+  ]
+}

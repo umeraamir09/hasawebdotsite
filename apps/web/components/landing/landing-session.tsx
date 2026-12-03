@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { readOwner } from "../../lib/auth-client";
+import { WAITLIST_MODE } from "../../lib/landing-mode";
 
 const SignedIn = createContext(false);
 
@@ -16,6 +17,7 @@ const SignedIn = createContext(false);
 export function LandingSession({ children }: { children: ReactNode }) {
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
+    if (WAITLIST_MODE) return;
     const controller = new AbortController();
     readOwner(controller.signal)
       .then((owner) => {

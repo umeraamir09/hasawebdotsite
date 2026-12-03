@@ -107,7 +107,7 @@ export function AddressStart({
       <p id={`${id}-help`} className="address-start-help" aria-live="polite">
         {invalid
           ? "use 3 to 30 lowercase letters, numbers or hyphens, with no hyphen at either end."
-          : (hint ?? "you pick it for real after you sign in")}
+          : (hint ?? "")}
       </p>
     </form>
   );

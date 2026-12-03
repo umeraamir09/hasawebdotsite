@@ -645,6 +645,17 @@ a.px-tag:hover {
 .address-start-field[data-ghost="true"] input::placeholder {
   color: transparent;
 }
+.address-start-field[data-kind="email"] {
+  font-size: 16px;
+}
+.address-start-field[data-kind="email"] .address-start-name {
+  display: block;
+  flex: 1;
+}
+.address-start-field[data-kind="email"] input {
+  position: static;
+  height: 100%;
+}
 .address-start-ghost {
   pointer-events: none;
   color: var(--ink);
