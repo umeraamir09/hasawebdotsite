@@ -12,6 +12,14 @@
   "workers_dev": true,
   "vars": { "APP_ENV": "production", "LANDING_MODE": "waitlist" },
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // Five signups a minute per IP address.
+  "ratelimits": [
+    {
+      "name": "WAITLIST_LIMITER",
+      "namespace_id": "4801",
+      "simple": { "limit": 5, "period": 60 }
+    }
+  ],
   "d1_databases": [
     {
       "binding": "WAITLIST_DB",

@@ -39,7 +39,7 @@ The committed `wrangler.jsonc` files name only local resources; do not deploy th
 
 ### Waitlist page
 
-Until the app launches, `hasaweb-waitlist` serves the entry page with an email field in place of the address field. It is a separate Worker (`apps/web/wrangler.waitlist.jsonc`) with one D1 database, `hasaweb-waitlist`, and no auth, R2 or service bindings. It answers only `/`, static assets and `POST /api/waitlist`; every other path is a 404.
+Until the app launches, `hasaweb-waitlist` serves the entry page with an email field in place of the address field. It is a separate Worker (`apps/web/wrangler.waitlist.jsonc`) with one D1 database, `hasaweb-waitlist`, and no auth, R2 or service bindings. It answers only `/`, static assets and `POST /api/waitlist`; every other path is a 404. Signups are limited to 5 a minute per IP address.
 
 ```sh
 pnpm deploy:waitlist          # build in waitlist mode, migrate the database, deploy

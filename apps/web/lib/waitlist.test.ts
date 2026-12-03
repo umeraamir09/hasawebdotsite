@@ -74,4 +74,18 @@ describe("waitlistRequest", () => {
       expect((await waitlistRequest(post(body), env))?.status).toBe(422);
     expect(rows).toHaveLength(0);
   });
+
+  it("answers 429 without writing when the limiter refuses", async () => {
+    const { db, rows } = database();
+    const response = await waitlistRequest(
+      post(JSON.stringify({ email: "maya@example.com" })),
+      {
+        LANDING_MODE: "waitlist",
+        WAITLIST_DB: db,
+        WAITLIST_LIMITER: { limit: async () => ({ success: false }) },
+      },
+    );
+    expect(response?.status).toBe(429);
+    expect(rows).toHaveLength(0);
+  });
 });

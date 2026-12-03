@@ -3,6 +3,9 @@ import { z } from "zod";
 export interface WaitlistEnvironment {
   LANDING_MODE?: string;
   WAITLIST_DB: D1Database;
+  WAITLIST_LIMITER?: {
+    limit(options: { key: string }): Promise<{ success: boolean }>;
+  };
 }
 
 const MAX_BODY_BYTES = 1024;
@@ -62,6 +65,14 @@ export async function waitlistRequest(
     return new Response("Method not allowed", {
       status: 405,
       headers: { allow: "POST" },
+    });
+  }
+  const key = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const allowed = (await env.WAITLIST_LIMITER?.limit({ key }))?.success ?? true;
+  if (!allowed) {
+    return new Response("Too many requests", {
+      status: 429,
+      headers: { "retry-after": "60" },
     });
   }
   const json = (request.headers.get("content-type") ?? "").startsWith(
