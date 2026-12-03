@@ -500,6 +500,7 @@ export async function checkAppearanceJourney({
         await preview().waitForFunction(
           () => document.documentElement.dataset.customColor === "#285acb",
         );
+        await settleAppearance(preview());
         const customPreview = await preview().evaluate(() => {
           const root = document.documentElement;
           const properties = Object.fromEntries(
