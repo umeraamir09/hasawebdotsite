@@ -9,7 +9,13 @@ import {
   resolvedMode,
   rgb,
 } from "../support/first-paint.mjs";
-import { addSection, openChecklist, openPanel, openSection } from "./shell.mjs";
+import {
+  addSection,
+  openChecklist,
+  openPanel,
+  openSection,
+  settleAppearance,
+} from "./shell.mjs";
 
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const PDF = Buffer.from(
@@ -197,8 +203,9 @@ export async function checkAppearanceJourney({
         page
           .frames()
           .find((frame) => frame.url().includes("/private/editor-preview"));
-      const previewStyle = () =>
-        preview().evaluate(() => {
+      const previewStyle = async () => {
+        await settleAppearance(preview());
+        return preview().evaluate(() => {
           const root = document.documentElement;
           const style = getComputedStyle(root);
           return {
@@ -210,6 +217,7 @@ export async function checkAppearanceJourney({
             fontFamily: style.fontFamily,
           };
         });
+      };
       async function choose(themeId, fontId, mode) {
         await group("Theme")
           .getByRole("radio", { name: theme(themeId).name })

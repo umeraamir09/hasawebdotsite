@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { openChecklist, openPanel, openSection, resize } from "./shell.mjs";
+import {
+  openChecklist,
+  openPanel,
+  openSection,
+  resize,
+  settleAppearance,
+} from "./shell.mjs";
 
 // Roles and the local clock (issue 96): the Profile panel controls on desktop
 // and phone widths, the time zone lookup through the jobs Worker, and the
@@ -351,6 +357,7 @@ export async function checkRoleClockJourney({
           );
           return getComputedStyle(clock).color === before;
         }, colorScheme === "dark");
+        await settleAppearance(preview());
         const inPreview = await preview().evaluate(roleClockState);
         assert.deepEqual(inPreview.roles, ["Developer", "Web Designer"]);
         assert.equal(inPreview.typing, true);
