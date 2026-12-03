@@ -182,7 +182,6 @@ export function PublicationChecklist({
       attempted.current = revision;
       const draft = controller.store.getState().working;
       setChecking(true);
-      if (openNow.current) setError("");
       readPublicationIssues(controller.identity, revision, fetch, abort.signal)
         .then(({ issues, hasMoreIssues }) => {
           finished = true;
@@ -211,6 +210,10 @@ export function PublicationChecklist({
       if (!finished) attempted.current = null;
     };
   }, [controller, readable, revision]);
+  // A new saved revision replaces an earlier error. A read that restarts
+  // after a failed publish keeps it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the revision is the trigger.
+  useEffect(() => setError(""), [revision]);
   const issueCount =
     (current ? current.issues.length : 0) + Object.keys(state.inputs).length;
   useEffect(() => reportIssues.current?.(issueCount), [issueCount]);
