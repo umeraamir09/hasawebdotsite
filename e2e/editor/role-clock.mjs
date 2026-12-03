@@ -336,9 +336,21 @@ export async function checkRoleClockJourney({
 
       for (const colorScheme of ["light", "dark"]) {
         await tab.emulateMedia({ colorScheme, reducedMotion: "no-preference" });
-        await preview().waitForFunction(
-          () => document.querySelector(".pf-clock[data-ready]") !== null,
-        );
+        // The preview applies the scheme from a media change event, so wait
+        // until it matches and its clock color has stopped changing.
+        await preview().waitForFunction(async (dark) => {
+          const clock = document.querySelector(".pf-clock[data-ready]");
+          if (
+            !clock ||
+            matchMedia("(prefers-color-scheme: dark)").matches !== dark
+          )
+            return false;
+          const before = getComputedStyle(clock).color;
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          );
+          return getComputedStyle(clock).color === before;
+        }, colorScheme === "dark");
         const inPreview = await preview().evaluate(roleClockState);
         assert.deepEqual(inPreview.roles, ["Developer", "Web Designer"]);
         assert.equal(inPreview.typing, true);
