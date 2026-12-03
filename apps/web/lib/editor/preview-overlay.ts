@@ -175,7 +175,7 @@ export const createEditorOverlay: PreviewOverlayFactory = ({ root, act }) => {
         snapTimer = setTimeout(() => {
           delete selectedBox.dataset.snap;
           delete selectedTag.dataset.snap;
-        }, 260);
+        }, 220);
       }
     }
     const box = place(selectedBox, selectedTag, selected);
