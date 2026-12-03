@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import {
   addSection,
+  itemAction,
   openChecklist,
   openSection,
   outline,
@@ -169,9 +170,7 @@ async function checkWorkEntryControls({
         .first()
         .getByLabel("Organization link (optional)", { exact: true })
         .fill("");
-      await page
-        .getByRole("button", { name: "Move Intern up", exact: true })
-        .click();
+      await itemAction(page, "Move Intern up", "Intern");
       assert.equal(
         await page
           .locator("[data-work-id]")
@@ -180,20 +179,12 @@ async function checkWorkEntryControls({
           .inputValue(),
         "https://",
       );
-      await page
-        .locator("[data-work-id]")
-        .first()
-        .getByRole("button", { name: "Remove role", exact: true })
-        .click();
+      await itemAction(page.locator("[data-work-id]").first(), "Remove role");
       await page
         .getByRole("button", { name: "Keep role", exact: true })
         .click();
       assert.equal(await page.locator("[data-work-id]").count(), 2);
-      await page
-        .locator("[data-work-id]")
-        .first()
-        .getByRole("button", { name: "Remove role", exact: true })
-        .click();
+      await itemAction(page.locator("[data-work-id]").first(), "Remove role");
       await page
         .getByRole("button", { name: "Confirm remove role", exact: true })
         .click();
@@ -395,9 +386,7 @@ export async function preparePublishedWork(page) {
   await second
     .getByLabel("Description", { exact: true })
     .fill("Summer placement");
-  await page
-    .getByRole("button", { name: "Move Intern up", exact: true })
-    .click();
+  await itemAction(page, "Move Intern up", "Intern");
   await flush(page);
   await openSection(page, "Profile");
 }

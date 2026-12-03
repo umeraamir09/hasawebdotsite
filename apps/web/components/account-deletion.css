@@ -1,0 +1,38 @@
+.account-deletion p {
+  margin: 0 0 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.account-deletion ul {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  color: var(--pt-text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.account-deletion li {
+  position: relative;
+  padding-left: 16px;
+}
+.account-deletion li::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  background: var(--pt-status-danger);
+}
+.account-deletion .account-deletion-failure {
+  color: var(--pt-status-danger);
+}
+.account-deletion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}

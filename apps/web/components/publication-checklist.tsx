@@ -39,14 +39,26 @@ import {
 import { AddressControl } from "./address-control";
 import { DraftTextField } from "./draft-text-field";
 import { ComponentRemovalDialog } from "./section-removal-dialog";
-import { Button, Icon, type IconName, StatusPill } from "./workbench";
+import {
+  Button,
+  Icon,
+  IconButton,
+  type IconName,
+  Progress,
+  StatusPill,
+  useToast,
+} from "./workbench";
 import "./publish-popover.css";
 
 type Check = Awaited<ReturnType<typeof checkPublication>>;
-type Row = { key: string; issue: PublicationIssue; label: string };
+export type ChecklistRow = {
+  key: string;
+  issue: PublicationIssue;
+  label: string;
+};
 
 // Where an issue lives, shown under its label with that section's icon.
-function issuePlace(
+export function issuePlace(
   issue: PublicationIssue,
   draft: DraftDoc | null | undefined,
 ): { place: string; icon: IconName } {
@@ -79,6 +91,8 @@ export function PublicationChecklist({
   onOpen,
   onPublished,
   onIssues,
+  onChanged,
+  onReadiness,
 }: {
   controller: DraftController;
   disabled: boolean;
@@ -88,6 +102,13 @@ export function PublicationChecklist({
   onPublished?(): void;
   // The number shown on the Publish button.
   onIssues?(count: number): void;
+  // Whether the saved draft differs from the live site.
+  onChanged?(changed: boolean): void;
+  // The issues behind the readiness meter, read after each saved revision.
+  onReadiness?(readiness: {
+    rows: ChecklistRow[];
+    hasMoreIssues: boolean;
+  }): void;
 }) {
   const state = useStore(controller.store);
   const idPrefix = useId();
@@ -97,6 +118,7 @@ export function PublicationChecklist({
   const [error, setError] = useState("");
   const [operation, setOperation] = useState<PublicationOperation | null>(null);
   const [copied, setCopied] = useState(false);
+  const toast = useToast();
   // The revision just published. Its "You're live" view lasts until the
   // popover closes or the draft changes.
   const [celebrated, setCelebrated] = useState<number | null>(null);
@@ -141,48 +163,68 @@ export function PublicationChecklist({
   const attempted = useRef<number | null>(null);
   const revision = state.confirmed?.revision ?? null;
   const readable =
-    open &&
     !disabled &&
     !publishingNow &&
     !current &&
     saved &&
     state.status === "saved" &&
     revision !== null;
+  // While the popover is closed the read waits for typing to pause, so the
+  // meter follows the draft without a request per keystroke.
+  const openNow = useRef(open);
+  openNow.current = open;
   useEffect(() => {
     if (!readable || revision === null || attempted.current === revision)
       return;
-    attempted.current = revision;
     const abort = new AbortController();
-    const draft = controller.store.getState().working;
     let finished = false;
-    setChecking(true);
-    setError("");
-    readPublicationIssues(controller.identity, revision, fetch, abort.signal)
-      .then(({ issues, hasMoreIssues }) => {
-        finished = true;
-        if (!abort.signal.aborted)
-          setResult({ revision, issues, hasMoreIssues, draft });
-      })
-      .catch(() => {
-        finished = true;
-        if (!abort.signal.aborted)
-          setError(
-            "Could not check this saved draft. Resolve any save or sign-in issue, then retry.",
-          );
-      })
-      .finally(() => {
-        if (!abort.signal.aborted) setChecking(false);
-      });
+    const start = () => {
+      attempted.current = revision;
+      const draft = controller.store.getState().working;
+      setChecking(true);
+      readPublicationIssues(controller.identity, revision, fetch, abort.signal)
+        .then(({ issues, hasMoreIssues }) => {
+          finished = true;
+          if (!abort.signal.aborted)
+            setResult({ revision, issues, hasMoreIssues, draft });
+        })
+        .catch(() => {
+          finished = true;
+          if (!abort.signal.aborted && openNow.current)
+            setError(
+              "Could not check this saved draft. Resolve any save or sign-in issue, then retry.",
+            );
+        })
+        .finally(() => {
+          if (!abort.signal.aborted) setChecking(false);
+        });
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (openNow.current) start();
+    else timer = setTimeout(start, 1200);
     return () => {
+      if (timer) clearTimeout(timer);
       abort.abort();
       setChecking(false);
       // An interrupted read runs again when the draft is readable.
       if (!finished) attempted.current = null;
     };
   }, [controller, readable, revision]);
+  // A new saved revision replaces an earlier error. A read that restarts
+  // after a failed publish keeps it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the revision is the trigger.
+  useEffect(() => setError(""), [revision]);
   const issueCount =
     (current ? current.issues.length : 0) + Object.keys(state.inputs).length;
   useEffect(() => reportIssues.current?.(issueCount), [issueCount]);
+  const reportChanged = useRef(onChanged);
+  reportChanged.current = onChanged;
+  const changed = !(
+    site.site?.status === "published" &&
+    (operation?.stage === "published" || operation?.stage === "withdrawing") &&
+    operation.revision === revision
+  );
+  useEffect(() => reportChanged.current?.(changed), [changed]);
 
   async function publish() {
     if (publishing.current) return;
@@ -261,10 +303,13 @@ export function PublicationChecklist({
     "ready",
     "withdrawing",
   ];
-  const progress = operation
-    ? (stages.indexOf(operation.stage) + 1) / (stages.length + 1)
-    : 0.08;
-  const rows: Row[] = [
+  // One segment per stage a publication moves through; "withdrawing" only
+  // follows a withdrawal and has no segment.
+  const steps = stages.length - 1;
+  const stepsDone = operation
+    ? Math.min(steps, Math.max(0, stages.indexOf(operation.stage)))
+    : 0;
+  const rows: ChecklistRow[] = [
     ...Object.values(state.inputs).map((input) => {
       let path: PublicationIssue["path"];
       try {
@@ -285,6 +330,14 @@ export function PublicationChecklist({
       label: publicationIssueLabel(issue, state.working),
     })),
   ];
+  const reportReadiness = useRef(onReadiness);
+  reportReadiness.current = onReadiness;
+  const rowsKey = rows.map((row) => row.key).join("|");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: rows follow current and the unsaved inputs, which rowsKey names.
+  useEffect(() => {
+    if (current)
+      reportReadiness.current?.({ rows, hasMoreIssues: current.hasMoreIssues });
+  }, [current, rowsKey]);
   const ready = current !== null && rows.length === 0 && !current.hasMoreIssues;
   const buttonLabel = running
     ? "Publishing"
@@ -303,27 +356,39 @@ export function PublicationChecklist({
         className="publish-popover publish-done"
         aria-label="Publication checklist"
       >
-        <span className="publish-done-mark" aria-hidden="true">
-          <Icon name="check" size={24} />
+        <span className="publish-done-sprites" aria-hidden="true">
+          {(["s_sparkles", "s_house", "s_star"] as const).map((sprite) => (
+            // biome-ignore lint/performance/noImgElement: a fixed 32 px pixel sprite from public/landing/town.
+            <img
+              key={sprite}
+              src={`/landing/town/${sprite}.webp`}
+              alt=""
+              width={40}
+              height={40}
+            />
+          ))}
         </span>
-        <p className="publish-done-title" role="status">
-          You're live
-        </p>
         <a
-          className="publish-done-url"
+          className="publish-done-sign"
           href={liveUrl}
           target="_blank"
           rel="noopener noreferrer"
         >
           {new URL(liveUrl).host}
         </a>
+        <p className="publish-done-title" role="status">
+          You're live
+        </p>
         <div className="publish-actions">
           <Button
             icon="copy"
             onClick={() => {
               void navigator.clipboard
                 .writeText(liveUrl)
-                .then(() => setCopied(true))
+                .then(() => {
+                  setCopied(true);
+                  toast({ message: "Link copied", tone: "info" });
+                })
                 .catch(() => setError("Could not copy the URL."));
             }}
           >
@@ -331,7 +396,7 @@ export function PublicationChecklist({
           </Button>
           <a
             className="wb-button"
-            data-kind="primary"
+            data-kind="outline"
             data-size="m"
             href={liveUrl}
             target="_blank"
@@ -365,11 +430,7 @@ export function PublicationChecklist({
           <span className="publish-host">{host}</span>
         </div>
       )}
-      {running && (
-        <div className="publish-progress" aria-hidden="true">
-          <span style={{ width: `${Math.round(progress * 100)}%` }} />
-        </div>
-      )}
+      {running && <Progress label="Publishing" value={stepsDone} max={steps} />}
       {failed && (
         <p className="publish-failed" role="alert">
           <Icon name="alert" size={18} />
@@ -488,8 +549,11 @@ export function PublicationCorrection({
   const [removing, setRemoving] = useState(false);
   const state = useStore(controller.store);
   const region = useRef<HTMLElement>(null);
+  const [flash, setFlash] = useState(true);
   useEffect(() => {
     region.current?.focus();
+    const timer = setTimeout(() => setFlash(false), 1400);
+    return () => clearTimeout(timer);
   }, []);
   const draft = state.working;
   if (!draft) return null;
@@ -517,14 +581,19 @@ export function PublicationCorrection({
     <section
       className="publication-correction"
       aria-label="Publication correction"
+      data-readiness-flash={flash ? "" : undefined}
       tabIndex={-1}
       ref={region}
     >
-      <h2>{publicationIssueLabel(issue, state.working)}</h2>
+      <div className="publication-correction-header">
+        <h2>{publicationIssueLabel(issue, state.working)}</h2>
+        <IconButton icon="x" label="Close correction" onClick={onClose} />
+      </div>
       {catalog && (
-        <label>
-          Approved option
+        <label className="wb-field">
+          <span className="wb-field-label">Approved option</span>
           <select
+            className="publication-correction-select"
             disabled={disabled}
             value={typeof value === "string" ? value : ""}
             onChange={(event) => controller.edit(target, event.target.value)}
@@ -541,8 +610,8 @@ export function PublicationCorrection({
         </label>
       )}
       {catalog && issue.path[0] === "profile" && (
-        <button
-          type="button"
+        <Button
+          kind="secondary"
           disabled={disabled}
           onClick={() => {
             const profile = { ...draft.profile };
@@ -552,11 +621,10 @@ export function PublicationCorrection({
           }}
         >
           Remove decoration
-        </button>
+        </Button>
       )}
       {component && (
         <>
-          <p>{componentRegistry[component.type].picker.title}</p>
           {(typeof value === "string" || issue.path.at(-1) === "endDate") &&
             issue.code === "required" && (
               <DraftTextField
@@ -568,9 +636,10 @@ export function PublicationCorrection({
               />
             )}
           {component.type === "text" && issue.path.at(-1) === "body" && (
-            <label>
-              Section text
+            <label className="wb-field">
+              <span className="wb-field-label">Section text</span>
               <textarea
+                className="publication-correction-text"
                 disabled={disabled}
                 defaultValue={typeof textInput === "string" ? textInput : ""}
                 onChange={(event) => {
@@ -590,18 +659,14 @@ export function PublicationCorrection({
               />
             </label>
           )}
-          <p className="editor-muted">
-            Complete this section using its controls, or remove it to publish
-            without it. Configuration tools for some sections are not available
-            in this editor yet.
-          </p>
-          <button
-            type="button"
+          <Button
+            kind="danger"
+            icon="trash"
             disabled={disabled}
             onClick={() => setRemoving(true)}
           >
             Remove this section
-          </button>
+          </Button>
           {removing && (
             <ComponentRemovalDialog
               title={componentRegistry[component.type].picker.title}
@@ -622,8 +687,8 @@ export function PublicationCorrection({
         </>
       )}
       {issue.path[0] === "profile" && issue.path[1] === "faceReveal" && (
-        <button
-          type="button"
+        <Button
+          kind="secondary"
           disabled={disabled}
           onClick={() => {
             controller.edit(["profile", "faceReveal", "enabled"], false);
@@ -631,11 +696,11 @@ export function PublicationCorrection({
           }}
         >
           Turn Face Reveal off
-        </button>
+        </Button>
       )}
       {issue.path[0] === "seo" && issue.path[1] === "ogImage" && (
-        <button
-          type="button"
+        <Button
+          kind="secondary"
           disabled={disabled}
           onClick={() => {
             const seo = { ...draft.seo };
@@ -645,11 +710,8 @@ export function PublicationCorrection({
           }}
         >
           Use the default sharing image
-        </button>
+        </Button>
       )}
-      <button type="button" onClick={onClose}>
-        Close correction
-      </button>
     </section>
   );
 }

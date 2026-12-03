@@ -7,6 +7,7 @@ import { privateImageUrl, requestFavicon } from "../lib/assets/browser";
 import type { DraftController } from "../lib/draft/controller";
 import { setWorkLogo } from "../lib/editor/work-experience";
 import { ImageUpload } from "./image-upload";
+import { Button } from "./workbench";
 
 type Entry = {
   id: string;
@@ -121,16 +122,16 @@ export function WorkLogoControl({
         }}
       />
       <div className="profile-image-actions">
-        <button
-          type="button"
+        <Button
+          kind="ghost"
           disabled={busy || !canFetch}
           onClick={() => void fetchIcon()}
         >
           {siteIcon ? "Refresh site icon" : "Use site icon"}
-        </button>
+        </Button>
         {entry.favicon && (
-          <button
-            type="button"
+          <Button
+            kind="ghost"
             disabled={busy}
             onClick={() => {
               setWorkLogo(controller, componentId, entry.id, { favicon: null });
@@ -138,10 +139,12 @@ export function WorkLogoControl({
             }}
           >
             Remove site icon
-          </button>
+          </Button>
         )}
       </div>
-      <p role="status">{fetching ? "Fetching icon..." : message}</p>
+      <p role="status" className="section-editor-status">
+        {fetching ? "Fetching icon..." : message}
+      </p>
     </div>
   );
 }

@@ -65,6 +65,8 @@ function render(props: {
       onSelect={props.onSelect ?? (() => {})}
       onRemove={props.onRemove ?? (() => {})}
       onAdded={() => {}}
+      adding={false}
+      onAdding={() => {}}
     />
   );
   if (!host) {

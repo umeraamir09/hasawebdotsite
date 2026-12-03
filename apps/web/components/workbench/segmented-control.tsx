@@ -2,6 +2,7 @@
 
 import { type KeyboardEvent, useRef } from "react";
 import { Icon, type IconName } from "./icons";
+import "../pixel/pixel.css";
 import "./workbench.css";
 
 export type SegmentOption<T extends string> = {

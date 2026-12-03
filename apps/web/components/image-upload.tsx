@@ -22,6 +22,7 @@ import {
   openLocalImage,
 } from "../lib/assets/crop";
 import { ImageCropDialog } from "./image-crop-dialog";
+import { Button, Field, Glyph, Progress, useToast } from "./workbench";
 import "./profile-images.css";
 
 type UploadState =
@@ -66,6 +67,7 @@ export function useImageUpload({
   const attempt = useRef<AbortController | null>(null);
   const generation = useRef(0);
   const [state, setState] = useState<UploadState>({ kind: "idle" });
+  const toast = useToast();
   const current = useRef({ disabled, onReady, onPendingChange });
   current.current = { disabled, onReady, onPendingChange };
   const pending =
@@ -198,8 +200,10 @@ export function useImageUpload({
       if (expected !== generation.current || current.current.disabled) return;
       current.current.onReady(assetId);
       setState({ kind: "complete" });
+      toast({ message: "Image uploaded" });
     } catch (cause) {
-      if (expected === generation.current)
+      if (expected === generation.current) {
+        toast({ message: "Upload failed", tone: "error" });
         setState({
           kind: "failed",
           blob,
@@ -208,6 +212,7 @@ export function useImageUpload({
               ? cause.message
               : "The upload could not finish. Retry the upload.",
         });
+      }
     }
   }
   const busy = state.kind === "loading" || state.kind === "uploading";
@@ -219,6 +224,11 @@ export function useImageUpload({
     cropExisting,
     importPhoto,
     upload,
+    // A file dropped on the picture.
+    drop(selected: File) {
+      trigger.current = file.current;
+      void select(selected);
+    },
     // The file input's change handler.
     choose(event: ChangeEvent<HTMLInputElement>) {
       trigger.current = event.currentTarget;
@@ -275,17 +285,8 @@ export function ImageUpload({
 }) {
   const id = useId();
   const [unavailable, setUnavailable] = useState<string | null>(null);
-  const {
-    state,
-    busy,
-    file,
-    cancel,
-    cropExisting,
-    importPhoto,
-    upload,
-    choose,
-    cropDialog,
-  } = useImageUpload({
+  const [over, setOver] = useState(false);
+  const upload = useImageUpload({
     purpose,
     value,
     ownerId,
@@ -294,171 +295,210 @@ export function ImageUpload({
     onReady,
     onPendingChange,
   });
-
-  // Project and case-study images keep the validated, re-encoded upload as
-  // supplied. Avatar, banner, Face Reveal and sharing images have fixed
-  // crop shapes.
+  const { state, busy, file, cancel } = upload;
   const uncropped = UNCROPPED.has(purpose);
+  const broken = value !== undefined && unavailable === value.assetId;
+  const picture =
+    state.kind === "uploading"
+      ? "uploading"
+      : state.kind === "failed" || state.kind === "error"
+        ? "error"
+        : over
+          ? "over"
+          : value && !broken
+            ? "filled"
+            : "empty";
   return (
     <section
       className="profile-image-control"
       aria-label={/ image$/i.test(label) ? label : `${label} image`}
     >
       <h3>{label}</h3>
-      <div className={`profile-image-preview profile-image-preview-${purpose}`}>
-        {value && unavailable !== value.assetId ? (
+      {/* The tile is the file input's label: a click, a drop or Enter on the
+          focused input picks a file. */}
+      <label
+        htmlFor={`${id}-file`}
+        className={`profile-image-preview profile-image-preview-${purpose}`}
+        data-state={picture}
+        onDragOver={(event) => {
+          if (disabled || busy || !event.dataTransfer.types.includes("Files"))
+            return;
+          event.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(event) => {
+          setOver(false);
+          const dropped = event.dataTransfer.files[0];
+          if (disabled || busy || !dropped) return;
+          event.preventDefault();
+          upload.drop(dropped);
+        }}
+      >
+        {state.kind === "uploading" ? (
+          <span className="profile-image-state">
+            <Glyph name="sparkle" />
+            <span>
+              {state.progress < 100
+                ? `Uploading ${state.progress}%`
+                : "Confirming upload..."}
+            </span>
+            <Progress
+              label={`${label} upload`}
+              value={Math.round(state.progress / 10)}
+              max={10}
+              valueText={`${state.progress}%`}
+            />
+          </span>
+        ) : value && !broken ? (
           <img
             src={privateImageUrl(value.assetId, purpose)}
             alt={description}
             onError={() => setUnavailable(value.assetId)}
           />
-        ) : !value && fallback ? (
+        ) : !value && fallback && picture === "empty" ? (
           fallback
         ) : (
-          <span>
-            {value
-              ? "Image unavailable. Retry the preview or replace it."
-              : `Add your ${noun}`}
+          <span className="profile-image-state">
+            <Glyph
+              name={
+                picture === "error" || broken
+                  ? "x"
+                  : picture === "over"
+                    ? "download"
+                    : "upload"
+              }
+            />
+            <span>
+              {broken
+                ? "Image unavailable"
+                : picture === "over"
+                  ? "Drop it"
+                  : `Add your ${noun}`}
+            </span>
+            <span className="profile-image-formats" id={`${id}-formats`}>
+              JPEG, PNG or WebP · 5 MiB
+            </span>
           </span>
         )}
-      </div>
+        {picture === "filled" ? (
+          <span className="profile-image-edit" aria-hidden="true">
+            <Glyph name="pencil" size={16} />
+          </span>
+        ) : null}
+      </label>
+      <input
+        ref={file}
+        id={`${id}-file`}
+        type="file"
+        className="wb-visually-hidden"
+        aria-label={value ? `Replace ${noun}` : `Upload ${noun}`}
+        accept="image/jpeg,image/png,image/webp"
+        disabled={disabled || busy}
+        onChange={upload.choose}
+      />
       <div className="profile-image-actions">
         {providerPortfolioId && (
-          <button
-            type="button"
+          <Button
+            kind="ghost"
+            icon="user"
             disabled={disabled || busy}
-            onClick={() => void importPhoto()}
+            onClick={() => void upload.importPhoto()}
           >
             Use my account photo
-          </button>
+          </Button>
         )}
-        {value && unavailable === value.assetId && (
-          <button
-            type="button"
+        {broken && (
+          <Button
+            kind="ghost"
+            icon="refresh"
             disabled={disabled || busy}
             onClick={() => setUnavailable(null)}
           >
             Retry {noun} preview
-          </button>
+          </Button>
         )}
-        <label className="profile-image-file" htmlFor={`${id}-file`}>
-          {value ? `Replace ${noun}` : `Upload ${noun}`}
-        </label>
-        <input
-          ref={file}
-          id={`${id}-file`}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          disabled={disabled || busy}
-          aria-describedby={`${id}-formats`}
-          onChange={choose}
-        />
+        {value && !uncropped && (
+          <Button
+            kind="ghost"
+            icon="image"
+            disabled={disabled || busy}
+            onClick={() => void upload.cropExisting()}
+          >
+            Crop {noun}
+          </Button>
+        )}
         {value && (
-          <>
-            {!uncropped && (
-              <button
-                type="button"
-                disabled={disabled || busy}
-                onClick={() => void cropExisting()}
-              >
-                Crop {noun}
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={disabled || busy}
-              onClick={() => {
-                cancel();
-                onRemove();
-              }}
-            >
-              Remove {noun}
-              {purpose === "project" ? " image" : ""}
-            </button>
-          </>
+          <Button
+            kind="ghost"
+            icon="trash"
+            disabled={disabled || busy}
+            onClick={() => {
+              cancel();
+              onRemove();
+            }}
+          >
+            Remove {noun}
+            {purpose === "project" ? " image" : ""}
+          </Button>
         )}
       </div>
-      <p id={`${id}-formats`} className="profile-image-note">
-        JPEG, PNG or WebP. Up to 5 MiB.{" "}
-        {uncropped
-          ? "The supplied image is saved without cropping."
-          : "Only the finished crop is saved."}
-      </p>
-      {providerPortfolioId && (
-        <p className="profile-image-note">
-          Review your sign-in photo in the crop dialog. Apply crop accepts it
-          for your avatar. Cancel keeps your current image.
-        </p>
-      )}
       {value && describe && (
-        <div className="editor-field">
-          <label htmlFor={`${id}-description`}>{label} description</label>
-          <input
-            id={`${id}-description`}
-            value={description}
-            disabled={disabled}
-            onChange={(event) => onDescription(event.target.value)}
-            aria-invalid={descriptionInvalid}
-            aria-describedby={`${id}-description-note${descriptionInvalid ? ` ${id}-description-local` : ""}`}
-          />
-          <p className="profile-image-note" id={`${id}-description-note`}>
-            Describe meaningful content. Leave this empty if the image is
-            decorative.
-          </p>
-          {descriptionInvalid && (
-            <p className="editor-input-note" id={`${id}-description-local`}>
-              Unfinished input stays in this browser. The preview keeps the last
-              valid description.
-            </p>
-          )}
-        </div>
+        <Field
+          label={`${label} description`}
+          value={description}
+          disabled={disabled}
+          error={
+            descriptionInvalid
+              ? "Unfinished input stays in this browser. The preview keeps the last valid description."
+              : undefined
+          }
+          onChange={(event) => onDescription(event.target.value)}
+        />
       )}
-      <div aria-live="polite" role="status">
+      <div className="profile-image-status" aria-live="polite" role="status">
         {state.kind === "loading" && (
           <>
             <p>Opening image...</p>
-            <button type="button" onClick={cancel}>
+            <Button size="s" kind="ghost" onClick={cancel}>
               Cancel image selection
-            </button>
+            </Button>
           </>
         )}
         {state.kind === "uploading" && (
-          <>
-            <label htmlFor={`${id}-progress`}>
-              {state.progress < 100
-                ? `Uploading ${state.progress}%`
-                : "Confirming upload..."}
-            </label>
-            <progress id={`${id}-progress`} value={state.progress} max="100" />
-            <button type="button" onClick={cancel}>
-              Cancel upload
-            </button>
-          </>
+          <Button size="s" kind="ghost" onClick={cancel}>
+            Cancel upload
+          </Button>
         )}
         {state.kind === "complete" && (
           <p>Upload complete. Your draft image is ready.</p>
         )}
       </div>
       {(state.kind === "failed" || state.kind === "error") && (
-        <div role="alert">
+        <div className="profile-image-status" role="alert">
           <p>{state.message}</p>
           {state.kind === "failed" && (
             <>
-              <button
-                type="button"
+              <Button
+                size="s"
                 disabled={disabled}
-                onClick={() => void upload(state.blob)}
+                onClick={() => void upload.upload(state.blob)}
               >
                 Retry upload
-              </button>
-              <button type="button" disabled={disabled} onClick={cancel}>
+              </Button>
+              <Button
+                size="s"
+                kind="ghost"
+                disabled={disabled}
+                onClick={cancel}
+              >
                 Cancel upload
-              </button>
+              </Button>
             </>
           )}
         </div>
       )}
-      {cropDialog}
+      {upload.cropDialog}
     </section>
   );
 }

@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import {
   addSection,
+  itemAction,
+  openPanel,
   outline,
   outlineOrder,
   removeSection,
   resize,
+  settleMotion,
 } from "./shell.mjs";
 
 // The editor shell's page outline, canvas and Add section gallery
@@ -194,6 +197,28 @@ export async function checkComponentControls({
         !document.querySelector('.hw-outline-box[data-state="hover"]')?.hidden,
     );
     await page.screenshot({ path: join(evidence, "editor-shell.png") });
+    // Style and Share clear the canvas selection; Build brings it back.
+    const outlineShown = () =>
+      frame().evaluate(
+        () =>
+          !document.querySelector('.hw-outline-box[data-state="selected"]')
+            ?.hidden && !!document.querySelector("[data-editor-selected]"),
+      );
+    await openPanel(page, "Style");
+    await frame().waitForFunction(
+      () =>
+        document.querySelector('.hw-outline-box[data-state="selected"]')
+          ?.hidden && !document.querySelector("[data-editor-selected]"),
+    );
+    await openPanel(page, "Build");
+    await frame().waitForFunction(
+      (id) =>
+        document
+          .querySelector(`[data-component-id="${id}"]`)
+          ?.hasAttribute("data-editor-selected"),
+      projects,
+    );
+    assert.equal(await outlineShown(), true);
     // The top bar's scheme toggle and the preview's own toggle stay in step.
     const scheme = page.getByRole("button", { name: "Dark preview" });
     await scheme.click();
@@ -233,6 +258,7 @@ export async function checkComponentControls({
         true,
       );
       // Pointer drag of a row.
+      await settleMotion(page);
       const source = await (await outline(page))
         .getByRole("button", { name: "Projects", exact: true })
         .boundingBox();
@@ -304,6 +330,11 @@ export async function checkComponentControls({
       await page
         .getByRole("button", { name: "Remove section", exact: true })
         .click();
+      // The removal shows as a toast in the notifications region.
+      await page
+        .getByRole("region", { name: "Notifications", exact: true })
+        .getByText("Text section removed", { exact: true })
+        .waitFor();
       await flush();
       assert.deepEqual(
         (await stored()).components.map((item) => item.id),
@@ -316,6 +347,53 @@ export async function checkComponentControls({
         "true",
       );
       assert.deepEqual(await selectedInFrame(), ["profile"]);
+      // Undo on the toast brings the section back, in place and saved.
+      await page
+        .getByRole("region", { name: "Notifications", exact: true })
+        .getByRole("button", { name: "Undo", exact: true })
+        .click();
+      await page.waitForFunction(
+        (ids) =>
+          JSON.stringify(
+            [
+              ...document.querySelectorAll(
+                ".page-outline-sections [data-order-id]",
+              ),
+            ].map((row) => row.dataset.orderId),
+          ) === JSON.stringify(ids),
+        before,
+      );
+      await flush();
+      assert.deepEqual(
+        (await stored()).components.map((item) => item.id),
+        before,
+      );
+      // Ctrl+Z on the page undoes a removal too, and Shift+Ctrl+Z redoes it.
+      await removeSection(page, "My story");
+      await page
+        .getByRole("button", { name: "Remove section", exact: true })
+        .click();
+      await page.keyboard.press("Control+z");
+      await page.waitForFunction(
+        (count) =>
+          document.querySelectorAll(".page-outline-sections [data-order-id]")
+            .length === count,
+        before.length,
+      );
+      await flush();
+      assert.deepEqual(
+        (await stored()).components.map((item) => item.id),
+        before,
+      );
+      await page.keyboard.press("Control+Shift+Z");
+      await page.waitForFunction(
+        (count) =>
+          document.querySelectorAll(".page-outline-sections [data-order-id]")
+            .length === count,
+        before.length - 1,
+      );
+      await flush();
+      assert.equal((await stored()).components.length, before.length - 1);
     },
   );
   await run(
@@ -417,6 +495,54 @@ export async function checkComponentControls({
     },
   );
   await run(
+    "keyboard shortcuts switch panels, open Add section and the shortcuts list, move the section and go back",
+    async () => {
+      const page = await empty();
+      await addSection(page, "Text section");
+      await addSection(page, "Projects");
+      const before = await outlineOrder(page);
+      const region = (name) => page.getByRole("region", { name, exact: true });
+      await page.keyboard.press("Control+2");
+      await region("Style").waitFor();
+      await page.keyboard.press("Control+3");
+      await region("Share").waitFor();
+      await page.keyboard.press("Control+1");
+      await region("Build").waitFor();
+      // The preview forwards the same keys.
+      await frame().locator("[data-component-id]").first().focus();
+      await page.keyboard.press("Control+2");
+      await region("Style").waitFor();
+      await page.keyboard.press("Control+1");
+      await page.keyboard.press("Control+k");
+      const gallery = page.getByRole("dialog", {
+        name: "Add section",
+        exact: true,
+      });
+      await gallery.waitFor();
+      await page.keyboard.press("Escape");
+      await gallery.waitFor({ state: "hidden" });
+      await page.keyboard.press("Control+/");
+      const keys = page.getByRole("dialog", {
+        name: "Keyboard shortcuts",
+        exact: true,
+      });
+      await keys.waitFor();
+      await page.keyboard.press("Control+2");
+      assert.equal(await region("Style").count(), 0, "dialogs keep their keys");
+      await page.keyboard.press("Escape");
+      await keys.waitFor({ state: "hidden" });
+      // The selected section moves up, and Escape returns to the outline.
+      await page.keyboard.press("Alt+ArrowUp");
+      await flush();
+      assert.deepEqual(
+        (await stored()).components.map((item) => item.id),
+        [...before].reverse(),
+      );
+      await page.keyboard.press("Escape");
+      await region("Page").waitFor();
+    },
+  );
+  await run(
     "entry and category ordering save stable identities and graph removal explains withdrawal",
     async () => {
       await boot();
@@ -456,12 +582,8 @@ export async function checkComponentControls({
       await (await outline(getPage()))
         .getByRole("button", { name: "Skills and technologies", exact: true })
         .click();
-      await getPage()
-        .getByRole("button", { name: "Move Git up", exact: true })
-        .click();
-      await getPage()
-        .getByRole("button", { name: "Move Tools up", exact: true })
-        .click();
+      await itemAction(getPage(), "Move Git up", "Git");
+      await itemAction(getPage(), "Move Tools up", "Tools");
       await flush();
       const saved = (await stored()).components[0].data;
       assert.deepEqual(

@@ -4,7 +4,13 @@ import {
   assertPublishedProjects,
   preparePublishedProjects,
 } from "./project-controls.mjs";
-import { openChecklist, openPanel, openSection, outline } from "./shell.mjs";
+import {
+  itemAction,
+  openChecklist,
+  openPanel,
+  openSection,
+  outline,
+} from "./shell.mjs";
 import {
   assertPublishedSkills,
   preparePublishedSkills,
@@ -99,6 +105,28 @@ export async function checkPublishJourney({
           .getByText("Upload complete. Your draft image is ready.")
           .waitFor();
       }
+      // The meter counts Profile and Share as failing. Its list jumps to the
+      // avatar field and flashes it.
+      const meter = page.getByRole("button", { name: /^Readiness, / });
+      await meter.waitFor();
+      assert.equal(
+        await meter.getAttribute("aria-label"),
+        "Readiness, 3 of 5 checks passed",
+      );
+      await meter.click();
+      await page
+        .getByRole("dialog", { name: "Readiness" })
+        .getByRole("button", { name: "Complete your avatar", exact: true })
+        .click();
+      await page.waitForFunction(() => {
+        const field = document.querySelector(
+          '[data-publication-field="avatar"]',
+        );
+        return (
+          field?.contains(document.activeElement) &&
+          field.hasAttribute("data-readiness-flash")
+        );
+      });
       await upload("avatar");
       await upload("banner");
       await openPanel(page, "Share");
@@ -156,6 +184,9 @@ export async function checkPublishJourney({
         portfolio.first_editor_entered_at,
       );
 
+      // With the address reserved every check passes. The meter cheers, then
+      // hides.
+      await meter.waitFor({ state: "detached" });
       await address.fill("unfinished-");
       await (await checklist())
         .getByRole("button", { name: /^(Publish|Publish changes|Try again)$/ })
@@ -581,9 +612,7 @@ export async function checkPublishJourney({
           .getByLabel("Project title", { exact: true })
           .and(page.locator('input[value="Owner project"]')),
       });
-      await fullProject
-        .getByRole("button", { name: "Remove project", exact: true })
-        .click();
+      await itemAction(fullProject, "Remove project");
       await page
         .getByRole("button", { name: "Confirm remove project", exact: true })
         .click();

@@ -8,7 +8,7 @@ body:has(.signin) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 100svh;
-  background: var(--paper);
+  background: var(--pt-bg-page);
 }
 .signin-panel {
   display: flex;
@@ -41,7 +41,7 @@ body:has(.signin) {
   letter-spacing: -0.04em;
 }
 .signin-intro p {
-  color: var(--text-2);
+  color: var(--pt-text-secondary);
 }
 .signin-providers {
   display: flex;
@@ -55,7 +55,7 @@ body:has(.signin) {
 }
 .signin-providers .px-button:disabled {
   cursor: wait;
-  color: var(--text-2);
+  color: var(--pt-text-secondary);
 }
 .signin-providers .px-button svg,
 .signin-providers .px-button > img {
@@ -65,8 +65,8 @@ body:has(.signin) {
 
 .signin-error {
   padding: 12px 14px;
-  clip-path: var(--px-md);
-  background: var(--pink-soft);
+  clip-path: var(--pt-corner-md);
+  background: var(--pt-pink-100);
   font-size: 14px;
 }
 .signin-error p:first-child {
@@ -75,10 +75,10 @@ body:has(.signin) {
 .signin-back {
   align-self: center;
   font-size: 14px;
-  color: var(--text-2);
+  color: var(--pt-text-secondary);
 }
 .signin-back:hover {
-  color: var(--ink);
+  color: var(--pt-ink);
 }
 .signin .sr-only {
   position: absolute;

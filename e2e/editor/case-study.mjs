@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { addSection, openChecklist, openPanel, outline } from "./shell.mjs";
+import {
+  addSection,
+  itemAction,
+  openChecklist,
+  openPanel,
+  outline,
+} from "./shell.mjs";
 
 const allowed =
   '<h2>The problem</h2><p>We needed <a href="https://example.com/case">a faster build</a>.</p><ul><li><p>Measure first</p></li></ul>';
@@ -351,11 +357,8 @@ export async function checkCaseStudyJourney({
         .getByLabel("Project title", { exact: true })
         .fill("Renamed pipeline");
       assert.equal(await casePath(0), "/projects/build-pipeline");
-      await first
-        .getByText(
-          "Published. This address stays the same when you change the project title.",
-        )
-        .waitFor();
+      // A published address shows a lock and stays fixed.
+      await first.locator("[data-case-study-path][data-frozen]").waitFor();
       await publish();
       caseStudy = await read("/projects/build-pipeline");
       assert.equal(caseStudy.status, 200);
@@ -409,9 +412,7 @@ export async function checkCaseStudyJourney({
       assert.equal(caseStudy.images.length, 1);
 
       // Deleting a published project does not free its live slug yet.
-      await second
-        .getByRole("button", { name: "Remove project", exact: true })
-        .click();
+      await itemAction(second, "Remove project");
       await page
         .getByRole("button", { name: "Confirm remove project", exact: true })
         .click();

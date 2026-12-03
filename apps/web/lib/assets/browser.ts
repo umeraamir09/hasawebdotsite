@@ -365,3 +365,28 @@ export async function resolvePreviewImages({
     },
   };
 }
+
+/**
+ * Checks that private assets still exist before a draft step brings back
+ * their references. A 404 means collected; any other failure is not an
+ * answer, so the caller leaves the draft alone.
+ */
+export async function assetsAvailable(
+  ownerId: string,
+  refs: { assetId: string; kind: AssetPurpose }[],
+): Promise<"ready" | "missing" | "unreachable"> {
+  const results = await Promise.all(
+    refs.map(async ({ assetId, kind }) => {
+      const response = await fetch(privateImageUrl(assetId, kind), {
+        headers: { "X-Expected-Owner-Id": ownerId },
+        cache: "no-store",
+      }).catch(() => null);
+      await response?.body?.cancel();
+      if (!response) return "unreachable";
+      if (response.ok) return "ready";
+      return response.status === 404 ? "missing" : "unreachable";
+    }),
+  );
+  if (results.includes("unreachable")) return "unreachable";
+  return results.includes("missing") ? "missing" : "ready";
+}

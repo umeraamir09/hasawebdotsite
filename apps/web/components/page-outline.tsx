@@ -34,11 +34,19 @@ import {
   sectionIcons,
   sectionLabel,
   sectionMeta,
+  sectionSpriteUrl,
 } from "../lib/editor/sections";
 import { EditorAvatar } from "./editor-avatar";
 import { linkIcon } from "./links-editor";
 import { SectionGallery } from "./section-gallery";
-import { Icon, IconButton, type IconName, SectionRow } from "./workbench";
+import { useFlip } from "./use-flip";
+import {
+  Glyph,
+  Icon,
+  IconButton,
+  type IconName,
+  SectionRow,
+} from "./workbench";
 
 export type OutlineSelect = (
   value: PreviewSelection,
@@ -56,6 +64,8 @@ export function PageOutline({
   onSelect,
   onRemove,
   onAdded,
+  adding,
+  onAdding,
   actions,
 }: {
   controller: DraftController;
@@ -64,13 +74,21 @@ export function PageOutline({
   onSelect: OutlineSelect;
   onRemove(id: string): void;
   onAdded(id: string): void;
+  // Add section is open. The editor opens it from a shortcut too.
+  adding: boolean;
+  onAdding(open: boolean): void;
   // Extra header controls, such as the mobile sheet's close button.
   actions?: ReactNode;
 }) {
   const state = useStore(controller.store);
-  const [gallery, setGallery] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const list = useRef<HTMLOListElement>(null);
+  const dragged = useRef(false);
+  useFlip(
+    list,
+    state.working?.components.map((component) => component.id).join(" ") ?? "",
+    dragged,
+  );
   const card = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const sensors = useSensors(
@@ -129,7 +147,7 @@ export function PageOutline({
           kind="soft"
           label="Add section"
           disabled={inactive}
-          onClick={() => setGallery(true)}
+          onClick={() => onAdding(true)}
         />
         {actions}
       </div>
@@ -147,8 +165,10 @@ export function PageOutline({
         sensors={sensors}
         collisionDetection={closestCenter}
         onDragEnd={({ active, over }) => {
-          if (over && active.id !== over.id)
+          if (over && active.id !== over.id) {
+            dragged.current = true;
             move(String(active.id), String(over.id));
+          }
         }}
       >
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
@@ -164,6 +184,7 @@ export function PageOutline({
                   id={component.id}
                   label={sectionLabel(component)}
                   icon={sectionIcons[component.type]}
+                  sprite={sectionSpriteUrl(component.type)}
                   meta={sectionMeta(component)}
                   disabled={inactive}
                   selected={
@@ -172,6 +193,7 @@ export function PageOutline({
                   }
                   onClick={() => onSelect(own, "pointer")}
                   onKeyDown={keys(own)}
+                  onRemove={() => onRemove(component.id)}
                 />
               );
             })}
@@ -182,21 +204,21 @@ export function PageOutline({
         type="button"
         className="page-outline-add"
         disabled={inactive}
-        onClick={() => setGallery(true)}
+        onClick={() => onAdding(true)}
       >
-        <Icon name="plus" size={16} />
+        <Glyph name="plus" size={16} />
         Add section
       </button>
       <p role="status" className="wb-visually-hidden">
         {announcement}
       </p>
       <SectionGallery
-        open={gallery}
+        open={adding}
         controller={controller}
         disabled={inactive}
-        onClose={() => setGallery(false)}
+        onClose={() => onAdding(false)}
         onAdded={(id) => {
-          setGallery(false);
+          onAdding(false);
           onAdded(id);
           focusRow({ kind: "component", id });
         }}
@@ -282,20 +304,24 @@ function OutlineRow({
   id,
   label,
   icon,
+  sprite,
   meta,
   selected,
   disabled,
   onClick,
   onKeyDown,
+  onRemove,
 }: {
   id: string;
   label: string;
   icon: IconName;
+  sprite: string;
   meta: string | undefined;
   selected: boolean;
   disabled: boolean;
   onClick(): void;
   onKeyDown(event: KeyboardEvent<HTMLButtonElement>): void;
+  onRemove(): void;
 }) {
   const { listeners, setNodeRef, transform, transition } = useSortable({
     id,
@@ -309,6 +335,7 @@ function OutlineRow({
     <li
       ref={setNodeRef}
       style={{ transform: DndCSS.Transform.toString(transform), transition }}
+      className="page-outline-row"
       data-order-id={id}
     >
       <SectionRow
@@ -316,11 +343,19 @@ function OutlineRow({
         name={label}
         aria-label={label}
         icon={icon}
+        sprite={sprite}
         meta={meta}
         selected={selected}
         aria-keyshortcuts="ArrowUp ArrowDown Alt+ArrowUp Alt+ArrowDown Delete"
         onClick={onClick}
         onKeyDown={onKeyDown}
+      />
+      <IconButton
+        className="page-outline-remove"
+        icon="trash"
+        label={`Remove ${label}`}
+        disabled={disabled}
+        onClick={onRemove}
       />
     </li>
   );

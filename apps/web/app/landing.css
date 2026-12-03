@@ -1,32 +1,13 @@
 /* Entry page, Figma page 553:2 ("pixel town"): desktop 555:2, phone 573:2,
    open menu 579:2. Tokens come from "Foundations / Pixel town" (613:6) and
-   the controls from "UI library / Pixel town" (605:104).
+   the controls from "UI library / Pixel town" (605:104). Colors, corners,
+   shadows and font stacks are the shared `--pt-*` tokens in
+   components/pixel/pixel.css; this file keeps only the entry page's own
+   values.
 
    Motion: `[data-motion="on"]` (set by LandingMotion unless reduced motion
    applies) arms the reveal states; without it every element shows in its
    finished state. Ambient loops only run under no-preference. */
-
-@font-face {
-  font-family: "Host Grotesk";
-  font-style: normal;
-  font-weight: 300 800;
-  font-display: swap;
-  src: url("../fonts/host-grotesk/HostGrotesk-Variable.ttf") format("truetype");
-}
-@font-face {
-  font-family: "Geist Mono";
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url("../fonts/geist-mono/geist-mono-variable.ttf") format("truetype");
-}
-@font-face {
-  font-family: "Silkscreen";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("../fonts/silkscreen/Silkscreen-Bold.ttf") format("truetype");
-}
 
 :root:has(.landing) {
   scroll-behavior: smooth;
@@ -42,156 +23,23 @@ body:has(.landing) {
 }
 
 .landing {
-  --ink: #151515;
-  --paper: #ffffff;
-  --surface: #f4f4f0;
-  --raised: #f7f8f5;
-  --fill: #e9e8e2;
-  --fill-hover: #dfded7;
-  --chip: #eef0ea;
-  --text-2: #6f6f6f;
+  /* Colors the Figma foundations do not have. */
   --text-3: #8a8a86;
-  --answer: #3f4a33;
-  --lime: #c4f25c;
-  --lime-soft: #eef9d9;
-  --lime-muted: #ddf3b4;
-  --green: #7fd13b;
-  --moss: #3d8a1f;
   --violet: #8753f0;
-  --violet-600: #7a4dff;
-  --violet-soft: #e2d4fc;
   --lavender: #f1eaff;
-  --plum: #2d1a3d;
-  --pink: #ff9bd2;
-  --pink-soft: #ffe1f2;
-  --sky: #7fd3ff;
-  --sky-soft: #bfe9ff;
-  --navy: #1d4a63;
-  --yellow: #ffdf5e;
-  --cream: #fff8e7;
-  --sans: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --mono: "Geist Mono", ui-monospace, "SFMono-Regular", monospace;
-  --pixel: "Silkscreen", var(--mono);
   --gutter: max(20px, calc((100% - 1120px) / 2));
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  /* Stepped pixel corners, cut by clip-path. sm: one 2px step (buttons,
-     pills, chips); md: 2px steps to 6px (fields, rows, popovers); lg: a
-     4px stair to 8px (cards, panels, frames). */
-  --px-sm: polygon(
-    0 4px,
-    2px 4px,
-    2px 2px,
-    4px 2px,
-    4px 0,
-    calc(100% - 4px) 0,
-    calc(100% - 4px) 2px,
-    calc(100% - 2px) 2px,
-    calc(100% - 2px) 4px,
-    100% 4px,
-    100% calc(100% - 4px),
-    calc(100% - 2px) calc(100% - 4px),
-    calc(100% - 2px) calc(100% - 2px),
-    calc(100% - 4px) calc(100% - 2px),
-    calc(100% - 4px) 100%,
-    4px 100%,
-    4px calc(100% - 2px),
-    2px calc(100% - 2px),
-    2px calc(100% - 4px),
-    0 calc(100% - 4px)
-  );
-  --px-md: polygon(
-    0 6px,
-    2px 6px,
-    2px 2px,
-    6px 2px,
-    6px 0,
-    calc(100% - 6px) 0,
-    calc(100% - 6px) 2px,
-    calc(100% - 2px) 2px,
-    calc(100% - 2px) 6px,
-    100% 6px,
-    100% calc(100% - 6px),
-    calc(100% - 2px) calc(100% - 6px),
-    calc(100% - 2px) calc(100% - 2px),
-    calc(100% - 6px) calc(100% - 2px),
-    calc(100% - 6px) 100%,
-    6px 100%,
-    6px calc(100% - 2px),
-    2px calc(100% - 2px),
-    2px calc(100% - 6px),
-    0 calc(100% - 6px)
-  );
-  --px-lg: polygon(
-    0 8px,
-    2px 8px,
-    2px 4px,
-    4px 4px,
-    4px 2px,
-    8px 2px,
-    8px 0,
-    calc(100% - 8px) 0,
-    calc(100% - 8px) 2px,
-    calc(100% - 4px) 2px,
-    calc(100% - 4px) 4px,
-    calc(100% - 2px) 4px,
-    calc(100% - 2px) 8px,
-    100% 8px,
-    100% calc(100% - 8px),
-    calc(100% - 2px) calc(100% - 8px),
-    calc(100% - 2px) calc(100% - 4px),
-    calc(100% - 4px) calc(100% - 4px),
-    calc(100% - 4px) calc(100% - 2px),
-    calc(100% - 8px) calc(100% - 2px),
-    calc(100% - 8px) 100%,
-    8px 100%,
-    8px calc(100% - 2px),
-    4px calc(100% - 2px),
-    4px calc(100% - 4px),
-    2px calc(100% - 4px),
-    2px calc(100% - 8px),
-    0 calc(100% - 8px)
-  );
-  --px-xl: polygon(
-    0 16px,
-    4px 16px,
-    4px 8px,
-    8px 8px,
-    8px 4px,
-    16px 4px,
-    16px 0,
-    calc(100% - 16px) 0,
-    calc(100% - 16px) 4px,
-    calc(100% - 8px) 4px,
-    calc(100% - 8px) 8px,
-    calc(100% - 4px) 8px,
-    calc(100% - 4px) 16px,
-    100% 16px,
-    100% calc(100% - 16px),
-    calc(100% - 4px) calc(100% - 16px),
-    calc(100% - 4px) calc(100% - 8px),
-    calc(100% - 8px) calc(100% - 8px),
-    calc(100% - 8px) calc(100% - 4px),
-    calc(100% - 16px) calc(100% - 4px),
-    calc(100% - 16px) 100%,
-    16px 100%,
-    16px calc(100% - 4px),
-    8px calc(100% - 4px),
-    8px calc(100% - 8px),
-    4px calc(100% - 8px),
-    4px calc(100% - 16px),
-    0 calc(100% - 16px)
-  );
   /* A 2px ink outline around whatever shape the element's children cut. */
-  --ink-outline: drop-shadow(2px 0 0 var(--ink))
-    drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink))
-    drop-shadow(0 -2px 0 var(--ink));
+  --ink-outline: drop-shadow(2px 0 0 var(--pt-ink))
+    drop-shadow(-2px 0 0 var(--pt-ink)) drop-shadow(0 2px 0 var(--pt-ink))
+    drop-shadow(0 -2px 0 var(--pt-ink));
   position: relative;
   min-height: 100vh;
   overflow-x: clip;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--sans);
+  background: var(--pt-bg-page);
+  color: var(--pt-ink);
+  font-family: var(--pt-font-sans);
   font-size: 16px;
   line-height: 1.5;
   letter-spacing: -0.01em;
@@ -216,7 +64,7 @@ body:has(.landing) {
   min-width: 0;
 }
 .landing :where(a, button, input, summary, label, [tabindex]):focus-visible {
-  outline: 3px solid var(--violet-600);
+  outline: 3px solid var(--pt-violet-600);
   outline-offset: 3px;
 }
 :where(.landing) .sprite {
@@ -238,10 +86,10 @@ body:has(.landing) {
   height: 37px;
   padding: 0 16px;
   border: 0;
-  clip-path: var(--px-sm);
-  background: var(--ink);
+  clip-path: var(--pt-corner-sm);
+  background: var(--pt-ink);
   color: #fff;
-  font: 500 14px / 1 var(--sans);
+  font: 500 14px / 1 var(--pt-font-sans);
   letter-spacing: -0.005em;
   white-space: nowrap;
   cursor: pointer;
@@ -264,33 +112,33 @@ body:has(.landing) {
   translate: 0 2px;
 }
 .px-button[data-style="primary"]:hover {
-  background: var(--lime);
-  color: var(--ink);
+  background: var(--pt-lime-500);
+  color: var(--pt-ink);
 }
 .px-button[data-style="secondary"] {
-  background: var(--fill);
-  color: var(--ink);
+  background: var(--pt-bg-fill);
+  color: var(--pt-ink);
 }
 .px-button[data-style="secondary"]:hover {
-  background: var(--fill-hover);
+  background: var(--pt-bg-fill-hover);
 }
 .px-button[data-style="outline"] {
   clip-path: none;
   background: transparent;
-  color: var(--ink);
+  color: var(--pt-ink);
   isolation: isolate;
-  filter: drop-shadow(0 3px 0 var(--ink));
+  filter: drop-shadow(0 3px 0 var(--pt-ink));
 }
 .px-button[data-style="outline"]::before,
 .px-button[data-style="outline"]::after {
   content: "";
   position: absolute;
   z-index: -1;
-  clip-path: var(--px-sm);
+  clip-path: var(--pt-corner-sm);
 }
 .px-button[data-style="outline"]::before {
   inset: 0;
-  background: var(--ink);
+  background: var(--pt-ink);
 }
 .px-button[data-style="outline"]::after {
   inset: 2px;
@@ -298,10 +146,10 @@ body:has(.landing) {
   transition: background-color 160ms ease;
 }
 .px-button[data-style="outline"]:hover::after {
-  background: var(--lime-soft);
+  background: var(--pt-lime-100);
 }
 .px-button[data-style="outline"]:active {
-  filter: drop-shadow(0 1px 0 var(--ink));
+  filter: drop-shadow(0 1px 0 var(--pt-ink));
 }
 
 .px-tag {
@@ -309,10 +157,10 @@ body:has(.landing) {
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  clip-path: var(--px-sm);
-  background: var(--lime);
-  color: var(--ink);
-  font: 500 12px / 1.2 var(--mono);
+  clip-path: var(--pt-corner-sm);
+  background: var(--pt-lime-500);
+  color: var(--pt-ink);
+  font: 500 12px / 1.2 var(--pt-font-mono);
   letter-spacing: 0;
   transition:
     translate 200ms var(--ease-out),
@@ -320,7 +168,7 @@ body:has(.landing) {
 }
 a.px-tag:hover {
   translate: 0 -2px;
-  background: var(--lime-muted);
+  background: var(--pt-lime-300);
 }
 
 .live-dot {
@@ -328,7 +176,7 @@ a.px-tag:hover {
   flex: none;
   width: 8px;
   height: 8px;
-  background: var(--green);
+  background: var(--pt-green-500);
 }
 @media (prefers-reduced-motion: no-preference) {
   .live-dot {
@@ -337,12 +185,13 @@ a.px-tag:hover {
 }
 @keyframes live-pulse {
   50% {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 35%, transparent);
+    box-shadow: 0 0 0 3px
+      color-mix(in srgb, var(--pt-green-500) 35%, transparent);
   }
 }
 
 .your-name[data-typed="true"] {
-  color: var(--violet-600);
+  color: var(--pt-violet-600);
 }
 
 .section {
@@ -372,7 +221,7 @@ a.px-tag:hover {
   padding-bottom: 4px;
 }
 .section-aside p {
-  color: var(--text-2);
+  color: var(--pt-text-secondary);
   font-size: 14px;
   line-height: 1.55;
 }
@@ -446,7 +295,7 @@ a.px-tag:hover {
 .landing-nav-links a {
   position: relative;
   padding: 6px 0;
-  color: var(--text-2);
+  color: var(--pt-text-secondary);
   transition: color 160ms ease;
 }
 .landing-nav-links a::after {
@@ -456,14 +305,14 @@ a.px-tag:hover {
   right: 0;
   bottom: 0;
   height: 3px;
-  background: var(--lime);
+  background: var(--pt-lime-500);
   scale: 0 1;
   transform-origin: left;
   transition: scale 280ms var(--ease-out);
 }
 .landing-nav-links a:hover,
 .landing-nav-links a[aria-current] {
-  color: var(--ink);
+  color: var(--pt-ink);
 }
 .landing-nav-links a[aria-current]::after,
 .landing-nav-links a:hover::after {
@@ -478,7 +327,7 @@ a.px-tag:hover {
   font-size: 14px;
 }
 .landing-nav-signin:hover {
-  text-decoration: underline 2px var(--lime);
+  text-decoration: underline 2px var(--pt-lime-500);
   text-underline-offset: 4px;
 }
 .landing-nav-toggle {
@@ -508,7 +357,7 @@ a.px-tag:hover {
   align-items: center;
   gap: 14px;
   padding: 16px 0;
-  border-bottom: 1px solid var(--chip);
+  border-bottom: 1px solid var(--pt-bg-chip);
   font-size: 34px;
   font-weight: 500;
   letter-spacing: -0.05em;
@@ -569,7 +418,7 @@ a.px-tag:hover {
   height: 61px;
   padding: 6px 6px 6px 16px;
   isolation: isolate;
-  filter: drop-shadow(0 4px 0 var(--ink));
+  filter: drop-shadow(0 4px 0 var(--pt-ink));
   transition: filter 160ms ease;
 }
 .address-start-row::before,
@@ -577,11 +426,11 @@ a.px-tag:hover {
   content: "";
   position: absolute;
   z-index: -1;
-  clip-path: var(--px-md);
+  clip-path: var(--pt-corner-md);
 }
 .address-start-row::before {
   inset: 0;
-  background: var(--ink);
+  background: var(--pt-ink);
 }
 .address-start-row::after {
   inset: 2px;
@@ -589,7 +438,7 @@ a.px-tag:hover {
   transition: background-color 160ms ease;
 }
 .address-start-row:focus-within::after {
-  background: var(--lime-soft);
+  background: var(--pt-lime-100);
 }
 .address-start-row:has([aria-invalid="true"])::after {
   background: #ffe4df;
@@ -600,7 +449,7 @@ a.px-tag:hover {
   min-width: 0;
   align-items: baseline;
   overflow: hidden;
-  font: 500 20px / 1 var(--mono);
+  font: 500 20px / 1 var(--pt-font-mono);
   letter-spacing: 0;
   cursor: text;
 }
@@ -631,8 +480,8 @@ a.px-tag:hover {
   border: 0;
   outline: none;
   background: transparent;
-  color: var(--ink);
-  caret-color: var(--violet-600);
+  color: var(--pt-ink);
+  caret-color: var(--pt-violet-600);
 }
 .landing .address-start-name input:focus-visible {
   /* The field clips the input's outline to a bar over the suffix; the
@@ -640,14 +489,14 @@ a.px-tag:hover {
   outline: none;
 }
 .address-start-name input::placeholder {
-  color: var(--ink);
+  color: var(--pt-ink);
 }
 .address-start-field[data-ghost="true"] input::placeholder {
   color: transparent;
 }
 .address-start-ghost {
   pointer-events: none;
-  color: var(--ink);
+  color: var(--pt-ink);
 }
 .address-start-caret {
   display: inline-block;
@@ -655,7 +504,7 @@ a.px-tag:hover {
   height: 1.05em;
   margin-left: 1px;
   vertical-align: -0.15em;
-  background: var(--violet-600);
+  background: var(--pt-violet-600);
   animation: caret 1s steps(2, jump-none) infinite;
 }
 @keyframes caret {
@@ -675,7 +524,7 @@ a.px-tag:hover {
 }
 .address-start-help {
   color: var(--help-color, var(--text-3));
-  font: 400 11px / 1.4 var(--mono);
+  font: 400 11px / 1.4 var(--pt-font-mono);
   letter-spacing: 0;
   text-align: center;
 }
@@ -775,7 +624,7 @@ a.px-tag:hover {
 .hero-lead {
   max-width: 574px;
   margin: 18px 0 30px;
-  color: var(--text-2);
+  color: var(--pt-text-secondary);
   font-size: 18px;
   line-height: 1.5;
 }
@@ -836,14 +685,14 @@ a.px-tag:hover {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  clip-path: var(--px-xl);
+  clip-path: var(--pt-corner-xl);
   scale: calc(1.08 - var(--p, 0) * 0.08);
 }
 .hero-stage-frame::after {
   content: "";
   position: absolute;
   inset: 0;
-  clip-path: var(--px-xl);
+  clip-path: var(--pt-corner-xl);
   pointer-events: none;
 }
 .hero-neighbours {
@@ -890,11 +739,11 @@ a.px-tag:hover {
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
-  clip-path: var(--px-sm);
+  clip-path: var(--pt-corner-sm);
   background: #fff;
-  font: 400 13px / 1 var(--mono);
+  font: 400 13px / 1 var(--pt-font-mono);
   letter-spacing: 0;
-  filter: drop-shadow(0 4px 0 var(--ink));
+  filter: drop-shadow(0 4px 0 var(--pt-ink));
 }
 .hero-toast strong {
   font-weight: 600;
@@ -943,7 +792,7 @@ a.px-tag:hover {
   flex: none;
   height: 48px;
   padding: 0 16px;
-  font: 400 11px / 1 var(--mono);
+  font: 400 11px / 1 var(--pt-font-mono);
   letter-spacing: 0;
   color: var(--text-3);
 }
@@ -954,21 +803,21 @@ a.px-tag:hover {
 .hero-browser-dots span {
   width: 9px;
   height: 9px;
-  background: var(--pink-soft);
+  background: var(--pt-pink-100);
 }
 .hero-browser-dots span:nth-child(2) {
-  background: var(--yellow);
+  background: var(--pt-yellow-400);
 }
 .hero-browser-dots span:nth-child(3) {
-  background: var(--lime);
+  background: var(--pt-lime-500);
 }
 .hero-browser-url {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  background: var(--chip);
-  color: var(--ink);
+  background: var(--pt-bg-chip);
+  color: var(--pt-ink);
   font-size: 12px;
 }
 .hero-browser-label {
@@ -988,7 +837,7 @@ a.px-tag:hover {
   --site-pink: #ff8fc8;
   padding: 0 7% 40px;
   color: var(--site-ink);
-  font-family: "Preview DM Sans", var(--sans);
+  font-family: "Preview DM Sans", var(--pt-font-sans);
   letter-spacing: 0;
   translate: 0 calc(clamp(0, (var(--p, 0) - 0.42) * 2.2, 1) * -480px);
 }
@@ -1000,7 +849,7 @@ a.px-tag:hover {
   font-size: 12px;
 }
 .hero-site-logo {
-  font: 500 15px / 1 var(--mono);
+  font: 500 15px / 1 var(--pt-font-mono);
 }
 .hero-site-links {
   display: flex;
@@ -1051,16 +900,16 @@ a.px-tag:hover {
 }
 .hero-site-cursor svg {
   width: 16px;
-  fill: var(--lime);
-  stroke: var(--ink);
+  fill: var(--pt-lime-500);
+  stroke: var(--pt-ink);
   stroke-width: 1.4;
 }
 .hero-site-cursor span {
   margin-top: 14px;
   padding: 4px 8px;
-  background: var(--ink);
+  background: var(--pt-ink);
   color: #fff;
-  font: 500 11px / 1 var(--mono);
+  font: 500 11px / 1 var(--pt-font-mono);
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -1165,7 +1014,7 @@ a.px-tag:hover {
   gap: 18px;
   margin-top: 10px;
   color: var(--site-muted);
-  font: 400 10px / 1 var(--mono);
+  font: 400 10px / 1 var(--pt-font-mono);
 }
 .hero-site-meta > span {
   display: inline-flex;
@@ -1210,7 +1059,7 @@ a.px-tag:hover {
 .hero-site-graph-count {
   margin: 4px 0 12px;
   color: var(--site-muted);
-  font: 400 10px / 1 var(--mono);
+  font: 400 10px / 1 var(--pt-font-mono);
 }
 .hero-site-cells {
   display: grid;
@@ -1276,7 +1125,7 @@ a.px-tag:hover {
 .hero-site-projects span {
   margin-left: 4px;
   color: var(--site-muted);
-  font: 400 10px / 1 var(--mono);
+  font: 400 10px / 1 var(--pt-font-mono);
 }
 .town-avatar {
   position: relative;
@@ -1410,7 +1259,7 @@ a.px-tag:hover {
 .tape[data-tape="0"] {
   top: 70px;
   z-index: 1;
-  background: var(--lime);
+  background: var(--pt-lime-500);
   rotate: 2deg;
 }
 .tape[data-tape="1"] {
@@ -1449,20 +1298,20 @@ a.px-tag:hover {
   align-items: center;
   gap: 22px;
   padding-right: 22px;
-  color: color-mix(in srgb, var(--ink) 58%, transparent);
-  font: 400 22px / 1 var(--mono);
+  color: color-mix(in srgb, var(--pt-ink) 58%, transparent);
+  font: 400 22px / 1 var(--pt-font-mono);
   letter-spacing: 0;
   white-space: nowrap;
 }
 .tape-item strong {
-  color: var(--ink);
+  color: var(--pt-ink);
   font-weight: 500;
 }
 .tape-item .sprite {
   width: 26px;
 }
 .tape-item[data-you] strong .your-name[data-typed="false"] {
-  color: var(--ink);
+  color: var(--pt-ink);
 }
 
 /* ---------- Statement ---------- */
@@ -1480,7 +1329,7 @@ a.px-tag:hover {
 }
 .statement-word {
   --w: clamp(0, var(--p, 1) * 1.25 * var(--n) - var(--i), 1);
-  color: color-mix(in srgb, var(--ink) calc(var(--w) * 100%), #d8d8d2);
+  color: color-mix(in srgb, var(--pt-ink) calc(var(--w) * 100%), #d8d8d2);
 }
 .statement-sprite {
   --w: clamp(0, var(--p, 1) * 1.25 * var(--n) - var(--i), 1);
@@ -1505,7 +1354,7 @@ a.px-tag:hover {
 .street-scene {
   position: relative;
   aspect-ratio: 2 / 1;
-  clip-path: var(--px-lg);
+  clip-path: var(--pt-corner-lg);
 }
 .street-art {
   position: absolute;
@@ -1532,17 +1381,17 @@ a.px-tag:hover {
   content: "";
   width: 4px;
   height: 22px;
-  background: var(--ink);
+  background: var(--pt-ink);
 }
 .street-sign {
   display: grid;
   justify-items: center;
   gap: 3px;
   padding: 8px 10px;
-  clip-path: var(--px-sm);
-  background: var(--sign, var(--lime));
-  color: var(--ink);
-  font: 500 13px / 1 var(--mono);
+  clip-path: var(--pt-corner-sm);
+  background: var(--sign, var(--pt-lime-500));
+  color: var(--pt-ink);
+  font: 500 13px / 1 var(--pt-font-mono);
   letter-spacing: 0;
   white-space: nowrap;
   box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.12);
@@ -1551,7 +1400,7 @@ a.px-tag:hover {
     rotate 260ms var(--ease-spring);
 }
 .street-sign span {
-  color: color-mix(in srgb, var(--ink) 55%, transparent);
+  color: color-mix(in srgb, var(--pt-ink) 55%, transparent);
   font-size: 10px;
   font-weight: 400;
 }
@@ -1561,7 +1410,7 @@ a.street-sign:focus-visible {
   rotate: -3deg;
 }
 .street-signs li:nth-child(1) {
-  --sign: var(--lime);
+  --sign: var(--pt-lime-500);
 }
 .street-signs li:nth-child(2) {
   --sign: #cdbbff;
@@ -1578,7 +1427,7 @@ a.street-sign:focus-visible {
 .street-sign[data-you] {
   clip-path: none;
   background: #fff;
-  outline: 2px dashed var(--ink);
+  outline: 2px dashed var(--pt-ink);
   outline-offset: -2px;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -1613,10 +1462,10 @@ a.street-sign:focus-visible {
 .neighbour-card {
   position: relative;
   padding: 8px 8px 16px;
-  clip-path: var(--px-lg);
+  clip-path: var(--pt-corner-lg);
   background: var(--pv-surface);
   color: var(--pv-text);
-  font-family: "Preview DM Sans", var(--sans);
+  font-family: "Preview DM Sans", var(--pt-font-sans);
   letter-spacing: 0;
   scroll-margin-top: 120px;
   transition:
@@ -1668,7 +1517,7 @@ a.street-sign:focus-visible {
   gap: 8px;
   margin-top: 18px;
   color: var(--pv-text);
-  font: 500 10px / 1 var(--mono);
+  font: 500 10px / 1 var(--pt-font-mono);
 }
 .neighbour-meta > span {
   display: inline-flex;
@@ -1692,7 +1541,7 @@ a.street-sign:focus-visible {
   margin: 0 auto;
   padding: 100px 40px 110px;
   overflow: hidden;
-  clip-path: var(--px-xl);
+  clip-path: var(--pt-corner-xl);
   background: var(--violet);
 }
 .blocks-bits span {
@@ -1822,7 +1671,7 @@ a.street-sign:focus-visible {
 .block-studs span {
   width: 22%;
   height: 16px;
-  clip-path: var(--px-sm);
+  clip-path: var(--pt-corner-sm);
   background: var(--block);
   box-shadow:
     inset 0 4px 0 rgb(255 255 255 / 0.45),
@@ -1833,7 +1682,7 @@ a.street-sign:focus-visible {
   display: block;
   height: 100%;
   padding: 22px 22px 18px;
-  clip-path: var(--px-sm);
+  clip-path: var(--pt-corner-sm);
   background: var(--block);
   box-shadow:
     inset 5px 5px 0 rgb(255 255 255 / 0.4),
@@ -1866,7 +1715,7 @@ a.street-sign:focus-visible {
   position: absolute;
   left: 22px;
   bottom: 18px;
-  font: 500 11px / 1 var(--mono);
+  font: 500 11px / 1 var(--pt-font-mono);
   letter-spacing: 0;
 }
 .block-description {
@@ -1878,9 +1727,9 @@ a.street-sign:focus-visible {
   width: fit-content;
   max-width: calc(100% - 36px);
   padding: 6px 8px;
-  background: var(--ink);
+  background: var(--pt-ink);
   color: #fff;
-  font: 500 11px / 1.35 var(--mono);
+  font: 500 11px / 1.35 var(--pt-font-mono);
   letter-spacing: 0;
   opacity: 0;
   translate: 0 6px;
@@ -1908,14 +1757,14 @@ a.street-sign:focus-visible {
 }
 .block-cursor svg {
   width: 18px;
-  fill: var(--lime);
-  stroke: var(--ink);
+  fill: var(--pt-lime-500);
+  stroke: var(--pt-ink);
   stroke-width: 1.4;
 }
 .block-cursor span {
   padding: 4px 8px;
-  background: var(--lime);
-  font: 500 12px / 1 var(--mono);
+  background: var(--pt-lime-500);
+  font: 500 12px / 1 var(--pt-font-mono);
   letter-spacing: 0;
 }
 
@@ -1967,10 +1816,10 @@ a.street-sign:focus-visible {
   display: grid;
   width: 100%;
   padding: 6px 6px 14px;
-  clip-path: var(--px-lg);
+  clip-path: var(--pt-corner-lg);
   background: var(--pv-surface);
   color: var(--pv-text);
-  font-family: "Preview DM Sans", var(--sans);
+  font-family: "Preview DM Sans", var(--pt-font-sans);
   letter-spacing: 0;
   transition:
     translate 280ms var(--ease-spring),
@@ -1990,7 +1839,7 @@ a.street-sign:focus-visible {
   filter: var(--ink-outline);
 }
 .outfit:has(input:focus-visible) .outfit-card {
-  outline: 3px solid var(--violet-600);
+  outline: 3px solid var(--pt-violet-600);
   outline-offset: -3px;
 }
 .outfit-banner {
@@ -2047,7 +1896,7 @@ a.street-sign:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: 400 12px / 1 var(--mono);
+  font: 400 12px / 1 var(--pt-font-mono);
   letter-spacing: 0;
 }
 .outfit-swatch {
@@ -2066,7 +1915,7 @@ a.street-sign:focus-visible {
   gap: 20px;
   margin-top: 44px;
   padding: 40px;
-  clip-path: var(--px-xl);
+  clip-path: var(--pt-corner-xl);
   background: var(--lavender);
   container-type: inline-size;
 }
@@ -2089,7 +1938,7 @@ a.street-sign:focus-visible {
 }
 .style-preview {
   padding: 16px 16px 24px;
-  clip-path: var(--px-lg);
+  clip-path: var(--pt-corner-lg);
   background: var(--pv-page);
   color: var(--pv-text);
   letter-spacing: 0;
@@ -2193,14 +2042,14 @@ a.street-sign:focus-visible {
   align-content: start;
   gap: 24px;
   padding: 26px 24px;
-  clip-path: var(--px-lg);
+  clip-path: var(--pt-corner-lg);
   background: #fff;
 }
 .style-controls legend,
 .style-hue label {
   margin-bottom: 10px;
   color: var(--text-3);
-  font: 400 11px / 1 var(--mono);
+  font: 400 11px / 1 var(--pt-font-mono);
   letter-spacing: 0;
 }
 .style-themes,
@@ -2217,22 +2066,22 @@ a.street-sign:focus-visible {
   gap: 8px;
   min-height: 62px;
   padding: 8px 8px 8px 10px;
-  clip-path: var(--px-sm);
-  background: var(--surface);
-  font: 400 11px / 1 var(--mono);
+  clip-path: var(--pt-corner-sm);
+  background: var(--pt-bg-surface);
+  font: 400 11px / 1 var(--pt-font-mono);
   letter-spacing: 0;
   cursor: pointer;
   transition: background-color 160ms ease;
 }
 .style-tile:hover {
-  background: var(--fill);
+  background: var(--pt-bg-fill);
 }
 .style-tile:has(input:checked) {
   background: var(--lavender);
-  box-shadow: inset 0 0 0 2px var(--ink);
+  box-shadow: inset 0 0 0 2px var(--pt-ink);
 }
 .style-tile:has(input:focus-visible) {
-  outline: 3px solid var(--violet-600);
+  outline: 3px solid var(--pt-violet-600);
   outline-offset: -3px;
 }
 .style-theme-swatch {
@@ -2289,13 +2138,13 @@ a.street-sign:focus-visible {
   height: 28px;
   margin-top: -7px;
   appearance: none;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--pt-ink);
   background: #fff;
 }
 .style-hue input::-moz-range-thumb {
   width: 8px;
   height: 24px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--pt-ink);
   border-radius: 0;
   background: #fff;
 }
@@ -2303,9 +2152,9 @@ a.street-sign:focus-visible {
   flex: none;
   width: 34px;
   height: 34px;
-  clip-path: var(--px-sm);
+  clip-path: var(--pt-corner-sm);
   background: transparent;
-  outline: 2px dashed var(--fill-hover);
+  outline: 2px dashed var(--pt-bg-fill-hover);
   outline-offset: -2px;
   transition: background-color 200ms ease;
 }
@@ -2336,26 +2185,26 @@ a.street-sign:focus-visible {
   justify-self: start;
   gap: 2px;
   padding: 4px;
-  clip-path: var(--px-sm);
-  background: var(--surface);
+  clip-path: var(--pt-corner-sm);
+  background: var(--pt-bg-surface);
 }
 .style-modes label {
   position: relative;
   padding: 9px 18px;
-  font: 400 12px / 1 var(--mono);
+  font: 400 12px / 1 var(--pt-font-mono);
   letter-spacing: 0;
   cursor: pointer;
-  clip-path: var(--px-sm);
+  clip-path: var(--pt-corner-sm);
   transition:
     background-color 200ms ease,
     color 200ms ease;
 }
 .style-modes label:has(input:checked) {
-  background: var(--ink);
+  background: var(--pt-ink);
   color: #fff;
 }
 .style-modes label:has(input:focus-visible) {
-  outline: 3px solid var(--violet-600);
+  outline: 3px solid var(--pt-violet-600);
 }
 .style-cursor {
   position: absolute;
@@ -2370,8 +2219,8 @@ a.street-sign:focus-visible {
 }
 .style-cursor svg {
   width: 18px;
-  fill: var(--lime);
-  stroke: var(--ink);
+  fill: var(--pt-lime-500);
+  stroke: var(--pt-ink);
   stroke-width: 1.4;
 }
 .style-cursor span {
@@ -2379,8 +2228,8 @@ a.street-sign:focus-visible {
   top: 22px;
   right: 6px;
   padding: 5px 8px;
-  background: var(--lime);
-  font: 500 12px / 1 var(--mono);
+  background: var(--pt-lime-500);
+  font: 500 12px / 1 var(--pt-font-mono);
   letter-spacing: 0;
   white-space: nowrap;
   animation: label-pop 400ms var(--ease-spring);
@@ -2408,14 +2257,14 @@ a.street-sign:focus-visible {
   position: relative;
   display: grid;
   padding-bottom: 0.08em;
-  font: 700 clamp(180px, 26vw, 380px) / 0.9 var(--pixel);
+  font: 700 clamp(180px, 26vw, 380px) / 0.9 var(--pt-font-pixel);
   letter-spacing: -0.02em;
 }
 .cost-amount > span {
   grid-area: 1 / 1;
 }
 .cost-amount-shadow {
-  color: var(--ink);
+  color: var(--pt-ink);
   translate: 0.035em 0.035em;
 }
 .cost-amount-fill {
@@ -2430,7 +2279,7 @@ a.street-sign:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 10px 28px;
-  font: 400 11px / 1 var(--mono);
+  font: 400 11px / 1 var(--pt-font-mono);
   letter-spacing: 0;
 }
 .cost-facts li {
@@ -2442,13 +2291,13 @@ a.street-sign:focus-visible {
   content: "";
   width: 8px;
   height: 8px;
-  background: var(--green);
+  background: var(--pt-green-500);
 }
 .cost-facts [data-color="sky"]::before {
   background: #33b3f5;
 }
 .cost-facts [data-color="pink"]::before {
-  background: var(--pink);
+  background: var(--pt-pink-400);
 }
 .receipt-stage {
   position: relative;
@@ -2461,7 +2310,7 @@ a.street-sign:focus-visible {
   background: #fff;
   rotate: -3deg;
   filter: drop-shadow(0 3px 4px #1a143324) drop-shadow(0 18px 30px #1a14331a);
-  font: 400 12px / 1 var(--mono);
+  font: 400 12px / 1 var(--pt-font-mono);
   letter-spacing: 0;
   mask:
     linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat,
@@ -2469,13 +2318,13 @@ a.street-sign:focus-visible {
     bottom / 14px 10px repeat-x;
 }
 .receipt-brand {
-  font: 700 22px / 1 var(--pixel);
+  font: 700 22px / 1 var(--pt-font-pixel);
   text-align: center;
   text-transform: uppercase;
 }
 .receipt-for {
   margin-top: 12px;
-  color: var(--text-2);
+  color: var(--pt-text-secondary);
   font-size: 11px;
   text-align: center;
 }
@@ -2503,7 +2352,7 @@ a.street-sign:focus-visible {
   justify-content: space-between;
   padding: 18px 0 16px;
   border-bottom: 2px dashed #cfcfca;
-  font: 700 20px / 1 var(--pixel);
+  font: 700 20px / 1 var(--pt-font-pixel);
   text-transform: uppercase;
 }
 .receipt-total span:last-child {
@@ -2518,7 +2367,7 @@ a.street-sign:focus-visible {
 .receipt-barcode span {
   flex: none;
   width: 2px;
-  background: var(--ink);
+  background: var(--pt-ink);
 }
 .receipt-barcode [data-bar="2"] {
   width: 4px;
@@ -2528,7 +2377,7 @@ a.street-sign:focus-visible {
 }
 .receipt-thanks {
   margin-top: 12px;
-  color: var(--text-2);
+  color: var(--pt-text-secondary);
   text-align: center;
 }
 .receipt-star {
@@ -2542,9 +2391,9 @@ a.street-sign:focus-visible {
   right: 22px;
   bottom: -12px;
   padding: 7px 12px;
-  clip-path: var(--px-sm);
-  background: var(--lime);
-  font: 500 13px / 1 var(--mono);
+  clip-path: var(--pt-corner-sm);
+  background: var(--pt-lime-500);
+  font: 500 13px / 1 var(--pt-font-mono);
   rotate: 6deg;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -2600,7 +2449,7 @@ a.street-sign:focus-visible {
   position: relative;
   aspect-ratio: 1120 / 374;
   overflow: hidden;
-  clip-path: var(--px-lg);
+  clip-path: var(--pt-corner-lg);
 }
 .road-art {
   position: absolute;
@@ -2616,9 +2465,9 @@ a.street-sign:focus-visible {
   place-items: center;
   width: 34px;
   height: 34px;
-  clip-path: var(--px-sm);
+  clip-path: var(--pt-corner-sm);
   background: #fff;
-  font: 700 18px / 1 var(--pixel);
+  font: 700 18px / 1 var(--pt-font-pixel);
   translate: -50% 0;
   transition:
     background-color 300ms ease,
@@ -2648,10 +2497,10 @@ a.street-sign:focus-visible {
   align-items: center;
   gap: 6px;
   padding: 7px 10px;
-  clip-path: var(--px-sm);
-  background: var(--ink);
+  clip-path: var(--pt-corner-sm);
+  background: var(--pt-ink);
   color: #fff;
-  font: 700 16px / 1 var(--pixel);
+  font: 700 16px / 1 var(--pt-font-pixel);
   text-transform: uppercase;
   translate: -50% 0;
 }
@@ -2679,14 +2528,14 @@ a.street-sign:focus-visible {
   gap: 10px;
   min-height: 198px;
   padding: 20px 18px;
-  clip-path: var(--px-lg);
-  background: var(--surface);
+  clip-path: var(--pt-corner-lg);
+  background: var(--pt-bg-surface);
   transition:
     background-color 400ms ease,
     translate 400ms var(--ease-spring);
 }
 .how-step-number {
-  font: 700 22px / 1 var(--pixel);
+  font: 700 22px / 1 var(--pt-font-pixel);
 }
 .how-step h3 {
   font-size: 18px;
@@ -2698,9 +2547,9 @@ a.street-sign:focus-visible {
   top: 20px;
   right: 18px;
   padding: 4px 7px;
-  background: var(--fill);
-  color: var(--text-2);
-  font: 500 10px / 1 var(--mono);
+  background: var(--pt-bg-fill);
+  color: var(--pt-text-secondary);
+  font: 500 10px / 1 var(--pt-font-mono);
   letter-spacing: 0;
 }
 .how-step-body {
@@ -2708,7 +2557,7 @@ a.street-sign:focus-visible {
   justify-items: start;
   gap: 8px;
   margin-top: 8px;
-  font: 500 12px / 1 var(--mono);
+  font: 500 12px / 1 var(--pt-font-mono);
   letter-spacing: 0;
 }
 .step-address {
@@ -2718,12 +2567,12 @@ a.street-sign:focus-visible {
   font-size: 13px;
 }
 .step-address strong {
-  color: var(--ink);
+  color: var(--pt-ink);
   font-weight: 500;
 }
 .step-available {
   padding: 4px 7px;
-  background: var(--lime);
+  background: var(--pt-lime-500);
   font-size: 11px;
 }
 .step-profile {
@@ -2736,7 +2585,7 @@ a.street-sign:focus-visible {
   height: 48px;
   object-fit: cover;
   object-position: top;
-  background: var(--lime);
+  background: var(--pt-lime-500);
 }
 .step-profile-lines {
   display: grid;
@@ -2745,7 +2594,7 @@ a.street-sign:focus-visible {
 .step-profile-lines span {
   width: 68px;
   height: 4px;
-  background: var(--ink);
+  background: var(--pt-ink);
 }
 .step-profile-lines span:nth-child(2) {
   width: 56px;
@@ -2762,18 +2611,18 @@ a.street-sign:focus-visible {
   background: #fff;
 }
 .step-links [data-on] {
-  background: var(--ink);
+  background: var(--pt-ink);
   color: #fff;
 }
 .step-link-url {
-  color: var(--text-2);
+  color: var(--pt-text-secondary);
   font-weight: 400;
 }
 .step-publish {
   padding: 9px 12px;
-  background: var(--ink);
+  background: var(--pt-ink);
   color: #fff;
-  font: 500 13px / 1 var(--sans);
+  font: 500 13px / 1 var(--pt-font-sans);
 }
 .step-live {
   display: inline-flex;
@@ -2786,8 +2635,8 @@ a.street-sign:focus-visible {
   align-items: center;
   gap: 10px 22px;
   margin-top: 36px;
-  color: var(--text-2);
-  font: 400 12px / 1 var(--mono);
+  color: var(--pt-text-secondary);
+  font: 400 12px / 1 var(--pt-font-mono);
   letter-spacing: 0;
 }
 .how-optional > span {
@@ -2808,7 +2657,7 @@ a.street-sign:focus-visible {
   background: rgb(255 255 255 / 0.7);
 }
 .landing[data-motion="on"] .how-track .how-step {
-  background: var(--raised);
+  background: var(--pt-bg-surface-raised);
 }
 .landing[data-motion="on"] .how-track .how-step .how-step-body {
   opacity: 0.35;
@@ -2845,7 +2694,7 @@ a.street-sign:focus-visible {
   .how-track:is([data-stage="4"], [data-stage="5"])
   :is(.road-sign[data-step="4"]) {
   scale: 1.12;
-  background: var(--lime);
+  background: var(--pt-lime-500);
 }
 .landing[data-motion="on"]
   .how-track:is(
@@ -2870,7 +2719,7 @@ a.street-sign:focus-visible {
 .landing[data-motion="on"]
   .how-track:is([data-stage="4"], [data-stage="5"])
   .how-step[data-step="4"] {
-  background: var(--surface);
+  background: var(--pt-bg-surface);
   translate: 0 -6px;
 }
 .landing[data-motion="on"]
@@ -2952,7 +2801,7 @@ a.street-sign:focus-visible {
   margin: 0 auto;
   padding: 100px 40px 70px;
   overflow: hidden;
-  clip-path: var(--px-xl);
+  clip-path: var(--pt-corner-xl);
   background: linear-gradient(#5ec8ff, #c4ebff);
   text-align: center;
 }
@@ -3067,7 +2916,7 @@ a.street-sign:focus-visible {
   padding: 44px 36px 44px 42px;
   background: #fdf6e4;
   rotate: 3deg;
-  filter: drop-shadow(10px 10px 0 var(--navy));
+  filter: drop-shadow(10px 10px 0 var(--pt-navy-800));
   text-align: left;
   font-family: "Preview Lora", Georgia, serif;
   font-style: italic;
@@ -3105,11 +2954,11 @@ a.street-sign:focus-visible {
 .postcard-address p > span:first-child {
   margin-right: 8px;
   color: var(--text-3);
-  font: 400 11px / 1 var(--mono);
+  font: 400 11px / 1 var(--pt-font-mono);
   font-style: normal;
 }
 .postcard-address strong {
-  font: 500 16px / 1 var(--mono);
+  font: 500 16px / 1 var(--pt-font-mono);
   font-style: normal;
 }
 .postcard-postmark {
@@ -3123,7 +2972,7 @@ a.street-sign:focus-visible {
   border: 3px solid #a98ee8;
   border-radius: 50%;
   color: #a98ee8;
-  font: 700 12px / 1.2 var(--pixel);
+  font: 700 12px / 1.2 var(--pt-font-pixel);
   font-style: normal;
   text-align: center;
   text-transform: uppercase;
@@ -3137,10 +2986,10 @@ a.street-sign:focus-visible {
   justify-items: center;
   width: 92px;
   padding: 10px 8px 6px;
-  background: var(--pink-soft);
+  background: var(--pt-pink-100);
   outline: 5px dotted #fff;
   outline-offset: -2px;
-  font: 700 14px / 1 var(--pixel);
+  font: 700 14px / 1 var(--pt-font-pixel);
   font-style: normal;
 }
 .postcard-stamp .sprite {
@@ -3162,9 +3011,9 @@ a.street-sign:focus-visible {
   z-index: 1;
   padding: 7px 12px;
   background: #fff;
-  font: 500 13px / 1 var(--mono);
+  font: 500 13px / 1 var(--pt-font-mono);
   letter-spacing: 0;
-  filter: drop-shadow(0 4px 0 var(--navy));
+  filter: drop-shadow(0 4px 0 var(--pt-navy-800));
   white-space: nowrap;
 }
 .share-tags li:nth-child(1) {
@@ -3187,13 +3036,13 @@ a.street-sign:focus-visible {
   right: -5%;
   top: 14%;
   rotate: -5deg;
-  background: var(--lime);
+  background: var(--pt-lime-500);
 }
 .share-tags li:nth-child(5) {
   right: -3%;
   top: 60%;
   rotate: 4deg;
-  background: var(--yellow);
+  background: var(--pt-yellow-400);
 }
 @media (prefers-reduced-motion: no-preference) {
   .share-tags li {
@@ -3247,7 +3096,7 @@ a.street-sign:focus-visible {
   align-items: center;
   gap: 8px;
   margin-right: 8px;
-  font: 500 13px / 1 var(--mono);
+  font: 500 13px / 1 var(--pt-font-mono);
   letter-spacing: 0;
 }
 .share-bar .px-button svg {
@@ -3260,9 +3109,9 @@ a.street-sign:focus-visible {
   top: -36px;
   translate: -50% 0;
   padding: 6px 10px;
-  background: var(--ink);
+  background: var(--pt-ink);
   color: #fff;
-  font: 500 12px / 1 var(--mono);
+  font: 500 12px / 1 var(--pt-font-mono);
 }
 .share-bar-toast:empty {
   display: none;
@@ -3283,7 +3132,7 @@ a.street-sign:focus-visible {
   gap: 14px;
 }
 .questions-side p {
-  color: var(--text-2);
+  color: var(--pt-text-secondary);
   font-size: 15px;
 }
 .questions-cat {
@@ -3301,13 +3150,13 @@ a.street-sign:focus-visible {
   gap: 8px;
 }
 .faq details {
-  clip-path: var(--px-md);
-  background: var(--surface);
+  clip-path: var(--pt-corner-md);
+  background: var(--pt-bg-surface);
   transition: background-color 200ms ease;
   interpolate-size: allow-keywords;
 }
 .faq details[open] {
-  background: var(--lime-soft);
+  background: var(--pt-lime-100);
 }
 .faq details::details-content {
   block-size: 0;
@@ -3335,7 +3184,7 @@ a.street-sign:focus-visible {
   display: none;
 }
 .faq summary:hover {
-  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  background: color-mix(in srgb, var(--pt-ink) 4%, transparent);
 }
 .faq-mark {
   position: relative;
@@ -3351,7 +3200,7 @@ a.street-sign:focus-visible {
   top: 5px;
   width: 12px;
   height: 2px;
-  background: var(--ink);
+  background: var(--pt-ink);
   transition: rotate 260ms var(--ease-out);
 }
 .faq-mark::after {
@@ -3362,7 +3211,7 @@ a.street-sign:focus-visible {
 }
 .faq-answer {
   padding: 0 18px 18px;
-  color: var(--answer);
+  color: var(--pt-text-answer);
   font-size: 15px;
   line-height: 1.5;
 }
@@ -3404,7 +3253,7 @@ a.street-sign:focus-visible {
   font-size: 20px;
 }
 .move-in {
-  --help-color: color-mix(in srgb, var(--ink) 60%, transparent);
+  --help-color: color-mix(in srgb, var(--pt-ink) 60%, transparent);
 }
 .move-in-crowd {
   position: absolute;
@@ -3463,7 +3312,7 @@ a.street-sign:focus-visible {
 }
 .landing-footer-top > div p {
   margin-top: 16px;
-  color: var(--text-2);
+  color: var(--pt-text-secondary);
   font-size: 14px;
 }
 .landing-footer nav {
@@ -3479,16 +3328,16 @@ a.street-sign:focus-visible {
 .landing-footer nav p {
   margin-bottom: 4px;
   color: var(--text-3);
-  font: 400 11px / 1 var(--mono);
+  font: 400 11px / 1 var(--pt-font-mono);
 }
 .landing-footer nav a:hover {
-  text-decoration: underline 2px var(--lime);
+  text-decoration: underline 2px var(--pt-lime-500);
   text-underline-offset: 4px;
 }
 .landing-footer-note {
   margin-top: 56px;
   color: var(--text-3);
-  font: 400 11px / 1.5 var(--mono);
+  font: 400 11px / 1.5 var(--pt-font-mono);
   letter-spacing: 0;
 }
 /* The street tiles at its own scale, so wide screens get more houses
@@ -3598,25 +3447,25 @@ a.street-sign:focus-visible {
     padding: 0 14px;
     align-items: center;
     isolation: isolate;
-    filter: drop-shadow(0 4px 0 var(--ink));
+    filter: drop-shadow(0 4px 0 var(--pt-ink));
   }
   .address-start-field::before,
   .address-start-field::after {
     content: "";
     position: absolute;
     z-index: -1;
-    clip-path: var(--px-md);
+    clip-path: var(--pt-corner-md);
   }
   .address-start-field::before {
     inset: 0;
-    background: var(--ink);
+    background: var(--pt-ink);
   }
   .address-start-field::after {
     inset: 2px;
     background: #fff;
   }
   .address-start-field:focus-within::after {
-    background: var(--lime-soft);
+    background: var(--pt-lime-100);
   }
   .address-start .px-button {
     flex: 1 1 100%;

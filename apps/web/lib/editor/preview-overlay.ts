@@ -104,6 +104,11 @@ export const createEditorOverlay: PreviewOverlayFactory = ({ root, act }) => {
   let selected: HTMLElement | null = null;
   let hovered: HTMLElement | null = null;
   let frame = 0;
+  // The outline slides to a newly selected section. `data-snap` turns the
+  // CSS transition on for a moment, so scrolling and resizing still move it
+  // without lag.
+  let snapped: HTMLElement | null = null;
+  let snapTimer: ReturnType<typeof setTimeout> | undefined;
   // A keyboard move keeps focus on the moved section once it re-renders.
   let refocus: string | null = null;
 
@@ -147,11 +152,13 @@ export const createEditorOverlay: PreviewOverlayFactory = ({ root, act }) => {
       borderRadius: `${parseFloat(getComputedStyle(section).borderTopLeftRadius) + PAD}px`,
     });
     setTag(tag, section);
-    // Above the box when there is room, otherwise inside its top edge.
-    const above = top - GAP - 20 >= 0;
+    // The tag sits inside the box's top edge, so it never covers the
+    // portfolio's header or the section above. The actions go above the box
+    // when there is room.
+    const above = top - GAP - 34 >= 0;
     Object.assign(tag.style, {
-      left: `${left}px`,
-      top: `${above ? top - GAP - 20 : top + GAP}px`,
+      left: `${left + GAP + 2}px`,
+      top: `${top + GAP + 2}px`,
     });
     return { left, top, right, above };
   }
@@ -160,6 +167,17 @@ export const createEditorOverlay: PreviewOverlayFactory = ({ root, act }) => {
     if (!active) return;
     selected = find(selection);
     if (hovered && !hovered.isConnected) hovered = null;
+    if (selected !== snapped) {
+      snapped = selected;
+      if (selected) {
+        selectedBox.dataset.snap = selectedTag.dataset.snap = "";
+        clearTimeout(snapTimer);
+        snapTimer = setTimeout(() => {
+          delete selectedBox.dataset.snap;
+          delete selectedTag.dataset.snap;
+        }, 220);
+      }
+    }
     const box = place(selectedBox, selectedTag, selected);
     place(hoverBox, hoverTag, hovered === selected ? null : hovered);
     const id = selected?.dataset.componentId;
@@ -264,8 +282,20 @@ export const createEditorOverlay: PreviewOverlayFactory = ({ root, act }) => {
   addEventListener("resize", schedule);
   return {
     select(value, showActions) {
-      active = true;
+      active = value !== null;
       selection = value;
+      if (!active) {
+        hovered = null;
+        for (const part of [
+          hoverBox,
+          selectedBox,
+          hoverTag,
+          selectedTag,
+          toolbar,
+        ])
+          part.hidden = true;
+        return;
+      }
       actions = showActions;
       layout();
     },
@@ -278,6 +308,7 @@ export const createEditorOverlay: PreviewOverlayFactory = ({ root, act }) => {
     },
     dispose() {
       cancelAnimationFrame(frame);
+      clearTimeout(snapTimer);
       resize.disconnect();
       root.removeEventListener("pointerover", hover);
       root.removeEventListener("pointerleave", leave);

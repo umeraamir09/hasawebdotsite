@@ -5,6 +5,7 @@ import type {
   PreviewIdentity,
   PreviewScheme,
   PreviewSelection,
+  PreviewShortcut,
 } from "@hasaweb/components/browser";
 import type { DraftDoc, PublicationIssue } from "@hasaweb/schema";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -26,12 +27,15 @@ import {
   removeEditorComponent,
 } from "../lib/editor/components";
 import { withdrawGraphAccess } from "../lib/editor/github-graph";
+import { historyKey } from "../lib/editor/history-keys";
 import {
   activeSelection,
   moveTarget,
   sectionLabel,
   sectionTitle,
 } from "../lib/editor/sections";
+import { shortcutKey } from "../lib/editor/shortcuts";
+import { redoEdit, undoEdit } from "../lib/editor/undo";
 import {
   siteHost,
   usePublicationSite,
@@ -49,20 +53,27 @@ import { EditorFields } from "./editor-fields";
 import { EditorPreview, type PreviewDevice } from "./editor-preview";
 import { PageOutline } from "./page-outline";
 import {
+  type ChecklistRow,
   PublicationChecklist,
   PublicationCorrection,
   SitePill,
 } from "./publication-checklist";
+import { ReadinessMeter } from "./readiness-meter";
 import { ComponentRemovalDialog } from "./section-removal-dialog";
 import { SharingControls } from "./sharing-controls";
+import { ShortcutsDialog } from "./shortcuts-dialog";
 import { SignInMethods } from "./sign-in-methods";
+import { useRemovalToast } from "./use-removal-toast";
 import {
   Button,
-  Icon,
+  Glyph,
+  type GlyphName,
   IconButton,
-  type IconName,
   Popover,
   SegmentedControl,
+  StatusPill,
+  ToastProvider,
+  useToast,
 } from "./workbench";
 import "./account-menu.css";
 import "./editor.css";
@@ -115,13 +126,15 @@ function Session({
   if (deleted) return <AccountDeleted elsewhere={deleted === "elsewhere"} />;
   if (!recovery) return <AccountOpening label="Opening your editor..." />;
   return (
-    <Workspace
-      recovery={recovery}
-      owner={scope}
-      previewDocument={previewDocument}
-      onSignOut={onSignOut}
-      onDeleted={() => setDeleted("here")}
-    />
+    <ToastProvider>
+      <Workspace
+        recovery={recovery}
+        owner={scope}
+        previewDocument={previewDocument}
+        onSignOut={onSignOut}
+        onDeleted={() => setDeleted("here")}
+      />
+    </ToastProvider>
   );
 }
 type ScopeProps = {
@@ -146,6 +159,8 @@ function Scope({
   const controller = recoveryState.controller;
   const state = useStore(controller.store);
   const compact = useCompact();
+  const toast = useToast();
+  const removed = useRemovalToast(controller);
   const [selection, setSelection] = useState<PreviewSelection>({
     kind: "profile",
   });
@@ -194,7 +209,15 @@ function Scope({
   const device = deviceChoice ?? (compact ? "mobile" : "desktop");
   const [scheme, setScheme] = useState<PreviewScheme | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [help, setHelp] = useState(false);
   const [issueCount, setIssueCount] = useState(0);
+  const [readiness, setReadiness] = useState<{
+    rows: ChecklistRow[];
+    hasMoreIssues: boolean;
+  } | null>(null);
+  // The saved draft differs from the live site, or nothing is live yet.
+  const [changed, setChanged] = useState(false);
   const site = usePublicationSite(controller);
   const [removing, setRemoving] = useState<string | null>(null);
   const [correction, setCorrection] = useState<{
@@ -240,6 +263,14 @@ function Scope({
     }
   }
   const draft = state.working;
+  // A save that fails also shows in the top bar; the toast tells the owner
+  // when they are looking at the page.
+  const lastStatus = useRef(state.status);
+  useEffect(() => {
+    if (lastStatus.current !== state.status && state.status === "failed")
+      toast({ message: "Couldn't save your changes", tone: "error" });
+    lastStatus.current = state.status;
+  }, [state.status, toast]);
   const active = activeSelection(draft, selection);
   const selected =
     active.kind === "component"
@@ -252,6 +283,29 @@ function Scope({
     recoveryState.busy ||
     !draft ||
     state.error === "owner_changed";
+  // Ctrl/Cmd+Z undoes and Shift+Ctrl/Cmd+Z redoes the last draft change.
+  // The preview forwards the same keys. A blur ends the typing step.
+  const replay = useRef<(direction: "undo" | "redo") => void>(() => {});
+  replay.current = (direction) => {
+    if (disabled) return;
+    void (direction === "undo" ? undoEdit(controller) : redoEdit(controller));
+  };
+  useEffect(() => {
+    const keys = (event: KeyboardEvent) => {
+      if (document.querySelector("dialog[open], [aria-modal=true]")) return;
+      const direction = historyKey(event);
+      if (!direction) return;
+      event.preventDefault();
+      replay.current(direction);
+    };
+    const blur = () => controller.history.seal();
+    document.addEventListener("keydown", keys);
+    document.addEventListener("focusout", blur);
+    return () => {
+      document.removeEventListener("keydown", keys);
+      document.removeEventListener("focusout", blur);
+    };
+  }, [controller]);
   const sheetOpen = compact && sheet;
   function openPanel(next: Panel, nextView?: BuildView) {
     setPanel(next);
@@ -259,6 +313,77 @@ function Scope({
     if (compact) {
       setSheet(true);
       setPublishOpen(false);
+    }
+  }
+  function openIssue(issue: PublicationIssue) {
+    setPublishOpen(false);
+    const target =
+      issue.path[0] === "seo" || issue.path[0] === "requestedSubdomain"
+        ? "share"
+        : issue.path[0] === "appearance"
+          ? "style"
+          : "build";
+    openPanel(target, target === "build" ? "edit" : undefined);
+    const index =
+      issue.path[0] === "components" && typeof issue.path[1] === "number"
+        ? issue.path[1]
+        : null;
+    const component = index === null ? undefined : draft?.components[index];
+    setSelection(
+      component ? { kind: "component", id: component.id } : { kind: "profile" },
+    );
+    if (
+      (issue.code === "catalog" && issue.path[0] !== "appearance") ||
+      component ||
+      issue.path[1] === "faceReveal" ||
+      issue.path[0] === "seo"
+    )
+      setCorrection({
+        issue,
+        componentId: component?.id ?? null,
+        target: issue.path.map((part, position) => {
+          const value =
+            typeof part === "number"
+              ? getAt(draft, issue.path.slice(0, position + 1))
+              : undefined;
+          return value &&
+            typeof value === "object" &&
+            "id" in value &&
+            typeof value.id === "string"
+            ? { id: value.id }
+            : part;
+        }),
+      });
+    else {
+      setCorrection(null);
+      requestAnimationFrame(() => {
+        const key =
+          issue.path[0] === "requestedSubdomain"
+            ? "address"
+            : issue.path[0] === "links"
+              ? "links"
+              : String(issue.path[1]);
+        const control = document.querySelector<HTMLElement>(
+          `[data-publication-field="${key}"]`,
+        );
+        const scroller = control?.closest(".editor-panel, .editor-publish");
+        if (control && scroller instanceof HTMLElement) {
+          const next =
+            control.getBoundingClientRect().top -
+            scroller.getBoundingClientRect().top +
+            scroller.scrollTop -
+            (scroller.clientHeight - control.offsetHeight) / 2;
+          scroller.scrollTo({ top: next });
+        }
+        (
+          control?.querySelector<HTMLElement>("input,textarea,button") ??
+          control
+        )?.focus({ preventScroll: true });
+        if (control) {
+          control.dataset.readinessFlash = "";
+          setTimeout(() => delete control.dataset.readinessFlash, 1400);
+        }
+      });
     }
   }
   // Moves focus to the new view's first control: the back button of an
@@ -359,6 +484,59 @@ function Scope({
     if (previous?.isConnected) previous.focus();
   }, [sheetOpen]);
   const closeSheet = () => setSheet(false);
+  // Keyboard shortcuts, from the page and forwarded from the preview.
+  const run = useRef<(shortcut: PreviewShortcut) => void>(() => {});
+  run.current = (shortcut) => {
+    if (document.querySelector("dialog[open], [aria-modal=true]")) return;
+    switch (shortcut) {
+      case "build":
+      case "style":
+      case "share":
+        setPublishOpen(false);
+        openPanel(shortcut);
+        break;
+      case "add":
+        if (disabled) break;
+        setPublishOpen(false);
+        openPanel("build", "page");
+        setAdding(true);
+        break;
+      case "publish":
+        setSheet(false);
+        setPublishOpen(true);
+        break;
+      case "device":
+        setDevice(device === "desktop" ? "mobile" : "desktop");
+        break;
+      case "help":
+        setHelp(true);
+        break;
+      case "back":
+        if (sheetOpen) break;
+        if (publishOpen) {
+          setPublishOpen(false);
+          publishTrigger()?.focus();
+        } else if (panel === "build" && view === "edit") {
+          setView("page");
+          focusView("page");
+        }
+        break;
+      case "up":
+      case "down":
+        if (selected) act(shortcut, selected.id);
+        break;
+    }
+  };
+  useEffect(() => {
+    const keys = (event: KeyboardEvent) => {
+      const shortcut = shortcutKey(event);
+      if (!shortcut) return;
+      event.preventDefault();
+      run.current(shortcut);
+    };
+    document.addEventListener("keydown", keys);
+    return () => document.removeEventListener("keydown", keys);
+  }, []);
   const sheetClose = compact ? (
     <IconButton icon="x" label="Close" onClick={closeSheet} />
   ) : null;
@@ -372,7 +550,13 @@ function Scope({
       <header className="editor-topbar" inert={sheetOpen}>
         <div className="editor-topbar-start">
           <a className="editor-mark" href="/">
-            <span aria-hidden="true">h</span>
+            {/* biome-ignore lint/performance/noImgElement: a fixed 32 px pixel sprite from public/landing/town. */}
+            <img
+              src="/landing/town/s_house.webp"
+              alt=""
+              width={32}
+              height={32}
+            />
             <span className="wb-visually-hidden">hasaweb.site home</span>
           </a>
           <button
@@ -384,7 +568,7 @@ function Scope({
               {siteHost(site.site, draft?.requestedSubdomain) ?? "hasaweb.site"}
             </span>
             <SitePill status={site.site?.status} />
-            <Icon name="chevron-down" size={14} />
+            <Glyph name="chevron-down" size={14} />
           </button>
         </div>
         <div className="editor-canvas-controls">
@@ -417,11 +601,17 @@ function Scope({
             target="_blank"
             rel="noopener"
           >
-            <Icon name="arrow-up-right" size={16} />
+            <Glyph name="arrow-up-right" size={16} />
             Preview
           </a>
+          <ReadinessMeter
+            readiness={readiness}
+            draft={draft}
+            disabled={disabled}
+            onOpen={openIssue}
+          />
           <Button
-            kind="primary"
+            kind={changed ? "accent" : "primary"}
             size={compact ? "s" : "m"}
             className="editor-publish-trigger"
             aria-expanded={publishOpen}
@@ -461,82 +651,19 @@ function Scope({
             open={publishOpen}
             site={site}
             onIssues={setIssueCount}
-            onPublished={() => setPublicationKey(crypto.randomUUID())}
-            onOpen={(issue) => {
-              setPublishOpen(false);
-              const target =
-                issue.path[0] === "seo" ||
-                issue.path[0] === "requestedSubdomain"
-                  ? "share"
-                  : issue.path[0] === "appearance"
-                    ? "style"
-                    : "build";
-              openPanel(target, target === "build" ? "edit" : undefined);
-              const index =
-                issue.path[0] === "components" &&
-                typeof issue.path[1] === "number"
-                  ? issue.path[1]
-                  : null;
-              const component =
-                index === null ? undefined : draft?.components[index];
-              setSelection(
-                component
-                  ? { kind: "component", id: component.id }
-                  : { kind: "profile" },
+            onChanged={setChanged}
+            onPublished={() => {
+              setPublicationKey(crypto.randomUUID());
+              const host = siteHost(
+                site.site,
+                controller.store.getState().working?.requestedSubdomain,
               );
-              if (
-                (issue.code === "catalog" && issue.path[0] !== "appearance") ||
-                component ||
-                issue.path[1] === "faceReveal" ||
-                issue.path[0] === "seo"
-              )
-                setCorrection({
-                  issue,
-                  componentId: component?.id ?? null,
-                  target: issue.path.map((part, position) => {
-                    const value =
-                      typeof part === "number"
-                        ? getAt(draft, issue.path.slice(0, position + 1))
-                        : undefined;
-                    return value &&
-                      typeof value === "object" &&
-                      "id" in value &&
-                      typeof value.id === "string"
-                      ? { id: value.id }
-                      : part;
-                  }),
-                });
-              else {
-                setCorrection(null);
-                requestAnimationFrame(() => {
-                  const key =
-                    issue.path[0] === "requestedSubdomain"
-                      ? "address"
-                      : issue.path[0] === "links"
-                        ? "links"
-                        : String(issue.path[1]);
-                  const control = document.querySelector<HTMLElement>(
-                    `[data-publication-field="${key}"]`,
-                  );
-                  const scroller = control?.closest(
-                    ".editor-panel, .editor-publish",
-                  );
-                  if (control && scroller instanceof HTMLElement) {
-                    const next =
-                      control.getBoundingClientRect().top -
-                      scroller.getBoundingClientRect().top +
-                      scroller.scrollTop -
-                      (scroller.clientHeight - control.offsetHeight) / 2;
-                    scroller.scrollTo({ top: next });
-                  }
-                  (
-                    control?.querySelector<HTMLElement>(
-                      "input,textarea,button",
-                    ) ?? control
-                  )?.focus({ preventScroll: true });
-                });
-              }
+              toast({
+                message: host ? `you're live at ${host}` : "you're live",
+              });
             }}
+            onOpen={openIssue}
+            onReadiness={setReadiness}
           />
         </section>
       </header>
@@ -557,11 +684,12 @@ function Scope({
             onDeleted={onDeleted}
             onSignOut={onSignOut ? () => void signOut() : undefined}
             signingOut={signingOut}
+            onShortcuts={() => setHelp(true)}
           />
         </nav>
       )}
       {compact && (
-        <div className="editor-legacy editor-notices" inert={sheetOpen}>
+        <div className="editor-notices" inert={sheetOpen}>
           <DraftRecovery recovery={recovery} />
         </div>
       )}
@@ -589,17 +717,15 @@ function Scope({
       >
         {compact && <span className="editor-sheet-handle" aria-hidden="true" />}
         {correction && (
-          <div className="editor-legacy">
-            <PublicationCorrection
-              controller={controller}
-              key={JSON.stringify(correction)}
-              issue={correction.issue}
-              componentId={correction.componentId}
-              target={correction.target}
-              disabled={disabled}
-              onClose={() => setCorrection(null)}
-            />
-          </div>
+          <PublicationCorrection
+            controller={controller}
+            key={JSON.stringify(correction)}
+            issue={correction.issue}
+            componentId={correction.componentId}
+            target={correction.target}
+            disabled={disabled}
+            onClose={() => setCorrection(null)}
+          />
         )}
         {panel === "build" ? (
           view === "page" ? (
@@ -612,7 +738,16 @@ function Scope({
                 choose(value, from === "keyboard" ? "keyboard" : "outline")
               }
               onRemove={setRemoving}
-              onAdded={(id) => choose({ kind: "component", id }, "outline")}
+              adding={adding}
+              onAdding={setAdding}
+              onAdded={(id) => {
+                const added = controller.store
+                  .getState()
+                  .working?.components.find((item) => item.id === id);
+                if (added)
+                  toast({ message: `${sectionTitle(added.type)} added` });
+                choose({ kind: "component", id }, "outline");
+              }}
             />
           ) : (
             <div className="editor-section-editor">
@@ -634,6 +769,7 @@ function Scope({
                 disabled={disabled}
                 publicationKey={publicationKey}
                 githubNotice={githubNotice}
+                openItem={correctionItem(correction?.target)}
               />
             </div>
           )
@@ -655,11 +791,7 @@ function Scope({
             )}
           </>
         )}
-        {!compact && (
-          <div className="editor-legacy">
-            <DraftRecovery recovery={recovery} />
-          </div>
-        )}
+        {!compact && <DraftRecovery recovery={recovery} />}
       </section>
       {draft &&
         !["unauthorized", "owner_changed"].includes(state.error ?? "") && (
@@ -668,12 +800,18 @@ function Scope({
               owner={owner}
               draft={draft}
               documentUrl={previewDocument}
-              selection={active}
+              // Style and Share do not edit a section, so the canvas
+              // drops its outline while they are open.
+              selection={
+                panel === "build" || (compact && !sheet) ? active : null
+              }
               onSelect={(value) => choose(value, "canvas")}
               device={device}
               scheme={scheme}
               onScheme={setScheme}
               onAction={act}
+              onHistory={(direction) => replay.current(direction)}
+              onShortcut={(shortcut) => run.current(shortcut)}
               canvasActions={!compact}
               reveal={reveal}
             />
@@ -738,7 +876,7 @@ function Scope({
                 target="_blank"
                 rel="noopener"
               >
-                <Icon name="arrow-up-right" />
+                <Glyph name="arrow-up-right" />
                 Preview
               </a>
               <Account
@@ -750,36 +888,41 @@ function Scope({
                 onDeleted={onDeleted}
                 onSignOut={onSignOut ? () => void signOut() : undefined}
                 signingOut={signingOut}
+                onShortcuts={() => setHelp(true)}
                 compact
               />
             </nav>
           )}
         </div>
       )}
+      <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
       {removal && (
-        <div className="editor-legacy">
-          <ComponentRemovalDialog
-            disabled={disabled}
-            withdrawal={removal.type === "github"}
-            title={sectionTitle(removal.type)}
-            onCancel={() => setRemoving(null)}
-            onRemove={async () => {
-              // Private access goes first, at once and without Publish. A
-              // failure keeps the section so nothing claims a removal.
-              if (removal.type === "github") await withdrawGraphAccess();
-              if (
-                !removeEditorComponent(controller, removal.id, {
-                  accessWithdrawn: removal.type === "github",
-                })
-              )
-                return;
-              if (active.kind === "component" && active.id === removal.id)
-                setSelection({ kind: "profile" });
-              setDocked(false);
-              setRemoving(null);
-            }}
-          />
-        </div>
+        <ComponentRemovalDialog
+          disabled={disabled}
+          withdrawal={removal.type === "github"}
+          title={sectionTitle(removal.type)}
+          onCancel={() => setRemoving(null)}
+          onRemove={async () => {
+            // Private access goes first, at once and without Publish. A
+            // failure keeps the section so nothing claims a removal.
+            if (removal.type === "github") await withdrawGraphAccess();
+            if (
+              !removeEditorComponent(controller, removal.id, {
+                accessWithdrawn: removal.type === "github",
+              })
+            )
+              return;
+            // A GitHub section cannot come back: its access is withdrawn.
+            if (removal.type === "github") {
+              controller.history.clear();
+              toast({ message: `${sectionTitle(removal.type)} removed` });
+            } else removed(`${sectionTitle(removal.type)} removed`);
+            if (active.kind === "component" && active.id === removal.id)
+              setSelection({ kind: "profile" });
+            setDocked(false);
+            setRemoving(null);
+          }}
+        />
       )}
     </main>
   );
@@ -793,9 +936,9 @@ const panelLabels: Record<Panel, string> = {
   style: "Style",
   share: "Share",
 };
-const railIcons: Record<Panel, IconName> = {
-  build: "layers",
-  style: "palette",
+const railIcons: Record<Panel, GlyphName> = {
+  build: "layout",
+  style: "sparkle",
   share: "globe",
 };
 
@@ -830,7 +973,7 @@ function RailItems({
       aria-pressed={panel === item}
       onClick={() => onPanel(item)}
     >
-      <Icon name={railIcons[item]} />
+      <Glyph name={railIcons[item]} />
       {panelLabels[item]}
     </button>
   ));
@@ -845,6 +988,7 @@ function Account({
   onDeleted,
   onSignOut,
   signingOut,
+  onShortcuts,
   compact = false,
 }: {
   draft: DraftDoc | null | undefined;
@@ -855,6 +999,7 @@ function Account({
   onDeleted(): void;
   onSignOut: (() => void) | undefined;
   signingOut: boolean;
+  onShortcuts(): void;
   compact?: boolean;
 }) {
   const avatar = draft?.profile.avatar;
@@ -914,20 +1059,31 @@ function Account({
             initialNotice={linkNotice}
           />
           <div className="account-actions">
+            <button
+              type="button"
+              className="wb-menu-item"
+              onClick={() => {
+                setOpen(false);
+                onShortcuts();
+              }}
+            >
+              <Glyph name="code" size={16} />
+              Keyboard shortcuts
+            </button>
             {onSignOut && (
               <button
                 type="button"
-                className="account-action"
+                className="wb-menu-item"
                 disabled={signingOut}
                 onClick={onSignOut}
               >
-                <Icon name="log-out" size={16} />
+                <Glyph name="log-out" size={16} />
                 {signingOut ? "Signing out..." : "Sign out"}
               </button>
             )}
             <button
               type="button"
-              className="account-action"
+              className="wb-menu-item"
               data-danger=""
               disabled={disabled}
               onClick={() => {
@@ -935,7 +1091,7 @@ function Account({
                 setDeleting(true);
               }}
             >
-              <Icon name="trash" size={16} />
+              <Glyph name="trash" size={16} />
               Delete account
             </button>
           </div>
@@ -966,17 +1122,28 @@ const saveLabels = {
 function SaveState({ status }: { status: keyof typeof saveLabels }) {
   return (
     <span className="editor-save-state" data-status={status}>
-      <Icon
-        name={
+      <StatusPill
+        status={
           status === "saved"
-            ? "cloud-check"
+            ? "live"
             : status === "saving" || status === "loading"
-              ? "loader"
-              : "alert"
+              ? "pending"
+              : "issue"
         }
-        size={16}
-      />
-      {saveLabels[status]}
+      >
+        {saveLabels[status]}
+      </StatusPill>
     </span>
   );
+}
+
+// The list row a correction points at: the id after "entries" or "categories".
+function correctionItem(target: readonly unknown[] | undefined) {
+  const at =
+    target?.findIndex((part) => part === "entries" || part === "categories") ??
+    -1;
+  const next = at < 0 ? undefined : target?.[at + 1];
+  return next && typeof next === "object" && "id" in next
+    ? String(next.id)
+    : null;
 }

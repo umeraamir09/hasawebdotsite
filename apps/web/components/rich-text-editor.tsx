@@ -21,13 +21,23 @@ import {
   useEditor,
 } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
 import { privateImageUrl } from "../lib/assets/browser";
 import type { DraftController } from "../lib/draft/controller";
 import { getAt, resolveField } from "../lib/draft/planner";
 import type { FieldPath } from "../lib/draft/types";
 import { ImageUpload } from "./image-upload";
+import {
+  Button,
+  Field,
+  Glyph,
+  IconButton,
+  Menu,
+  MenuItem,
+  Popover,
+} from "./workbench";
+import "./rich-text-editor.css";
 
 // Persist only the destination. Browser-only link attributes belong to rendering.
 const SafeLink = Link.extend({
@@ -145,7 +155,7 @@ export function RichTextEditor({
   );
   const body: RichTextDocument | CaseStudyDocument | undefined =
     recovered?.success ? recovered.data : saved;
-  const id = useId();
+  const [linking, setLinking] = useState(false);
   const [destination, setDestination] = useState("");
   const [linkError, setLinkError] = useState("");
   const editor = useEditor({
@@ -270,123 +280,165 @@ export function RichTextEditor({
       );
     }
   }
+  const blockLevel = ([2, 3, 4, 5, 6] as const).find((level) =>
+    editor?.isActive("heading", { level }),
+  );
+  const blockName = blockLevel ? `Heading ${blockLevel}` : "Paragraph";
+  const off = inactive || !editor;
+  // Focuses the editor now. TipTap's focus() waits a frame, which would take
+  // focus back from a popover that opened in between.
+  const chain = () => {
+    editor?.view.focus();
+    return editor?.chain();
+  };
   return (
     <>
-      <fieldset disabled={inactive || !editor} className="rich-text-tools">
-        <legend>Text formatting</legend>
-        <button
-          type="button"
-          aria-pressed={editor?.isActive("paragraph") ?? false}
-          onClick={() => editor?.chain().focus().setParagraph().run()}
+      <div className="rich-text">
+        <div
+          className="rich-text-tools"
+          role="toolbar"
+          aria-label="Text formatting"
         >
-          Paragraph
-        </button>
-        {([2, 3, 4, 5, 6] as const).map((level) => (
-          <button
-            key={level}
-            type="button"
-            aria-pressed={editor?.isActive("heading", { level }) ?? false}
-            onClick={() => editor?.chain().focus().setHeading({ level }).run()}
+          <Menu
+            label="Block type"
+            align="start"
+            trigger={(props) => (
+              <Button
+                {...props}
+                kind="ghost"
+                size="s"
+                className="rich-text-block"
+                aria-label={`Block type: ${blockName}`}
+                disabled={off}
+              >
+                {blockName}
+                <Glyph name="chevron-down" size={14} />
+              </Button>
+            )}
           >
-            Heading {level}
-          </button>
-        ))}
-        <button
-          type="button"
-          aria-pressed={editor?.isActive("bulletList") ?? false}
-          onClick={() => editor?.chain().focus().toggleBulletList().run()}
-        >
-          Bullet list
-        </button>
-        <button
-          type="button"
-          aria-pressed={editor?.isActive("orderedList") ?? false}
-          onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-        >
-          Numbered list
-        </button>
-        <button
-          type="button"
-          onClick={() => editor?.chain().focus().undo().run()}
-        >
-          Undo
-        </button>
-        <button
-          type="button"
-          onClick={() => editor?.chain().focus().redo().run()}
-        >
-          Redo
-        </button>
-      </fieldset>
-      <EditorContent editor={editor} />
+            <MenuItem onSelect={() => chain()?.setParagraph().run()}>
+              Paragraph
+            </MenuItem>
+            {([2, 3, 4] as const).map((level) => (
+              <MenuItem
+                key={level}
+                onSelect={() => chain()?.setHeading({ level }).run()}
+              >
+                {`Heading ${level}`}
+              </MenuItem>
+            ))}
+          </Menu>
+          <span className="rich-text-divider" aria-hidden="true" />
+          <IconButton
+            icon="list-bullet"
+            label="Bullet list"
+            aria-pressed={editor?.isActive("bulletList") ?? false}
+            disabled={off}
+            onClick={() => chain()?.toggleBulletList().run()}
+          />
+          <IconButton
+            icon="list-number"
+            label="Numbered list"
+            aria-pressed={editor?.isActive("orderedList") ?? false}
+            disabled={off}
+            onClick={() => chain()?.toggleOrderedList().run()}
+          />
+          <Popover
+            label="Link"
+            open={linking}
+            onOpenChange={(next) => {
+              setLinking(next);
+              if (next)
+                setDestination(editor?.getAttributes("link").href ?? "");
+              setLinkError("");
+            }}
+            trigger={(props) => (
+              <IconButton
+                {...props}
+                icon="link"
+                label="Link"
+                aria-pressed={editor?.isActive("link") ?? false}
+                disabled={off}
+              />
+            )}
+          >
+            <div className="rich-text-link">
+              <Field
+                label="Link destination"
+                type="url"
+                value={destination}
+                error={linkError || undefined}
+                onChange={(event) => {
+                  setDestination(event.target.value);
+                  setLinkError("");
+                }}
+              />
+              <div className="rich-text-link-actions">
+                <Button
+                  kind="ghost"
+                  size="s"
+                  onClick={() => {
+                    chain()?.extendMarkRange("link").unsetLink().run();
+                    setLinking(false);
+                  }}
+                >
+                  Remove link
+                </Button>
+                <Button
+                  kind="primary"
+                  size="s"
+                  onClick={() => {
+                    const parsed = safeLinkSchema.safeParse(destination);
+                    if (!parsed.success) {
+                      setLinkError(
+                        "Use a complete http://, https:// or mailto: destination.",
+                      );
+                      return;
+                    }
+                    if (
+                      editor?.state.selection.empty &&
+                      !editor.isActive("link")
+                    ) {
+                      setLinkError("Select the text to link first.");
+                      return;
+                    }
+                    chain()
+                      ?.extendMarkRange("link")
+                      .setLink({ href: parsed.data })
+                      .run();
+                    setDestination("");
+                    setLinking(false);
+                  }}
+                >
+                  Apply link
+                </Button>
+              </div>
+            </div>
+          </Popover>
+          <span className="rich-text-divider" aria-hidden="true" />
+          <IconButton
+            icon="undo"
+            label="Undo"
+            disabled={off}
+            onClick={() => chain()?.undo().run()}
+          />
+          <IconButton
+            icon="redo"
+            label="Redo"
+            disabled={off}
+            onClick={() => chain()?.redo().run()}
+          />
+        </div>
+        <EditorContent editor={editor} />
+      </div>
       {raw && (
-        <p role="status">
+        <p className="wb-field-error" role="status">
           This body has unfinished content saved only in this browser. Shorten
           or repair it before Publish.
         </p>
       )}
-      <fieldset disabled={inactive || !editor} className="editor-field">
-        <legend>Link selected text</legend>
-        <label htmlFor={id}>Link destination</label>
-        <input
-          id={id}
-          value={destination}
-          aria-invalid={Boolean(linkError)}
-          aria-describedby={`${id}-note`}
-          onChange={(event) => {
-            setDestination(event.target.value);
-            setLinkError("");
-          }}
-        />
-        <p id={`${id}-note`}>
-          {linkError ||
-            "Select text, then enter an http://, https:// or mailto: destination."}
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            const parsed = safeLinkSchema.safeParse(destination);
-            if (!parsed.success) {
-              setLinkError(
-                "Use a complete http://, https:// or mailto: destination.",
-              );
-              return;
-            }
-            if (editor?.state.selection.empty && !editor.isActive("link")) {
-              setLinkError("Select the text to link first.");
-              return;
-            }
-            editor
-              ?.chain()
-              .focus()
-              .extendMarkRange("link")
-              .setLink({ href: parsed.data })
-              .run();
-            setDestination("");
-          }}
-        >
-          Apply link
-        </button>
-        <button
-          type="button"
-          onClick={() =>
-            editor?.chain().focus().extendMarkRange("link").unsetLink().run()
-          }
-        >
-          Remove link
-        </button>
-      </fieldset>
       {images && (
-        <fieldset
-          disabled={inactive || !editor}
-          className="case-study-images"
-          aria-label="Case study images"
-        >
-          <legend>Images</legend>
-          <p className="editor-muted">
-            Uploaded images appear after the paragraph, heading or list that
-            holds your cursor. Pasted or dropped images are not added.
-          </p>
+        <section className="case-study-images" aria-label="Case study images">
           {blocks?.map((image, index) => (
             <ImageUpload
               // Asset IDs are immutable, so a replacement remounts the control.
@@ -434,7 +486,7 @@ export function RichTextEditor({
             onRemove={() => {}}
             onDescription={() => {}}
           />
-        </fieldset>
+        </section>
       )}
     </>
   );

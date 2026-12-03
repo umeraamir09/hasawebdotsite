@@ -1,83 +1,16 @@
-/* The content, style and share controls keep their earlier styling until
-   phases 51.3 and 51.4 move them onto the Workbench controls. */
-.editor-legacy {
-  color: var(--wb-text-primary);
-}
-.editor-legacy button {
-  font: inherit;
-  cursor: pointer;
-  background: transparent;
-  border: 1px solid #7a856e;
-  border-radius: 8px;
-  color: inherit;
-  padding: 9px 13px;
-}
-.rich-text-tools button {
-  min-height: 44px;
-}
-.editor-legacy button[aria-pressed="true"],
-.editor-legacy button[aria-current="true"] {
-  background: #bdeb70;
-  border-color: #7a856e;
-  color: #20241e;
-}
-.editor-legacy button:focus-visible,
-.editor-legacy input:focus-visible,
-.editor-legacy textarea:focus-visible {
-  outline: 3px solid var(--wb-signal-base);
-  outline-offset: 3px;
-}
-.editor-legacy button:disabled,
-.editor-legacy input:disabled,
-.editor-legacy textarea:disabled {
-  cursor: wait;
-  opacity: 0.6;
-}
-.editor-legacy h2 {
-  font-size: 24px;
-  letter-spacing: -0.7px;
-  margin: 24px 0 12px;
-}
-.editor-legacy h3 {
-  font-size: 16px;
-}
 .editor-muted {
-  font-size: 14px;
-  line-height: 1.6;
-  color: #596053;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--pt-text-secondary);
 }
 .github-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-.editor-field {
-  display: grid;
-  gap: 8px;
-  font-size: 14px;
-  margin: 20px 0;
-}
-.editor-field input,
-.editor-field textarea {
-  font: inherit;
-  padding: 12px;
-  background: #f7f8f5;
-  color: #20241e;
-  border: 1px solid #7a856e;
-  border-radius: 8px;
-  min-width: 0;
-  resize: vertical;
-}
 .editor-input-note {
   font-size: 12px;
-  color: #924c12;
-}
-.editor-legacy .draft-status {
-  font-size: 13px;
-}
-.editor-legacy pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  color: var(--pt-status-danger);
 }
 
 .address-control {
@@ -120,8 +53,7 @@
   border-radius: 12px;
 }
 
-.publication-checklist,
-.publication-correction {
+.publication-checklist {
   padding: 0 0 24px;
   border-bottom: 1px solid #dde2d8;
 }
@@ -135,31 +67,8 @@
   text-align: left;
   overflow-wrap: anywhere;
 }
-.publication-correction {
-  background: #eff2eb;
-  padding: 16px;
-  border-radius: 12px;
-}
-.publication-correction select,
-.publication-correction textarea {
-  display: block;
-  width: 100%;
-  min-height: 48px;
-  margin: 8px 0 16px;
-  font: inherit;
-  color: inherit;
-  border: 1px solid #7a856e;
-  border-radius: 12px;
-  background: #fcfdf9;
-}
-.publication-correction:focus,
-.publication-correction select:focus-visible {
-  outline: 2px solid #365414;
-  outline-offset: 3px;
-}
 
-.publication-checklist button,
-.publication-correction button {
+.publication-checklist button {
   min-height: 44px;
 }
 .publication-checklist > button {
@@ -221,154 +130,6 @@
 }
 .publication-unpublished p:last-child {
   margin-bottom: 0;
-}
-
-.ordered-items {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: 12px;
-}
-.ordered-items > li {
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid #dde2d8;
-  border-radius: 12px;
-  background: #f7f8f5;
-  overflow-wrap: anywhere;
-}
-.ordered-item-heading,
-.editor-order-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.ordered-item-heading > span {
-  flex: 1;
-  min-width: 0;
-}
-.editor-order-actions {
-  margin-top: 8px;
-}
-.ordered-items button,
-.component-removal button {
-  min-height: 44px;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-.editor-legacy .editor-drag-handle {
-  touch-action: none;
-  cursor: grab;
-}
-.editor-order-status:empty {
-  display: none;
-}
-.editor-order-status {
-  font-size: 14px;
-  line-height: 1.5;
-}
-.component-removal {
-  color: #20241e;
-  background: #fcfdf9;
-  border: 1px solid #dde2d8;
-  border-radius: 24px;
-  padding: 32px;
-  max-width: min(480px, calc(100vw - 36px));
-}
-.component-removal::backdrop {
-  background: #20241e80;
-}
-.component-removal button {
-  font: inherit;
-  padding: 12px;
-  border: 1px solid #7a856e;
-  border-radius: 999px;
-  background: #bdeb70;
-}
-.component-removal button:focus-visible {
-  outline: 2px solid #596f34;
-  outline-offset: 3px;
-}
-
-.project-entry {
-  min-width: 0;
-  margin: 24px 0;
-  padding: 16px;
-  border: 1px solid #dce1d6;
-  border-radius: 16px;
-}
-.project-entry legend {
-  overflow-wrap: anywhere;
-  font-weight: 500;
-}
-.profile-image-preview-project {
-  aspect-ratio: 16 / 9;
-}
-.profile-image-preview-project img {
-  object-fit: contain;
-}
-
-.rich-text-tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  border: 0;
-  padding: 0;
-  margin: 20px 0;
-}
-.rich-text-input {
-  min-height: 180px;
-  padding: 12px 16px;
-  border: 1px solid #7a856e;
-  border-radius: 12px;
-  background: #f7f8f5;
-  overflow-wrap: anywhere;
-  font: inherit;
-  /* Geist's kerning makes Chrome reshape a long unbroken word on every wrapped
-     line, so a pasted 1 MB word froze the tab for minutes. */
-  font-kerning: none;
-  line-height: 1.5;
-}
-.rich-text-input:focus-visible {
-  outline: 2px solid #596f34;
-  outline-offset: 3px;
-}
-.rich-text-input a {
-  color: inherit;
-  text-decoration: underline;
-}
-.rich-text-image {
-  margin: 12px 0;
-}
-.rich-text-image img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  border-radius: 8px;
-}
-.rich-text-image.ProseMirror-selectednode {
-  outline: 2px solid #596f34;
-  outline-offset: 3px;
-}
-.case-study-controls,
-.case-study-images {
-  border: 0;
-  padding: 0;
-  margin: 20px 0;
-}
-
-/* Work experience controls */
-.work-entry {
-  min-width: 0;
-  margin: 24px 0;
-  padding: 16px;
-  border: 1px solid #dce1d6;
-  border-radius: 16px;
-}
-.work-entry legend {
-  overflow-wrap: anywhere;
-  font-weight: 500;
 }
 .appearance-controls fieldset {
   border: 0;
@@ -508,68 +269,6 @@
   line-height: 1.5;
 }
 
-/* Phase 49, Figma "Delete your account permanently?" (203:2226). */
-.account-deletion {
-  margin-top: 32px;
-  padding-top: 8px;
-  border-top: 1px solid #dde2d8;
-}
-.account-deletion-open,
-.account-deletion-dialog .account-deletion-keep,
-.account-deletion-dialog .account-deletion-confirm {
-  min-height: 48px;
-  padding: 12px 24px;
-  font: inherit;
-  font-weight: 500;
-  border: 1px solid #7a856e;
-  border-radius: 999px;
-  color: #20241e;
-  overflow-wrap: anywhere;
-}
-.account-deletion-open,
-.account-deletion-dialog .account-deletion-confirm {
-  background: #fcfdf9;
-}
-.account-deletion-dialog .account-deletion-keep {
-  background: #bdeb70;
-}
-.account-deletion-dialog .account-deletion-keep,
-.account-deletion-dialog .account-deletion-confirm {
-  width: min(220px, 100%);
-  font-size: 14px;
-  line-height: 20px;
-}
-.account-deletion-dialog {
-  max-width: min(560px, calc(100vw - 36px));
-}
-.account-deletion-title {
-  margin: 0 0 20px;
-  font-size: 24px;
-  line-height: 36px;
-  font-weight: 500;
-}
-.account-deletion-copy {
-  margin: 0 0 12px;
-  color: #596053;
-  font-size: 16px;
-  line-height: 24px;
-  overflow-wrap: anywhere;
-}
-.account-deletion-loss {
-  margin: 0 0 20px;
-  padding-left: 20px;
-  display: grid;
-  gap: 8px;
-  color: #596053;
-  font-size: 16px;
-  line-height: 24px;
-  overflow-wrap: anywhere;
-}
-.account-deletion-actions {
-  display: grid;
-  gap: 20px;
-  justify-items: start;
-}
 .account-deleted-title {
   margin: 24px 0 12px;
   font-size: 32px;
@@ -578,51 +277,4 @@
 .account-deleted-note {
   max-width: 560px;
   line-height: 1.5;
-}
-
-/* Skill logo picker. The thumbnails sit on a light chip so the neutral black
-   and white paint of a logo reads in both color schemes. */
-.skill-logo-toggle,
-.skill-logo-results button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-.skill-logo-chip {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid #dde2d8;
-  border-radius: 8px;
-  background: #fff;
-}
-.skill-logo-panel {
-  display: grid;
-  gap: 8px;
-  margin-top: 8px;
-}
-.skill-logo-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.skill-logo-choices button {
-  min-height: 44px;
-}
-.skill-logo-results {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.skill-logo-results button {
-  width: 100%;
 }

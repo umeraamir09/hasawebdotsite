@@ -577,7 +577,7 @@ export async function checkGitHubGraphJourney({
         .getByRole("button", { name: "Remove section", exact: true })
         .click();
       await page
-        .locator("dialog.component-removal")
+        .locator(".component-removal")
         .waitFor({ state: "detached", timeout: 30000 });
       await draftLostGraph(page);
       assert.equal(
@@ -851,7 +851,7 @@ export async function checkGitHubGraphJourney({
           .getByRole("button", { name: "Remove section", exact: true })
           .click();
         await page
-          .locator("dialog.component-removal")
+          .locator(".component-removal")
           .waitFor({ state: "detached", timeout: 30000 });
         for (let attempt = 0; attempt < 100; attempt++) {
           if (!github.tokens.get(signInToken).valid) break;
@@ -1049,7 +1049,7 @@ export async function checkGitHubGraphJourney({
       // Wait for the dialog itself: it unmounts only after the withdrawal
       // committed and the section was removed.
       await page
-        .locator("dialog.component-removal")
+        .locator(".component-removal")
         .waitFor({ state: "detached", timeout: 30000 });
       assert.equal((await connection()).private_enabled, 0);
       assert.equal((await connection()).token_enc, null);

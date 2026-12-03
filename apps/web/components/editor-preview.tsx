@@ -6,6 +6,7 @@ import {
   type PreviewIdentity,
   type PreviewScheme,
   type PreviewSelection,
+  type PreviewShortcut,
   type PreviewState,
 } from "@hasaweb/components/browser";
 import { projectPortfolioCancellable } from "@hasaweb/components/model";
@@ -39,6 +40,8 @@ export function EditorPreview({
   scheme,
   onScheme,
   onAction,
+  onHistory,
+  onShortcut,
   canvasActions = true,
   reveal = null,
 }: {
@@ -56,6 +59,10 @@ export function EditorPreview({
   scheme?: PreviewScheme | null | undefined;
   onScheme?(mode: PreviewScheme): void;
   onAction?(action: PreviewAction, id: string): void;
+  // Undo or redo pressed inside the preview.
+  onHistory?(direction: "undo" | "redo"): void;
+  // A shortcut pressed inside the preview.
+  onShortcut?(shortcut: PreviewShortcut): void;
   // False while the mobile dock holds the section actions.
   canvasActions?: boolean;
   // Each new object scrolls the preview to its section once. Typing in the
@@ -92,8 +99,8 @@ export function EditorPreview({
   latestDraft.current = draft;
   const select = useRef(onSelect);
   select.current = onSelect;
-  const events = useRef({ onScheme, onAction });
-  events.current = { onScheme, onAction };
+  const events = useRef({ onScheme, onAction, onHistory, onShortcut });
+  events.current = { onScheme, onAction, onHistory, onShortcut };
   const showActions = useRef(canvasActions);
   showActions.current = canvasActions;
   const reported = useRef<PreviewScheme | null>(null);
@@ -114,6 +121,8 @@ export function EditorPreview({
       },
       onSelect: (value) => select.current?.(value),
       onAction: (action, id) => events.current.onAction?.(action, id),
+      onHistory: (direction) => events.current.onHistory?.(direction),
+      onShortcut: (shortcut) => events.current.onShortcut?.(shortcut),
       onScheme: (mode) => {
         reported.current = mode;
         events.current.onScheme?.(mode);
@@ -162,7 +171,7 @@ export function EditorPreview({
     });
   }, [draft, ownerId, images, graph]);
   useEffect(() => {
-    if (selection) connection.current?.select(selection, canvasActions);
+    connection.current?.select(selection, canvasActions);
   }, [selection, canvasActions]);
   useEffect(() => {
     if (reveal)

@@ -32,12 +32,26 @@ const actionSchema = z.enum(["up", "down", "remove"]);
 export type PreviewAction = z.infer<typeof actionSchema>;
 const schemeSchema = z.enum(["light", "dark"]);
 export type PreviewScheme = z.infer<typeof schemeSchema>;
+const shortcutSchema = z.enum([
+  "build",
+  "style",
+  "share",
+  "add",
+  "publish",
+  "device",
+  "help",
+  "back",
+  "up",
+  "down",
+]);
+export type PreviewShortcut = z.infer<typeof shortcutSchema>;
 // The editor's canvas outline. The receiver creates it and calls it with the
 // selection and after each displayed model; Review never selects, so it never
 // shows.
 export type PreviewOverlay = {
-  // `actions` is false while the editor shows them in its mobile dock.
-  select(selection: PreviewSelection, actions: boolean): void;
+  // `actions` is false while the editor shows them in its mobile dock. A
+  // null selection clears the outline.
+  select(selection: PreviewSelection | null, actions: boolean): void;
   refresh(): void;
   dispose(): void;
 };
@@ -101,7 +115,8 @@ const wireSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     ...common,
     kind: z.literal("select"),
-    selection: selectionSchema,
+    // The editor sends null to clear the selection; the canvas never does.
+    selection: selectionSchema.nullable(),
     actions: z.boolean().optional(),
     reveal: revealSchema.optional(),
   }),
@@ -112,6 +127,16 @@ const wireSchema = z.discriminatedUnion("kind", [
     id: z.string().min(1).max(128),
   }),
   z.strictObject({ ...common, kind: z.literal("scheme"), mode: schemeSchema }),
+  z.strictObject({
+    ...common,
+    kind: z.literal("history"),
+    direction: z.enum(["undo", "redo"]),
+  }),
+  z.strictObject({
+    ...common,
+    kind: z.literal("shortcut"),
+    shortcut: shortcutSchema,
+  }),
 ]);
 type Wire = z.infer<typeof wireSchema>;
 export type PreviewState =
@@ -345,16 +370,18 @@ export function attachPreviewReceiver(options: {
       } catch {
         reject(message.sequence);
       }
-    } else if (
-      message.kind === "select" &&
-      displayed &&
-      selected(displayed, message.selection)
-    ) {
-      markSelection(message.selection, message.actions ?? true);
-      if (message.reveal) revealSelection(message.selection, message.reveal);
-    } else if (message.kind === "select" && message.reveal) {
-      // The section is new and its render is still in flight.
-      pendingReveal = { selection: message.selection, mode: message.reveal };
+    } else if (message.kind === "select") {
+      const { selection, reveal } = message;
+      if (selection === null) {
+        pendingReveal = null;
+        markSelection(null);
+      } else if (displayed && selected(displayed, selection)) {
+        markSelection(selection, message.actions ?? true);
+        if (reveal) revealSelection(selection, reveal);
+      } else if (reveal) {
+        // The section is new and its render is still in flight.
+        pendingReveal = { selection, mode: reveal };
+      }
     } else if (message.kind === "scheme") {
       const toggle = options.root.querySelector<HTMLButtonElement>(
         "[data-theme-toggle]",
@@ -408,15 +435,20 @@ export function attachPreviewReceiver(options: {
       behavior: mode === "instant" || still ? "instant" : "smooth",
     });
   }
-  function markSelection(selection: PreviewSelection, showActions = actions) {
+  function markSelection(
+    selection: PreviewSelection | null,
+    showActions = actions,
+  ) {
     actions = showActions;
     for (const element of options.root.querySelectorAll<HTMLElement>(
       "[data-component], [data-component-id]",
     )) {
       const active =
-        selection.kind === "profile"
-          ? element.dataset.component === "profile"
-          : element.dataset.componentId === selection.id;
+        selection === null
+          ? false
+          : selection.kind === "profile"
+            ? element.dataset.component === "profile"
+            : element.dataset.componentId === selection.id;
       element.toggleAttribute("data-editor-selected", active);
     }
     overlay?.select(selection, actions);
@@ -506,6 +538,8 @@ export function connectPreviewBridge(options: {
   onSelect(selection: PreviewSelection): void;
   onAction?(action: PreviewAction, id: string): void;
   onScheme?(mode: PreviewScheme): void;
+  onHistory?(direction: "undo" | "redo"): void;
+  onShortcut?(shortcut: PreviewShortcut): void;
 }) {
   configuration(options.origin, options.channel);
   const { iframe, origin, channel } = options;
@@ -644,10 +678,14 @@ export function connectPreviewBridge(options: {
         ready = true;
         if (preparation) void render(sequence, preparation, abort.signal);
       }
-    } else if (message.kind === "select") options.onSelect(message.selection);
-    else if (message.kind === "action")
+    } else if (message.kind === "select") {
+      if (message.selection) options.onSelect(message.selection);
+    } else if (message.kind === "action")
       options.onAction?.(message.action, message.id);
     else if (message.kind === "scheme") options.onScheme?.(message.mode);
+    else if (message.kind === "history") options.onHistory?.(message.direction);
+    else if (message.kind === "shortcut")
+      options.onShortcut?.(message.shortcut);
     else if ("sequence" in message && message.sequence === pending?.sequence) {
       if (message.kind === "rejected") settle(false);
       else if (message.kind === "applied" && pending.offset === "applied")
@@ -689,7 +727,7 @@ export function connectPreviewBridge(options: {
       if (ready) void render(sequence, prepare, abort.signal);
     },
     select(
-      selection: PreviewSelection,
+      selection: PreviewSelection | null,
       actions = true,
       reveal?: PreviewReveal,
     ) {

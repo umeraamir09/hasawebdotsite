@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { DraftController } from "../lib/draft/controller";
 import {
@@ -20,6 +20,7 @@ import {
   recipientMessages,
   requestRecipient,
 } from "../lib/editor/contact-recipient";
+import { Button, Field } from "./workbench";
 
 // Recipient settings for the contact form (Phase 43). The recipient is not
 // draft content: it changes immediately and never appears on the portfolio.
@@ -34,7 +35,6 @@ export function ContactControls({
   const ownerId = controller.identity.ownerId;
   const inactive =
     disabled || state.suspended || state.error === "owner_changed";
-  const inputId = useId();
   const [status, setStatus] = useState<RecipientStatus | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -115,18 +115,18 @@ export function ContactControls({
     account !== null &&
     recipient.email.toLowerCase() === account.toLowerCase();
   return (
-    <section aria-label="Contact form controls">
-      <h2>Contact form</h2>
-      <p className="editor-muted">
-        Visitors can send you a message. It is delivered to the recipient
-        address below, which stays private: it never appears on your portfolio.
-        Previews never send messages.
-      </p>
-      <h3>Recipient</h3>
+    <section
+      aria-label="Contact form controls"
+      className="section-editor contact-controls"
+    >
+      <h3 className="section-editor-kicker">Recipient</h3>
       {!status && !loadFailed && <p>Loading your recipient...</p>}
       {loadFailed && <p role="alert">{recipientMessages.unavailable}</p>}
       {status && (
-        <p data-recipient-state={recipient?.state ?? "none"}>
+        <p
+          className="contact-recipient"
+          data-recipient-state={recipient?.state ?? "none"}
+        >
           {!recipient &&
             "No recipient yet. The form can't be published until you choose and confirm one."}
           {recipient?.state === "verified" && (
@@ -149,8 +149,9 @@ export function ContactControls({
         </p>
       )}
       {status && account && !usingAccount && (
-        <button
-          type="button"
+        <Button
+          kind="secondary"
+          icon="user"
           disabled={inactive || busy}
           onClick={() =>
             run(
@@ -160,10 +161,11 @@ export function ContactControls({
           }
         >
           Use my account email ({account})
-        </button>
+        </Button>
       )}
       {status && (
         <form
+          className="contact-recipient-form"
           onSubmit={(event) => {
             event.preventDefault();
             const value = email.trim() || recipient?.email || "";
@@ -173,11 +175,9 @@ export function ContactControls({
             );
           }}
         >
-          <label htmlFor={inputId}>
-            {recipient ? "Use a different address" : "Recipient address"}
-          </label>
-          <input
-            id={inputId}
+          <Field
+            label={recipient ? "Use a different address" : "Recipient address"}
+            lead="mail"
             type="email"
             autoComplete="email"
             maxLength={254}
@@ -185,12 +185,9 @@ export function ContactControls({
             disabled={inactive || busy}
             onChange={(event) => setEmail(event.target.value)}
           />
-          <p className="editor-muted">
-            Changing the address takes effect now, not on Publish. Until the new
-            address is confirmed, the form can't be published.
-          </p>
-          <button
+          <Button
             type="submit"
+            kind="primary"
             disabled={
               inactive ||
               busy ||
@@ -202,32 +199,33 @@ export function ContactControls({
             {email.trim() || !recipient || recipient.state === "verified"
               ? "Send confirmation link"
               : "Send a new link"}
-          </button>
+          </Button>
         </form>
       )}
-      <p role="status" className="editor-muted">
+      <p role="status" className="section-editor-status">
         {busy ? "Working..." : notice}
       </p>
       {error && <p role="alert">{error}</p>}
       <section aria-label="Message delivery">
-        <h3>Delivery</h3>
-        <p className="editor-muted">
-          Send yourself a test message to check delivery before you share your
-          portfolio. You can send two a day.
-        </p>
-        <button
-          type="button"
+        <h3 className="section-editor-kicker">Delivery</h3>
+        <Button
+          kind="secondary"
+          icon="mail"
           disabled={inactive || testing || recipient?.state !== "verified"}
           onClick={() => void sendTest()}
         >
           Send test message
-        </button>
-        <p role="status" className="editor-muted" data-test-message-status="">
+        </Button>
+        <p
+          role="status"
+          className="section-editor-status"
+          data-test-message-status=""
+        >
           {testing ? "Sending a test message..." : testNotice}
         </p>
         {testError && <p role="alert">{testError}</p>}
         {delivery && delivery.delivering > 0 && (
-          <p className="editor-muted">
+          <p className="section-editor-status">
             {delivery.delivering === 1
               ? "1 message is being delivered."
               : `${delivery.delivering} messages are being delivered.`}

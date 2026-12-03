@@ -2,18 +2,23 @@
 
 import { useId, useRef, useState } from "react";
 import { useStore } from "zustand";
+import { privateImageUrl } from "../lib/assets/browser";
 import type { DraftController } from "../lib/draft/controller";
 import type { FieldPath } from "../lib/draft/types";
 import { moveEditorItem } from "../lib/editor/components";
 import { editEditorField, readEditorField } from "../lib/editor/fields";
+import { sectionSpriteUrl } from "../lib/editor/sections";
 import {
   addWorkEntry,
   removeWorkEntry,
   setCurrentRole,
 } from "../lib/editor/work-experience";
+import { ConfirmRemoval } from "./confirm-removal";
 import { DraftTextField } from "./draft-text-field";
-import { OrderedItems } from "./ordered-items";
+import { ItemList } from "./item-list";
+import { useRemovalToast } from "./use-removal-toast";
 import { WorkLogoControl } from "./work-logo-control";
+import { Button } from "./workbench";
 
 const REVERSED = "End date must not precede start date.";
 
@@ -35,24 +40,29 @@ function MonthField({
   const raw = Boolean(state.inputs[JSON.stringify(path)]);
   const note = error ?? (raw ? "Enter a month as YYYY-MM." : undefined);
   return (
-    <div className="editor-field">
-      <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        type="month"
-        placeholder="YYYY-MM"
-        value={readEditorField(state, path)}
-        disabled={disabled}
-        aria-invalid={raw || Boolean(error)}
-        aria-describedby={note ? `${id}-note` : undefined}
-        onChange={(event) =>
-          editEditorField(controller, path, event.target.value)
-        }
-      />
+    <div className="wb-field" data-invalid={note ? "" : undefined}>
+      <label className="wb-field-label" htmlFor={id}>
+        {label}
+      </label>
+      <div className="wb-field-box">
+        <input
+          id={id}
+          className="wb-field-input"
+          type="month"
+          placeholder="YYYY-MM"
+          value={readEditorField(state, path)}
+          disabled={disabled}
+          aria-invalid={raw || Boolean(error)}
+          aria-describedby={note ? `${id}-note` : undefined}
+          onChange={(event) =>
+            editEditorField(controller, path, event.target.value)
+          }
+        />
+      </div>
       {note && (
-        <span className="editor-input-note" id={`${id}-note`}>
+        <p className="wb-field-error" id={`${id}-note`}>
           {note}
-        </span>
+        </p>
       )}
     </div>
   );
@@ -62,14 +72,17 @@ export function WorkExperienceControls({
   controller,
   componentId,
   disabled,
+  openItem,
 }: {
   controller: DraftController;
   componentId: string;
   disabled: boolean;
+  openItem?: string | null | undefined;
 }) {
   const state = useStore(controller.store);
   const section = useRef<HTMLElement>(null);
   const [removing, setRemoving] = useState<string | null>(null);
+  const removed = useRemovalToast(controller);
   const [message, setMessage] = useState("");
   const component = state.working?.components.find(
     (item) => item.id === componentId,
@@ -81,168 +94,153 @@ export function WorkExperienceControls({
     <section
       ref={section}
       aria-label="Work experience controls"
-      className="work-controls"
+      className="section-editor work-controls"
     >
-      <h2>Work experience</h2>
-      <p className="editor-muted">
-        Add roles in the order you want them shown. Each role needs a title,
-        organization, start date and description before Publish. Edits stay
-        private until Publish.
-      </p>
-      <OrderedItems
+      <ItemList
         label="Entry order"
         disabled={inactive}
-        items={component.data.entries.map((entry, index) => ({
-          id: entry.id,
-          label: entry.role || `Role ${index + 1}`,
-        }))}
+        open={openItem}
         onMove={(id, target) =>
           moveEditorItem(controller, id, target, {
             componentId,
             collection: "entries",
           })
         }
-      />
-      {component.data.entries.map((entry, index) => {
-        const path: FieldPath = [
-          "components",
-          { id: componentId },
-          "data",
-          "entries",
-          { id: entry.id },
-        ];
-        const blank = (key: string) =>
-          !readEditorField(state, [...path, key]).trim();
-        const start = readEditorField(state, [...path, "startDate"]);
-        const end = readEditorField(state, [...path, "endDate"]);
-        const reversed = Boolean(start && end && end < start);
-        return (
-          <fieldset
-            key={entry.id}
-            disabled={inactive}
-            className="work-entry"
-            data-work-id={entry.id}
-          >
-            <legend>
-              Role {index + 1}
-              {entry.role ? ` · ${entry.role}` : ""}
-            </legend>
-            <DraftTextField
-              controller={controller}
-              disabled={inactive}
-              label="Role"
-              path={[...path, "role"]}
-              error={blank("role") ? "Add a role before Publish." : undefined}
-            />
-            <DraftTextField
-              controller={controller}
-              disabled={inactive}
-              label="Organization"
-              path={[...path, "organization"]}
-              error={
-                blank("organization")
-                  ? "Add an organization before Publish."
-                  : undefined
-              }
-            />
-            <DraftTextField
-              controller={controller}
-              disabled={inactive}
-              label="Organization link (optional)"
-              path={[...path, "organizationUrl"]}
-            />
-            <p className="editor-muted">
-              Use a complete https:// or http:// URL, or leave the link empty.
-            </p>
-            <WorkLogoControl
-              controller={controller}
-              componentId={componentId}
-              entry={entry}
-              disabled={inactive}
-            />
-            <MonthField
-              controller={controller}
-              disabled={inactive}
-              label="Start date"
-              path={[...path, "startDate"]}
-              error={!start ? "Add a start date before Publish." : undefined}
-            />
-            <div className="editor-field">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={entry.current}
+        items={component.data.entries.map((entry, index) => {
+          const path: FieldPath = [
+            "components",
+            { id: componentId },
+            "data",
+            "entries",
+            { id: entry.id },
+          ];
+          const blank = (key: string) =>
+            !readEditorField(state, [...path, key]).trim();
+          const start = readEditorField(state, [...path, "startDate"]);
+          const end = readEditorField(state, [...path, "endDate"]);
+          const reversed = Boolean(start && end && end < start);
+          return {
+            id: entry.id,
+            label: entry.role || `Role ${index + 1}`,
+            lead: entry.logo ? (
+              <img src={privateImageUrl(entry.logo.assetId, "logo")} alt="" />
+            ) : (
+              <img src={sectionSpriteUrl("work-experience")} alt="" />
+            ),
+            attributes: { "data-work-id": entry.id },
+            removeLabel: "Remove role",
+            onRemove: () => setRemoving(entry.id),
+            children: (
+              <>
+                <DraftTextField
+                  controller={controller}
                   disabled={inactive}
-                  onChange={(event) =>
-                    setCurrentRole(
-                      controller,
-                      componentId,
-                      entry.id,
-                      event.target.checked,
-                    )
+                  label="Role"
+                  path={[...path, "role"]}
+                  error={
+                    blank("role") ? "Add a role before Publish." : undefined
                   }
-                />{" "}
-                I currently work here
-              </label>
-            </div>
-            {!entry.current && (
-              <MonthField
-                controller={controller}
-                disabled={inactive}
-                label="End date"
-                path={[...path, "endDate"]}
-                error={
-                  reversed
-                    ? REVERSED
-                    : !end
-                      ? "Add an end date or mark this as your current role."
+                />
+                <DraftTextField
+                  controller={controller}
+                  disabled={inactive}
+                  label="Organization"
+                  path={[...path, "organization"]}
+                  error={
+                    blank("organization")
+                      ? "Add an organization before Publish."
                       : undefined
-                }
-              />
-            )}
-            <DraftTextField
-              controller={controller}
-              disabled={inactive}
-              label="Description"
-              multiline
-              path={[...path, "description"]}
-              error={
-                blank("description")
-                  ? "Add a description before Publish."
-                  : undefined
-              }
-            />
-            <button type="button" onClick={() => setRemoving(entry.id)}>
-              Remove role
-            </button>
-            {removing === entry.id && (
-              <fieldset aria-label="Confirm role removal">
-                <p>
-                  Remove this role and its entered content? Your public site
-                  changes after Publish.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    removeWorkEntry(controller, componentId, entry.id);
-                    setRemoving(null);
-                    section.current
-                      ?.querySelector<HTMLButtonElement>("[data-add-work]")
-                      ?.focus();
-                  }}
-                >
-                  Confirm remove role
-                </button>
-                <button type="button" onClick={() => setRemoving(null)}>
-                  Keep role
-                </button>
-              </fieldset>
-            )}
-          </fieldset>
-        );
-      })}
-      <button
-        type="button"
+                  }
+                />
+                <DraftTextField
+                  controller={controller}
+                  disabled={inactive}
+                  label="Organization link (optional)"
+                  path={[...path, "organizationUrl"]}
+                />
+                <WorkLogoControl
+                  controller={controller}
+                  componentId={componentId}
+                  entry={entry}
+                  disabled={inactive}
+                />
+                <MonthField
+                  controller={controller}
+                  disabled={inactive}
+                  label="Start date"
+                  path={[...path, "startDate"]}
+                  error={
+                    !start ? "Add a start date before Publish." : undefined
+                  }
+                />
+                <div className="editor-check">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={entry.current}
+                      disabled={inactive}
+                      onChange={(event) =>
+                        setCurrentRole(
+                          controller,
+                          componentId,
+                          entry.id,
+                          event.target.checked,
+                        )
+                      }
+                    />{" "}
+                    I currently work here
+                  </label>
+                </div>
+                {!entry.current && (
+                  <MonthField
+                    controller={controller}
+                    disabled={inactive}
+                    label="End date"
+                    path={[...path, "endDate"]}
+                    error={
+                      reversed
+                        ? REVERSED
+                        : !end
+                          ? "Add an end date or mark this as your current role."
+                          : undefined
+                    }
+                  />
+                )}
+                <DraftTextField
+                  controller={controller}
+                  disabled={inactive}
+                  label="Description"
+                  multiline
+                  path={[...path, "description"]}
+                  error={
+                    blank("description")
+                      ? "Add a description before Publish."
+                      : undefined
+                  }
+                />
+                {removing === entry.id && (
+                  <ConfirmRemoval
+                    label="Confirm role removal"
+                    confirm="Confirm remove role"
+                    keep="Keep role"
+                    onConfirm={() => {
+                      removeWorkEntry(controller, componentId, entry.id);
+                      removed("Role removed");
+                      setRemoving(null);
+                      section.current
+                        ?.querySelector<HTMLButtonElement>("[data-add-work]")
+                        ?.focus();
+                    }}
+                    onKeep={() => setRemoving(null)}
+                  />
+                )}
+              </>
+            ),
+          };
+        })}
+      />
+      <Button
+        icon="plus"
         data-add-work
         disabled={inactive}
         onClick={() => {
@@ -263,8 +261,10 @@ export function WorkExperienceControls({
         }}
       >
         Add role
-      </button>
-      <p role="status">{message}</p>
+      </Button>
+      <p role="status" className="section-editor-status">
+        {message}
+      </p>
     </section>
   );
 }

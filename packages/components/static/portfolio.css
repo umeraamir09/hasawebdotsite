@@ -37,6 +37,21 @@ html {
     scroll-behavior: smooth;
   }
 }
+/* A theme, font or color mode change fades the colors. The script sets
+   data-appearance-change on the root for a moment around the change. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-appearance-change],
+  :root[data-appearance-change] *,
+  :root[data-appearance-change] *::before,
+  :root[data-appearance-change] *::after {
+    transition:
+      background-color 280ms ease,
+      color 280ms ease,
+      border-color 280ms ease,
+      fill 280ms ease,
+      stroke 280ms ease !important;
+  }
+}
 body {
   margin: 0;
 }

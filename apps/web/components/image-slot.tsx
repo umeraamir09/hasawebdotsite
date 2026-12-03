@@ -3,11 +3,18 @@
 
 import type { DecorationModel } from "@hasaweb/components";
 import type { ImageReference } from "@hasaweb/schema";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { privateImageUrl } from "../lib/assets/browser";
 import { EditorAvatar } from "./editor-avatar";
 import { type UploadPurpose, useImageUpload } from "./image-upload";
-import { Button, Field, IconButton, Popover } from "./workbench";
+import {
+  Button,
+  Field,
+  Glyph,
+  IconButton,
+  Popover,
+  Progress,
+} from "./workbench";
 
 // An editor image (Figma 409:2175): the picture itself with a camera button.
 // The button picks a file when the slot is empty and otherwise opens the
@@ -50,6 +57,8 @@ export function ImageSlot({
 }) {
   const [unavailable, setUnavailable] = useState<string | null>(null);
   const [options, setOptions] = useState(false);
+  const [over, setOver] = useState(false);
+  const inputId = useId();
   const picture = useRef<HTMLDivElement>(null);
   // The options close as an action starts, so focus returns to the camera.
   const camera = () =>
@@ -75,6 +84,10 @@ export function ImageSlot({
     upload.file.current?.click();
   };
   const broken = value !== undefined && unavailable === value.assetId;
+  // An empty banner or tile is itself the upload button and drop zone, like
+  // the upload tile. The avatar is too small for words and keeps its camera.
+  const dropZone = !value && !providerPortfolioId && variant !== "avatar";
+  const failed = state.kind === "failed" || state.kind === "error";
   const worn =
     variant === "avatar" && decoration && decoration !== "none"
       ? decoration
@@ -85,7 +98,36 @@ export function ImageSlot({
       data-variant={variant}
       aria-label={`${label} image`}
     >
-      <div className="image-slot-picture" ref={picture}>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: Dropping a file is a pointer shortcut; the camera button stays the accessible way in. */}
+      <div
+        className="image-slot-picture"
+        ref={picture}
+        data-state={
+          state.kind === "uploading"
+            ? "uploading"
+            : state.kind === "failed" || state.kind === "error"
+              ? "error"
+              : over
+                ? "over"
+                : value
+                  ? "filled"
+                  : "empty"
+        }
+        onDragOver={(event) => {
+          if (disabled || busy || !event.dataTransfer.types.includes("Files"))
+            return;
+          event.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(event) => {
+          setOver(false);
+          const dropped = event.dataTransfer.files[0];
+          if (disabled || busy || !dropped) return;
+          event.preventDefault();
+          upload.drop(dropped);
+        }}
+      >
         {worn && !broken && (
           <EditorAvatar
             assetId={value?.assetId}
@@ -134,7 +176,7 @@ export function ImageSlot({
               <IconButton
                 {...props}
                 icon="camera"
-                kind="raised"
+                kind="secondary"
                 label={`Edit ${noun}`}
                 className="image-slot-camera"
                 disabled={disabled || busy}
@@ -197,10 +239,21 @@ export function ImageSlot({
               )}
             </div>
           </Popover>
+        ) : dropZone ? (
+          <label htmlFor={inputId} className="image-slot-drop">
+            <Glyph
+              name={failed ? "x" : over ? "download" : "upload"}
+              size={20}
+            />
+            <span>{over ? "Drop it" : `Add your ${noun}`}</span>
+            <span className="profile-image-formats">
+              JPEG, PNG or WebP · 5 MiB
+            </span>
+          </label>
         ) : (
           <IconButton
             icon="camera"
-            kind="raised"
+            kind="secondary"
             label={`Add ${noun}`}
             className="image-slot-camera"
             disabled={disabled || busy}
@@ -210,9 +263,10 @@ export function ImageSlot({
       </div>
       <input
         ref={upload.file}
+        id={inputId}
         type="file"
         className="wb-visually-hidden"
-        tabIndex={-1}
+        tabIndex={dropZone ? undefined : -1}
         aria-label={value ? `Replace ${noun}` : `Upload ${noun}`}
         accept="image/jpeg,image/png,image/webp"
         disabled={disabled || busy}
@@ -235,10 +289,11 @@ export function ImageSlot({
                   ? `Uploading ${state.progress}%`
                   : "Confirming upload..."}
               </p>
-              <progress
-                value={state.progress}
-                max="100"
-                aria-label={`${label} upload`}
+              <Progress
+                label={`${label} upload`}
+                value={Math.round(state.progress / 10)}
+                max={10}
+                valueText={`${state.progress}%`}
               />
               <Button size="s" kind="ghost" onClick={upload.cancel}>
                 Cancel upload

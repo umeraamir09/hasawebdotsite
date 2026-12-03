@@ -139,24 +139,22 @@ export async function checkTextControls({
       await page.locator('.rich-text-input[contenteditable="true"]').waitFor();
       await input.fill("Linked words");
       await input.press("Control+a");
-      await page
-        .getByRole("button", { name: "Heading 3", exact: true })
-        .click();
-      await page
-        .getByLabel("Link destination", { exact: true })
-        .fill("javascript:alert(1)");
+      const tools = page.getByRole("toolbar", { name: "Text formatting" });
+      const block = async (name) => {
+        await tools.getByRole("button", { name: /^Block type/ }).click();
+        await tools.getByRole("menuitem", { name, exact: true }).click();
+      };
+      const link = () =>
+        tools.getByRole("button", { name: "Link", exact: true }).click();
+      const destination = page.getByLabel("Link destination", { exact: true });
+      await block("Heading 3");
+      await link();
+      await destination.fill("javascript:alert(1)");
       await page
         .getByRole("button", { name: "Apply link", exact: true })
         .click();
-      assert.equal(
-        await page
-          .getByLabel("Link destination", { exact: true })
-          .getAttribute("aria-invalid"),
-        "true",
-      );
-      await page
-        .getByLabel("Link destination", { exact: true })
-        .fill("mailto:owner@example.com");
+      assert.equal(await destination.getAttribute("aria-invalid"), "true");
+      // Selecting text moves focus to the editor and closes the popover.
       await input.evaluate((node) => {
         const selection = window.getSelection();
         if (!selection) return;
@@ -165,23 +163,21 @@ export async function checkTextControls({
         selection.removeAllRanges();
         selection.addRange(range);
       });
+      await destination.waitFor({ state: "detached" });
+      await link();
+      await destination.fill("mailto:owner@example.com");
       await page
         .getByRole("button", { name: "Apply link", exact: true })
         .click();
-      // Wait for editor transaction and React re-render after applying a link.
-      await page.waitForFunction(
-        (id) => document.getElementById(id)?.value === "",
-        await page
-          .getByLabel("Link destination", { exact: true })
-          .getAttribute("id"),
-      );
+      // Applying a link closes the link popover.
+      await destination.waitFor({ state: "detached" });
+      await input.locator('a[href="mailto:owner@example.com"]').waitFor();
+      await link();
       await page
         .getByRole("button", { name: "Remove link", exact: true })
         .click();
       await input.fill("Linked words");
-      await page
-        .getByRole("button", { name: "Paragraph", exact: true })
-        .click();
+      await block("Paragraph");
       await page
         .getByRole("button", { name: "Bullet list", exact: true })
         .click();

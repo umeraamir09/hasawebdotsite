@@ -9,7 +9,13 @@ import {
   resolvedMode,
   rgb,
 } from "../support/first-paint.mjs";
-import { addSection, openChecklist, openPanel, openSection } from "./shell.mjs";
+import {
+  addSection,
+  openChecklist,
+  openPanel,
+  openSection,
+  settleAppearance,
+} from "./shell.mjs";
 
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const PDF = Buffer.from(
@@ -197,8 +203,9 @@ export async function checkAppearanceJourney({
         page
           .frames()
           .find((frame) => frame.url().includes("/private/editor-preview"));
-      const previewStyle = () =>
-        preview().evaluate(() => {
+      const previewStyle = async () => {
+        await settleAppearance(preview());
+        return preview().evaluate(() => {
           const root = document.documentElement;
           const style = getComputedStyle(root);
           return {
@@ -210,6 +217,7 @@ export async function checkAppearanceJourney({
             fontFamily: style.fontFamily,
           };
         });
+      };
       async function choose(themeId, fontId, mode) {
         await group("Theme")
           .getByRole("radio", { name: theme(themeId).name })
@@ -492,6 +500,7 @@ export async function checkAppearanceJourney({
         await preview().waitForFunction(
           () => document.documentElement.dataset.customColor === "#285acb",
         );
+        await settleAppearance(preview());
         const customPreview = await preview().evaluate(() => {
           const root = document.documentElement;
           const properties = Object.fromEntries(
@@ -630,8 +639,9 @@ export async function checkAppearanceJourney({
         await tab.evaluate(() => localStorage.clear());
         // The graph switch paints the levels from the custom color's accent
         // in the preview at once, and on the public page after Publish.
-        const heat = (target) =>
-          target.evaluate(() => {
+        const heat = async (target) => {
+          await settleAppearance(target);
+          return target.evaluate(() => {
             const probe = document.createElement("span");
             document.body.append(probe);
             const colors = [1, 2, 3, 4].map((level) => {
@@ -641,6 +651,7 @@ export async function checkAppearanceJourney({
             probe.remove();
             return colors;
           });
+        };
         const themedHeat = [1, 2, 3, 4].map((level) =>
           rgb(customPreview.properties[`--pf-custom-dark-heat-${level}`]),
         );

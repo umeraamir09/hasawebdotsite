@@ -1,0 +1,29 @@
+.shortcut-list {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 0;
+}
+.shortcut-list dt {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wb-text-primary);
+}
+.shortcut-list dd {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+.shortcut-cap {
+  min-width: 28px;
+  padding: 3px 8px 5px;
+  border: 2px solid var(--pt-border-strong);
+  background: var(--pt-bg-surface-raised);
+  box-shadow: 0 2px 0 var(--pt-shadow-ink);
+  color: var(--wb-text-primary);
+  font-family: var(--wb-font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}

@@ -19,6 +19,7 @@ import {
   type SpriteName,
   spriteUrl,
 } from "../lib/landing";
+import "../components/pixel/pixel.css";
 import "./landing.css";
 
 // The public entry page (Figma page 553:2, "pixel town": desktop 555:2,

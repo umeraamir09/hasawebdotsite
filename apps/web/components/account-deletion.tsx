@@ -2,7 +2,7 @@
 
 import type { PublicationSite } from "@hasaweb/schema";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   type DeletionResult,
   finishAccountDeletion,
@@ -11,6 +11,8 @@ import {
 import type { DraftController } from "../lib/draft/controller";
 import { siteRequest } from "../lib/draft/publish";
 import { Brand } from "./brand";
+import { Button, Dialog } from "./workbench";
+import "./account-deletion.css";
 
 const failures: Record<Exclude<DeletionResult, "deleted">, string> = {
   signed_out:
@@ -63,26 +65,12 @@ function DeletionDialog({
   onCancel(): void;
   onConfirm(): Promise<string | null>;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const keep = useRef<HTMLButtonElement>(null);
-  const id = useId();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [site, setSite] = useState<PublicationSite | null>(null);
   // The saved address mirror names a held reservation before first Publish.
   const held =
     controller.store.getState().confirmed?.draft.requestedSubdomain ?? null;
-  useEffect(() => {
-    const previous = document.activeElement;
-    const element = dialog.current;
-    element?.showModal();
-    keep.current?.focus();
-    return () => {
-      element?.close();
-      if (previous instanceof HTMLElement && previous.isConnected)
-        previous.focus();
-    };
-  }, []);
   useEffect(() => {
     let active = true;
     siteRequest(controller, "site")
@@ -98,85 +86,78 @@ function DeletionDialog({
   const published = site?.status === "published" && host;
   const claimed =
     host && (site?.status === "published" || site?.status === "unpublished");
+  const close = () => {
+    if (!busy) onCancel();
+  };
   return (
-    <dialog
-      className="component-removal account-deletion-dialog"
-      ref={dialog}
-      aria-labelledby={id}
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!busy) onCancel();
-      }}
-    >
-      <h2 className="account-deletion-title" id={id}>
-        Delete this account?
-      </h2>
-      <p className="account-deletion-copy">
-        Permanently deletes your portfolio, draft, files and connected access.
-        This cannot be undone.
-      </p>
-      <ul className="account-deletion-loss">
-        {published && (
-          <li>
-            Your website at {host} goes offline now, with its case studies,
-            resume and images. Search engines and other sites may keep old
-            copies for a while.
-          </li>
-        )}
-        <li>
-          Your draft, uploaded images and resume, and unsaved changes kept in
-          this browser are deleted.
-        </li>
-        <li>
-          GitHub and Google sign-in and private GitHub activity access are
-          removed.
-        </li>
-        {claimed ? (
-          <li>
-            {host} stays permanently unavailable. No one, including you, can use
-            it again.
-          </li>
-        ) : held ? (
-          <li>
-            Your reserved address {held}.hasaweb.site is released, so someone
-            else can choose it.
-          </li>
-        ) : null}
-        <li>Signing in again later starts a new, empty account.</li>
-      </ul>
-      {failure && (
-        <p className="editor-input-note" role="alert">
-          {failure}
+    <Dialog open title="Delete this account?" width={480} onClose={close}>
+      <div className="account-deletion">
+        <p>
+          Permanently deletes your portfolio, draft, files and connected access.
+          This cannot be undone.
         </p>
-      )}
-      <div className="account-deletion-actions">
-        <button
-          type="button"
-          className="account-deletion-keep"
-          ref={keep}
-          disabled={busy}
-          onClick={onCancel}
-        >
-          Keep my account
-        </button>
-        <button
-          type="button"
-          className="account-deletion-confirm"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            setFailure(null);
-            const error = await onConfirm();
-            if (error !== null) {
-              setFailure(error);
-              setBusy(false);
-            }
-          }}
-        >
-          {busy ? "Deleting..." : "Delete permanently"}
-        </button>
+        <ul>
+          {published && (
+            <li>
+              Your website at {host} goes offline now, with its case studies,
+              resume and images. Search engines and other sites may keep old
+              copies for a while.
+            </li>
+          )}
+          <li>
+            Your draft, uploaded images and resume, and unsaved changes kept in
+            this browser are deleted.
+          </li>
+          <li>
+            GitHub and Google sign-in and private GitHub activity access are
+            removed.
+          </li>
+          {claimed ? (
+            <li>
+              {host} stays permanently unavailable. No one, including you, can
+              use it again.
+            </li>
+          ) : held ? (
+            <li>
+              Your reserved address {held}.hasaweb.site is released, so someone
+              else can choose it.
+            </li>
+          ) : null}
+          <li>Signing in again later starts a new, empty account.</li>
+        </ul>
+        {failure && (
+          <p className="account-deletion-failure" role="alert">
+            {failure}
+          </p>
+        )}
+        <div className="account-deletion-actions">
+          <Button
+            kind="secondary"
+            data-autofocus
+            disabled={busy}
+            onClick={close}
+          >
+            Keep my account
+          </Button>
+          <Button
+            kind="danger"
+            icon="trash"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setFailure(null);
+              const error = await onConfirm();
+              if (error !== null) {
+                setFailure(error);
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? "Deleting..." : "Delete permanently"}
+          </Button>
+        </div>
       </div>
-    </dialog>
+    </Dialog>
   );
 }
 

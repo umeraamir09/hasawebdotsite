@@ -1,5 +1,6 @@
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { Icon, type IconName } from "./icons";
+import "../pixel/pixel.css";
 import "./workbench.css";
 
 type FieldProps = Omit<ComponentProps<"input">, "id"> & {
@@ -69,6 +70,9 @@ export function Area({
 }: AreaProps) {
   const id = useId();
   const counterId = `${id}-count`;
+  // An empty area showing a placeholder has nothing of its own to count.
+  const counted =
+    maxLength !== undefined && !(value === "" && props.placeholder);
   const errorId = `${id}-error`;
   return (
     <div className="wb-field" data-invalid={error ? "" : undefined}>
@@ -87,18 +91,18 @@ export function Area({
           aria-describedby={
             [
               describedBy,
-              maxLength === undefined ? undefined : counterId,
+              counted ? counterId : undefined,
               error ? errorId : undefined,
             ]
               .filter(Boolean)
               .join(" ") || undefined
           }
         />
-        {maxLength === undefined ? null : (
+        {counted ? (
           <span className="wb-field-counter" id={counterId}>
             {value.length}/{maxLength}
           </span>
-        )}
+        ) : null}
       </div>
       {error ? (
         <p className="wb-field-error" id={errorId}>

@@ -90,6 +90,30 @@ export async function removeSection(page, name) {
   await region.getByRole("button", { name, exact: true }).press("Delete");
 }
 
+// Waits for the editor's finite animations (row slides, toasts) to end, so a
+// measured position is where the element rests.
+export async function settleMotion(page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (animation) =>
+            animation.effect?.getComputedTiming().iterations !== Infinity,
+        )
+        .map((animation) => animation.finished.catch(() => {})),
+    ),
+  );
+}
+
+// Waits for a portfolio frame's colors to finish fading after a theme, font
+// or color mode change. A color read before then is partway between the two.
+export async function settleAppearance(frame) {
+  await frame.waitForFunction(
+    () => !document.documentElement.hasAttribute("data-appearance-change"),
+  );
+}
+
 // The section ids in outline order.
 export async function outlineOrder(page) {
   await outline(page);
@@ -196,4 +220,24 @@ export async function openAccount(page) {
   await page.getByRole("button", { name: "Account", exact: true }).click();
   await menu.waitFor();
   return menu;
+}
+
+// Opens a list row's menu (grip, title, chevron, menu) and chooses an item.
+// `scope` is the row, or anything that holds the row titled `label`.
+export async function itemAction(scope, name, label) {
+  const trigger = label
+    ? scope.getByRole("button", { name: `${label} actions`, exact: true })
+    : scope
+        .locator(".item-list-head")
+        .first()
+        .getByRole("button", { name: / actions$/ });
+  await trigger.click();
+  await scope.getByRole("menuitem", { name, exact: true }).click();
+}
+
+// Opens a collapsed list row so its fields can be read and edited.
+export async function openItem(row) {
+  const title = row.locator(".item-list-title").first();
+  if ((await title.getAttribute("aria-expanded")) === "false")
+    await title.click();
 }

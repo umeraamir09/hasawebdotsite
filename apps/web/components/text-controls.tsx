@@ -35,18 +35,13 @@ function Controls({
     disabled || state.suspended || state.error === "owner_changed";
   if (component?.type !== "text") return null;
   return (
-    <section aria-label="Text section controls">
-      <h2>Text section</h2>
+    <section aria-label="Text section controls" className="section-editor">
       <DraftTextField
         controller={controller}
         disabled={inactive}
         label="Section title"
         path={["components", { id: componentId }, "data", "title"]}
       />
-      <p className="editor-muted">
-        Use headings, paragraphs, lists and links. Edits stay private until
-        Publish.
-      </p>
       <RichTextEditor
         controller={controller}
         path={["components", { id: componentId }, "data", "body"]}

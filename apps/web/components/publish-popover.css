@@ -1,4 +1,4 @@
-/* Publish popover (Figma 414:8373, states 414:9545). */
+/* Publish popover (Figma 414:8373, states 414:9545) in the pixel town look. */
 .publish-popover {
   display: flex;
   flex-direction: column;
@@ -6,9 +6,9 @@
 }
 .publish-title {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 20px;
+  color: var(--wb-text-secondary);
+  font: 400 12px / 16px var(--pt-font-pixel);
+  text-transform: uppercase;
 }
 .publish-site {
   display: flex;
@@ -24,26 +24,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.publish-progress {
-  height: 4px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--wb-bg-sunken);
-}
-.publish-progress span {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--wb-signal-base);
-  transition: width 300ms ease;
-}
 .publish-failed {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   margin: 0;
   padding: 10px;
-  border-radius: 10px;
+  clip-path: var(--pt-corner-md);
   background: var(--wb-danger-soft);
   color: var(--wb-text-primary);
   font-size: 13px;
@@ -79,7 +66,8 @@
   width: 100%;
   padding: 8px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 0;
+  clip-path: var(--pt-corner-md);
   background: var(--wb-danger-soft);
   color: var(--wb-text-primary);
   font: inherit;
@@ -87,8 +75,8 @@
   cursor: pointer;
 }
 .publish-issue:focus-visible {
-  outline: 2px solid var(--wb-signal-base);
-  outline-offset: 2px;
+  outline: 2px solid var(--wb-text-primary);
+  outline-offset: -4px;
 }
 .publish-issue:disabled {
   cursor: default;
@@ -100,7 +88,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  clip-path: var(--pt-corner-sm);
   background: var(--wb-bg-raised);
   color: var(--wb-danger-base);
 }
@@ -156,35 +144,45 @@
     animation: none;
   }
 }
+/* "You're live" (Figma 612:662): an ink sign with a lime light, the title
+   and the copy and open buttons. */
 .publish-done {
-  align-items: center;
-  padding-top: 8px;
-  text-align: center;
+  gap: 16px;
 }
-.publish-done-mark {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--wb-success-soft);
-  color: var(--wb-success-base);
+.publish-done-sign {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 12px;
+  clip-path: var(--pt-corner-sm);
+  background: var(--pt-ink);
+  color: var(--pt-paper-50);
+  font: 500 13px / 18px var(--wb-font-mono);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.publish-done-sign::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--pt-bg-accent);
+}
+.publish-done-sign:focus-visible {
+  outline: 2px solid var(--pt-bg-accent);
+  outline-offset: -4px;
 }
 .publish-done-title {
   margin: 0;
-  font-size: 17px;
+  font-size: 28px;
   font-weight: 600;
-  line-height: 24px;
-}
-.publish-done-url {
-  color: var(--wb-signal-base);
-  font: 500 13px / 18px var(--wb-font-mono);
+  line-height: 32px;
+  letter-spacing: -0.56px;
 }
 .publish-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  width: 100%;
+  display: flex;
+  gap: 12px;
 }
 
 .editor-issue-count {
@@ -194,7 +192,7 @@
   height: 18px;
   margin-left: 6px;
   padding: 0 5px;
-  border-radius: 9px;
+  font-family: var(--wb-font-mono);
   background: var(--wb-danger-base);
   color: var(--wb-text-inverse);
   font-size: 11px;
@@ -229,4 +227,112 @@
 }
 .address-save {
   align-self: flex-start;
+}
+
+/* PublicationCorrection: the fix for one publish issue, above the panel. */
+.publication-correction {
+  display: grid;
+  gap: 12px;
+  margin: 12px 16px;
+  padding: 16px;
+  background: var(--pt-bg-surface-raised);
+  box-shadow: inset 0 0 0 2px var(--pt-text-primary);
+  clip-path: var(--pt-corner-md);
+  color: var(--pt-text-primary);
+}
+.publication-correction:focus {
+  outline: none;
+}
+.publication-correction:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--pt-text-primary);
+}
+.publication-correction-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.publication-correction h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.publication-correction-select,
+.publication-correction-text {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  font: inherit;
+  color: var(--pt-text-primary);
+  background: var(--pt-bg-fill);
+  clip-path: var(--pt-corner-sm);
+}
+.publication-correction-text {
+  min-height: 96px;
+  resize: vertical;
+}
+.publication-correction-select:focus-visible,
+.publication-correction-text:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--pt-text-primary);
+}
+.publication-correction > .wb-button {
+  justify-self: start;
+}
+
+/* The "You're live" sprites: the house between a star and sparkles. Each
+   pops in four steps. With reduced motion they sit in place. */
+.publish-done-sprites {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+  image-rendering: pixelated;
+}
+.publish-done-sprites img {
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+.publish-done-sprites img:nth-child(2) {
+  width: 56px;
+  height: 56px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .publish-done-sprites img {
+    animation: publish-sprite-pop 360ms steps(6, end) both;
+  }
+  .publish-done-sprites img:nth-child(1) {
+    animation-delay: 160ms;
+  }
+  .publish-done-sprites img:nth-child(3) {
+    animation-delay: 280ms;
+  }
+  .publish-done-sprites img:nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .publish-popover .wb-progress-segment[data-state="current"] {
+    animation: publish-segment-blink 800ms steps(2, end) infinite;
+  }
+}
+@keyframes publish-sprite-pop {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.5);
+  }
+  60% {
+    transform: translateY(-6px) scale(1.15);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes publish-segment-blink {
+  50% {
+    opacity: 0.55;
+  }
 }

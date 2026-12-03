@@ -57,5 +57,53 @@
     "overlay/scrim": "#00000099",
     "inverse/wash": "#00000024",
     "inverse/line": "#00000033"
+  },
+  "editorRemap": {
+    "source": "The editor, its dialogs and /catalog/workbench read the Workbench names from Foundations / Pixel town (613:6). A value is a pixel token (primitive or board name) or a raw hex value where the pixel value fails WCAG 2.2 AA or no token has the role. The dark entries replace the light ones.",
+    "light": {
+      "bg/canvas": "bg/surface",
+      "bg/panel": "bg/page",
+      "bg/raised": "bg/popover",
+      "bg/sunken": "bg/fill",
+      "bg/hover": "bg/fill-hover",
+      "bg/selected": "bg/accent-soft",
+      "bg/row": "bg/surface",
+      "line/hairline": "bg/fill",
+      "line/strong": "bg/fill-hover",
+      "line/dot": "bg/fill",
+      "line/control": "gray/600",
+      "text/primary": "text/primary",
+      "text/secondary": "#5a5a57",
+      "text/tertiary": "#62625f",
+      "text/inverse": "text/inverse",
+      "ink/fill": "bg/inverse",
+      "signal/base": "border/strong",
+      "signal/soft": "bg/accent-soft",
+      "signal/wash": "#c4f25c33",
+      "signal/highlight": "#c4f25c80",
+      "success/base": "#2b7411",
+      "success/soft": "bg/accent-soft",
+      "warning/base": "#8a5700",
+      "warning/soft": "bg/cream",
+      "danger/base": "#c02828",
+      "danger/soft": "bg/danger-soft",
+      "overlay/scrim": "#1111135c",
+      "inverse/wash": "#ffffff29",
+      "inverse/line": "#ffffff38"
+    },
+    "dark": {
+      "bg/canvas": "bg/page",
+      "bg/panel": "bg/surface",
+      "bg/row": "bg/fill",
+      "line/control": "gray/400",
+      "text/secondary": "text/secondary",
+      "text/tertiary": "#9a9a96",
+      "success/base": "status/success",
+      "warning/base": "bg/yellow",
+      "danger/base": "status/danger",
+      "overlay/scrim": "#00000099",
+      "inverse/wash": "#00000024",
+      "inverse/line": "#00000033"
+    }
   }
 }

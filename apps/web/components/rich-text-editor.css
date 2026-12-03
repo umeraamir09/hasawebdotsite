@@ -1,0 +1,99 @@
+/* Rich text: one toolbar row above the text box, framed together. */
+/* The frame is a backdrop layer, so the block menu and link popover are
+   not clipped. */
+.rich-text {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+}
+.rich-text::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--pt-bg-fill);
+  clip-path: var(--pt-corner-md);
+}
+.rich-text:focus-within::before {
+  box-shadow: inset 0 0 0 2px var(--pt-text-primary);
+}
+.rich-text-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-bottom: 2px solid var(--pt-border-subtle);
+}
+.rich-text-block {
+  min-width: 112px;
+  justify-content: space-between;
+}
+.rich-text-divider {
+  width: 2px;
+  height: 20px;
+  margin-inline: 4px;
+  background: var(--pt-border-subtle);
+}
+.rich-text-tools .wb-icon-button[aria-pressed="true"] {
+  background: var(--pt-bg-accent);
+  box-shadow: inset 0 0 0 2px var(--pt-text-primary);
+}
+.rich-text-link {
+  display: grid;
+  gap: 8px;
+  width: min(280px, 80vw);
+}
+.rich-text-link-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.rich-text-input {
+  min-height: 160px;
+  padding: 12px 14px;
+  overflow-wrap: anywhere;
+  font: inherit;
+  /* Geist's kerning makes Chrome reshape a long unbroken word on every wrapped
+     line, so a pasted 1 MB word froze the tab for minutes. */
+  font-kerning: none;
+  line-height: 1.5;
+  color: var(--pt-text-primary);
+}
+.rich-text-input:focus-visible {
+  outline: none;
+}
+.rich-text-input > :first-child {
+  margin-top: 0;
+}
+.rich-text-input a {
+  color: inherit;
+  text-decoration: underline;
+}
+.rich-text-image {
+  margin: 12px 0;
+}
+.rich-text-image img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.rich-text-image.ProseMirror-selectednode {
+  outline: 2px solid var(--pt-text-primary);
+  outline-offset: 2px;
+}
+.case-study-controls,
+.case-study-images {
+  display: grid;
+  gap: 12px;
+}
+.case-study-path {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.case-study-path code {
+  font-family: var(--pt-font-mono);
+}

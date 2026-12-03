@@ -1102,4 +1102,122 @@ describe("shared autosave controller", () => {
       code: "revision_conflict",
     });
   });
+  describe("undo history", () => {
+    const profileName = (controller: ReturnType<typeof setup>["controller"]) =>
+      controller.store.getState().working?.profile.name;
+    it("undoes and redoes through the normal save path", async () => {
+      const { controller, transport } = setup(
+        fixtureTransport(),
+        memoryStorage(),
+        "content",
+      );
+      await controller.initialize();
+      const original = profileName(controller);
+      controller.edit(["profile", "name"], "Ada");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      controller.edit(["profile", "bio"], "Hello");
+      expect(await controller.history.undo()).toBe(true);
+      expect(controller.store.getState().working?.profile.bio).not.toBe(
+        "Hello",
+      );
+      expect(profileName(controller)).toBe("Ada");
+      expect(await controller.history.undo()).toBe(true);
+      expect(profileName(controller)).toBe(original);
+      expect(await controller.history.redo()).toBe(true);
+      expect(profileName(controller)).toBe("Ada");
+      await controller.flushValid();
+      expect(transport.get().draft.profile.name).toBe("Ada");
+    });
+    it("clears when the working draft changes outside an edit", async () => {
+      const { controller } = setup();
+      await controller.initialize();
+      controller.edit(["profile", "name"], "Ada");
+      expect(controller.history.canUndo()).toBe(true);
+      await controller.flushValid();
+      expect(controller.history.canUndo()).toBe(true);
+      controller.store.setState({
+        working: structuredClone(controller.store.getState().working),
+      });
+      expect(controller.history.canUndo()).toBe(false);
+    });
+    // Sets an avatar, then removes it in a later step.
+    async function replaceAvatarThenRemove(
+      controller: ReturnType<typeof setup>["controller"],
+    ) {
+      await controller.initialize();
+      const working = controller.store.getState().working;
+      if (!working) throw new Error("no draft");
+      controller.update({
+        ...working,
+        profile: {
+          ...working.profile,
+          avatar: {
+            assetId: "11111111-1111-1111-1111-111111111111",
+            accepted: true,
+          },
+        },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const { avatar: _, ...profile } = working.profile;
+      controller.update({ ...working, profile });
+    }
+    it("does not reuse step ids after a clear", async () => {
+      const { controller } = setup();
+      await controller.initialize();
+      controller.edit(["profile", "name"], "Ada");
+      const before = controller.history.lastId() ?? 0;
+      controller.history.clear();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      controller.edit(["profile", "bio"], "Hello");
+      expect(controller.history.lastId()).toBeGreaterThan(before);
+    });
+    it("skips a step that would bring back a missing asset", async () => {
+      const { controller } = setup();
+      await replaceAvatarThenRemove(controller);
+      expect(
+        await controller.history.undo({ available: async () => "missing" }),
+      ).toBe(true);
+      // The removal could not be undone, so Undo went on to the earlier step.
+      expect(controller.store.getState().working?.profile.avatar).toBe(
+        undefined,
+      );
+      expect(controller.history.canUndo()).toBe(false);
+      expect(controller.history.canRedo()).toBe(true);
+    });
+    it("leaves the draft alone when the asset check cannot answer", async () => {
+      const { controller } = setup();
+      await replaceAvatarThenRemove(controller);
+      expect(
+        await controller.history.undo({ available: async () => "unreachable" }),
+      ).toBe(false);
+      expect(controller.history.canUndo()).toBe(true);
+    });
+    it("restores an asset that still exists", async () => {
+      const { controller } = setup();
+      await replaceAvatarThenRemove(controller);
+      expect(
+        await controller.history.undo({ available: async () => "ready" }),
+      ).toBe(true);
+      expect(controller.store.getState().working?.profile.avatar?.assetId).toBe(
+        "11111111-1111-1111-1111-111111111111",
+      );
+    });
+    it("only undoes the requested step", async () => {
+      const { controller } = setup();
+      await controller.initialize();
+      controller.edit(["profile", "name"], "Ada");
+      const first = controller.history.lastId();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      controller.edit(["profile", "bio"], "Hello");
+      expect(await controller.history.undo({ stepId: first ?? 0 })).toBe(false);
+      expect(profileName(controller)).toBe("Ada");
+    });
+    it("refuses while paused", async () => {
+      const { controller } = setup();
+      await controller.initialize();
+      controller.edit(["profile", "name"], "Ada");
+      await controller.quiesce();
+      expect(await controller.history.undo()).toBe(false);
+    });
+  });
 });

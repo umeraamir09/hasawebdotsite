@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { addSection, openChecklist, openSection, resize } from "./shell.mjs";
+import {
+  addSection,
+  itemAction,
+  openChecklist,
+  openSection,
+  resize,
+  settleAppearance,
+} from "./shell.mjs";
 
 const readGroups = (root) =>
   [...root.querySelectorAll(".pf-entry")].map((entry) => ({
@@ -84,12 +91,8 @@ export async function checkSkillsControls({
       await assign(page, "Rust", "Tools");
       await assign(page, "TypeScript", "Languages");
       await assign(page, "Go", "Languages");
-      await page
-        .getByRole("button", { name: "Move Go up", exact: true })
-        .click();
-      await page
-        .getByRole("button", { name: "Move Tools up", exact: true })
-        .click();
+      await itemAction(page, "Move Go up", "Go");
+      await itemAction(page, "Move Tools up", "Tools");
       await displayed();
       const preview = () =>
         frame().evaluate(
@@ -106,16 +109,12 @@ export async function checkSkillsControls({
       ]);
       // Cancelled and confirmed category removal keep the skills.
       const tools = page.locator("[data-category-id]").first();
-      await tools
-        .getByRole("button", { name: "Remove category", exact: true })
-        .click();
+      await itemAction(tools, "Remove category");
       await page
         .getByRole("button", { name: "Keep category", exact: true })
         .click();
       assert.equal(await page.locator("[data-category-id]").count(), 2);
-      await tools
-        .getByRole("button", { name: "Remove category", exact: true })
-        .click();
+      await itemAction(tools, "Remove category");
       await page
         .getByText("stays in your list as uncategorized", { exact: false })
         .waitFor();
@@ -147,20 +146,12 @@ export async function checkSkillsControls({
           .getAttribute("aria-invalid"),
         "true",
       );
-      await page
-        .locator("[data-skill-id]")
-        .last()
-        .getByRole("button", { name: "Remove skill", exact: true })
-        .click();
+      await itemAction(page.locator("[data-skill-id]").last(), "Remove skill");
       await page
         .getByRole("button", { name: "Keep skill", exact: true })
         .click();
       assert.equal(await page.locator("[data-skill-id]").count(), 5);
-      await page
-        .locator("[data-skill-id]")
-        .last()
-        .getByRole("button", { name: "Remove skill", exact: true })
-        .click();
+      await itemAction(page.locator("[data-skill-id]").last(), "Remove skill");
       await page
         .getByRole("button", { name: "Confirm remove skill", exact: true })
         .click();
@@ -279,8 +270,9 @@ export async function checkSkillsControls({
 
       // A black logo follows the page's ink in both color schemes.
       await resize(page, { width: 1500, height: 1000 });
-      const ink = () =>
-        frame().evaluate(() => {
+      const ink = async () => {
+        await settleAppearance(frame());
+        return frame().evaluate(() => {
           const path = document
             .querySelectorAll(".pf-tags li")[1]
             ?.querySelector(".pf-skill-logo path");
@@ -290,6 +282,7 @@ export async function checkSkillsControls({
             color: page.color,
           };
         });
+      };
       const light = await ink();
       assert.equal(light.fill, light.color);
       const scheme = page.getByRole("button", { name: "Dark preview" });
@@ -347,10 +340,8 @@ export async function preparePublishedSkills(page) {
   await assign(page, "Rust", "Tools");
   await assign(page, "TypeScript", "Languages");
   await assign(page, "Go", "Languages");
-  await page.getByRole("button", { name: "Move Go up", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Move Tools up", exact: true })
-    .click();
+  await itemAction(page, "Move Go up", "Go");
+  await itemAction(page, "Move Tools up", "Tools");
   await page.evaluate(() =>
     window.editorFixture.recovery.store.getState().controller.flushValid(),
   );

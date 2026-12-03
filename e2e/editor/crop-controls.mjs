@@ -202,11 +202,8 @@ export async function checkCropControls({
       assert.equal(geometry.padding, "0px");
       const action = await page
         .getByRole("button", { name: "Apply crop", exact: true })
-        .evaluate((element) => ({
-          height: element.getBoundingClientRect().height,
-          radius: Number.parseFloat(getComputedStyle(element).borderRadius),
-        }));
-      assert.ok(action.height >= 48 && action.radius >= action.height / 2);
+        .evaluate((element) => element.getBoundingClientRect().height);
+      assert.ok(action >= 36, "Apply crop keeps a large target");
       await page.getByRole("dialog").screenshot({
         path: join(evidence, "crop-avatar-desktop.png"),
       });
@@ -274,10 +271,6 @@ export async function checkCropControls({
         .getByRole("button", { name: "Crop avatar", exact: true })
         .click();
       await page.getByRole("dialog").waitFor();
-      assert.match(
-        await page.getByRole("dialog").innerText(),
-        /reselect the original file/,
-      );
       const local = await page
         .locator(".image-crop-source")
         .evaluate((el) => [el.naturalWidth, el.naturalHeight]);

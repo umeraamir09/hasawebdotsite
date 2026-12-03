@@ -18,6 +18,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "verify": "node scripts/verify.mjs",
+    "dev:vars": "node scripts/copy-dev-vars.mjs",
     "local:seed": "node scripts/seed.mjs",
     "example:publish": "node scripts/publish-example.mjs",
     "ops": "node scripts/operator.mjs",
