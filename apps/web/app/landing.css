@@ -694,6 +694,25 @@ a.px-tag:hover {
   color: #b3261e;
 }
 
+.waitlist-message:empty {
+  display: none;
+}
+.waitlist-message {
+  padding: 6px 12px;
+  border: 2px solid var(--ink);
+  font-weight: 500;
+}
+.waitlist-message[data-state="joined"] {
+  background: var(--lime);
+  color: var(--ink);
+}
+.waitlist-message[data-state="invalid"],
+.waitlist-message[data-state="unavailable"] {
+  background: #ffe4df;
+  color: #b3261e;
+  border-color: #b3261e;
+}
+
 /* ---------- Hero ---------- */
 
 .hero {

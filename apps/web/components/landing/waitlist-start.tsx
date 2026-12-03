@@ -27,7 +27,8 @@ export function WaitlistStart({
       method="post"
       onSubmit={async (event) => {
         event.preventDefault();
-        const email = new FormData(event.currentTarget).get("email");
+        const form = event.currentTarget;
+        const email = new FormData(form).get("email");
         setState("sending");
         try {
           const response = await fetch("/api/waitlist", {
@@ -35,6 +36,7 @@ export function WaitlistStart({
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ email }),
           });
+          if (response.ok) form.reset();
           setState(
             response.ok
               ? "joined"
@@ -80,9 +82,14 @@ export function WaitlistStart({
           join the waitlist
         </button>
       </div>
-      <p id={`${id}-help`} className="address-start-help" aria-live="polite">
+      <p
+        id={`${id}-help`}
+        className="address-start-help waitlist-message"
+        data-state={state}
+        aria-live="polite"
+      >
         {state === "joined"
-          ? "you're on the list."
+          ? "you're on the list. we'll email you when it opens."
           : state === "invalid"
             ? "that email doesn't look right."
             : state === "unavailable"
