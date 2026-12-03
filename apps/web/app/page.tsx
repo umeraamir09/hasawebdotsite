@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { AddressStart } from "../components/landing/address-start";
 import { BlockStack } from "../components/landing/block-stack";
 import { HeroDemo } from "../components/landing/hero-demo";
 import { LandingFooterAccount } from "../components/landing/landing-footer-account";
 import { LandingNav } from "../components/landing/landing-nav";
 import { LandingSession } from "../components/landing/landing-session";
+import { LandingStart } from "../components/landing/landing-start";
 import { LandingMotion } from "../components/landing/motion";
 import { Receipt } from "../components/landing/receipt";
 import { ShareBar } from "../components/landing/share-bar";
@@ -19,6 +19,7 @@ import {
   type SpriteName,
   spriteUrl,
 } from "../lib/landing";
+import { WAITLIST_MODE } from "../lib/landing-mode";
 import "./landing.css";
 
 // The public entry page (Figma page 553:2, "pixel town": desktop 555:2,
@@ -268,7 +269,7 @@ function Home() {
             links. pick a look, press publish, send the link. no code, no
             hosting, no bill.
           </p>
-          <AddressStart variant="hero" />
+          <LandingStart variant="hero" />
           <div className="hero-stage" data-progress="">
             <Sprite name="s_cat" eager className="hero-cat-sticker" />
             <div className="hero-stage-frame">
@@ -362,9 +363,11 @@ function Home() {
                 same template, six themes, a different person behind every door.
                 here are four, and a real one.
               </p>
-              <a className="px-tag" data-color="lime" href={EXAMPLE_URL}>
-                open the live example ↗
-              </a>
+              {!WAITLIST_MODE && (
+                <a className="px-tag" data-color="lime" href={EXAMPLE_URL}>
+                  open the live example ↗
+                </a>
+              )}
             </div>
           </header>
           <div className="street" data-reveal="">
@@ -651,7 +654,7 @@ function Home() {
                 </div>
               </div>
             </div>
-            <ShareBar />
+            {!WAITLIST_MODE && <ShareBar />}
           </div>
         </section>
 
@@ -699,7 +702,7 @@ function Home() {
             <p>
               your address is waiting. it takes one name and about 15 minutes.
             </p>
-            <AddressStart
+            <LandingStart
               variant="closing"
               hint="free, and nothing goes public until you publish"
             />
@@ -746,7 +749,7 @@ function Home() {
             <div>
               <p>account</p>
               <LandingFooterAccount />
-              <a href={EXAMPLE_URL}>live example</a>
+              {!WAITLIST_MODE && <a href={EXAMPLE_URL}>live example</a>}
             </div>
           </nav>
         </div>

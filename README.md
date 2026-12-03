@@ -37,6 +37,17 @@ If `pnpm` in WSL resolves to a Windows executable, use `npm exec --yes --package
 
 The committed `wrangler.jsonc` files name only local resources; do not deploy them. Production configs, resource IDs, routes and secrets arrive in Phase 52. Production needs `APP_ORIGIN=https://hasaweb.site` in web and jobs; matching `BETTER_AUTH_SECRET`, `GITHUB_CLIENT_*` and `GOOGLE_CLIENT_*`; OAuth callbacks `https://hasaweb.site/api/auth/callback/{github,google}`; `pnpm example:publish` run once after the first deploy so the entry page's example is live; and, for GitHub graphs of an account other than the owner's sign-in, a second GitHub OAuth app with callback `https://hasaweb.site/api/owner/github/consent/callback` and jobs secrets `GITHUB_ACTIVITY_CLIENT_ID`, `GITHUB_ACTIVITY_CLIENT_SECRET`, `GITHUB_ACTIVITY_KEY` (base64 of 32 random bytes; rotation is not supported). Jobs also needs `GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET`, because removing an owner's own graph revokes the sign-in app's grant. Public graphs need `GITHUB_SERVICE_TOKEN`, a zero-scope token, on jobs. Email needs jobs secret `RESEND_API_KEY` and variable `EMAIL_FROM` on the verified `mail.hasaweb.site` domain; without them recipient confirmation reports email unavailable. Contact forms need site secret `TURNSTILE_SECRET` and variable `TURNSTILE_SITE_KEY` from a Turnstile widget for `*.hasaweb.site`; without them published forms report that messages can't be sent.
 
+### Waitlist page
+
+Until the app launches, `hasaweb-waitlist` serves the entry page with an email field in place of the address field. It is a separate Worker (`apps/web/wrangler.waitlist.jsonc`) with one D1 database, `hasaweb-waitlist`, and no auth, R2 or service bindings. It answers only `/`, static assets and `POST /api/waitlist`; every other path is a 404. Signups are limited to 5 a minute per IP address.
+
+```sh
+pnpm deploy:waitlist          # build in waitlist mode, migrate the database, deploy
+pnpm --filter @hasaweb/web exec wrangler d1 execute WAITLIST_DB --remote -c wrangler.waitlist.jsonc --command "SELECT email, datetime(created_at/1000,'unixepoch') FROM waitlist"
+```
+
+A waitlist build overwrites `apps/web/.open-next`, so run `pnpm build` before e2e afterwards. The original address field and every launch route stay in the code. To go back to launch, run `pnpm build` without `NEXT_PUBLIC_LANDING_MODE=waitlist`, deploy the real web Worker, and move the `hasaweb.site` route from `hasaweb-waitlist` to it.
+
 ## Operator scripts
 
 Phase 51 operator controls; there is no admin UI. Each prints JSON. Locally they act on `.wrangler/state`; for production add `--remote --config=<production web config>` (Phase 52). Name the portfolio with exactly one of `--address=<name or URL>`, `--account=<user ID>` or `--portfolio=<ID>`. Case references are ticket IDs (no `@`); operator handles are lowercase (no `@`), so no audit can hold an email.

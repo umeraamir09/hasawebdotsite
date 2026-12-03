@@ -11,6 +11,7 @@
     "dev:runtime": "wrangler dev -c apps/web/wrangler.jsonc -c apps/site/wrangler.jsonc -c apps/jobs/wrangler.jsonc --persist-to .wrangler/state --port 8787 --ip 127.0.0.1",
     "dev:web": "pnpm --filter @hasaweb/web dev",
     "build": "turbo run build",
+    "deploy:waitlist": "pnpm --filter @hasaweb/web deploy:waitlist",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "lint": "biome check .",
     "format": "biome check --write .",

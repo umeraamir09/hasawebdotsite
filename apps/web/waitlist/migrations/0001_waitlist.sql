@@ -1,0 +1,4 @@
+CREATE TABLE waitlist (
+  email TEXT PRIMARY KEY,
+  created_at INTEGER NOT NULL
+) STRICT, WITHOUT ROWID;

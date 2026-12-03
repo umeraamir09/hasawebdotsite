@@ -645,6 +645,17 @@ a.px-tag:hover {
 .address-start-field[data-ghost="true"] input::placeholder {
   color: transparent;
 }
+.address-start-field[data-kind="email"] {
+  font-size: 16px;
+}
+.address-start-field[data-kind="email"] .address-start-name {
+  display: block;
+  flex: 1;
+}
+.address-start-field[data-kind="email"] input {
+  position: static;
+  height: 100%;
+}
 .address-start-ghost {
   pointer-events: none;
   color: var(--ink);
@@ -681,6 +692,25 @@ a.px-tag:hover {
 }
 .address-start:has([aria-invalid="true"]) .address-start-help {
   color: #b3261e;
+}
+
+.waitlist-message:empty {
+  display: none;
+}
+.waitlist-message {
+  padding: 6px 12px;
+  border: 2px solid var(--ink);
+  font-weight: 500;
+}
+.waitlist-message[data-state="joined"] {
+  background: var(--lime);
+  color: var(--ink);
+}
+.waitlist-message[data-state="invalid"],
+.waitlist-message[data-state="unavailable"] {
+  background: #ffe4df;
+  color: #b3261e;
+  border-color: #b3261e;
 }
 
 /* ---------- Hero ---------- */

@@ -5,10 +5,12 @@ import { editorPreviewRequest } from "./lib/editor/preview-document";
 import { previewRequest } from "./lib/editor/preview-route";
 import { forwardOwnerRequest } from "./lib/owner-forward";
 import { setupRequest } from "./lib/setup-request";
+import { type WaitlistEnvironment, waitlistRequest } from "./lib/waitlist";
 
 export default {
   async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext) {
     return (
+      (await waitlistRequest(request, env as Partial<WaitlistEnvironment>)) ??
       (await previewRequest(request, env)) ??
       (await editorPreviewRequest(request, env)) ??
       (await privateAssetRequest(request, env, ctx)) ??
