@@ -1,3 +1,4 @@
+import { withAppearanceTransition } from "./appearance-motion";
 import {
   CONTACT_SOURCE_PATH,
   type ContactField,
@@ -79,11 +80,15 @@ export function installSite(
     const system = view?.matchMedia("(prefers-color-scheme: dark)");
     const store = options.store ?? storedModeStore(view);
     let explicit = store.read();
-    const sync = () => {
+    const sync = (animate = false) => {
       const mode =
         (modeLocked(document) ? undefined : explicit) ??
         initialMode(document, system);
-      document.documentElement.dataset.colorMode = mode;
+      if (animate)
+        withAppearanceTransition(document.documentElement, () => {
+          document.documentElement.dataset.colorMode = mode;
+        });
+      else document.documentElement.dataset.colorMode = mode;
       const dark = mode === "dark";
       button.setAttribute("aria-label", dark ? "Light mode" : "Dark mode");
     };
@@ -94,13 +99,14 @@ export function installSite(
           ? "light"
           : "dark";
       store.write(explicit);
-      sync();
+      sync(true);
     };
+    const onSystem = () => sync(true);
     button.addEventListener("click", toggle);
-    system?.addEventListener("change", sync);
+    system?.addEventListener("change", onSystem);
     cleanups.push(() => {
       button.removeEventListener("click", toggle);
-      system?.removeEventListener("change", sync);
+      system?.removeEventListener("change", onSystem);
     });
     sync();
   }

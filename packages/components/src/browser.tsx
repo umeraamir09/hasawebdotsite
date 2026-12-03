@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { applyAppearance, clearAppearance } from "./appearance";
+import { withAppearanceTransition } from "./appearance-motion";
 import { pagePathSchema } from "./frames";
 import {
   modelAssetUrls,
@@ -62,6 +63,9 @@ function mountDocument(
   let disposed = false;
   let cleanup = () => {};
   let savedMode: string | undefined;
+  // The appearance last applied, so only a real theme, font or mode change
+  // fades; an edit to content leaves it alone.
+  let shown: string | undefined;
   const modes = store(() => savedMode);
   const update = (input: unknown): boolean => {
     if (disposed) return false;
@@ -72,7 +76,13 @@ function mountDocument(
     // A toggle lasts until the owner's saved mode changes.
     if (savedMode !== undefined && mode !== savedMode) modes.reset();
     savedMode = mode;
-    applyAppearance(documentElement, next.model.appearance);
+    const appearance = JSON.stringify(next.model.appearance ?? null);
+    if (shown !== undefined && shown !== appearance)
+      withAppearanceTransition(documentElement, () =>
+        applyAppearance(documentElement, next.model.appearance),
+      );
+    else applyAppearance(documentElement, next.model.appearance);
+    shown = appearance;
     flushSync(() => root.render(next.node));
     afterRender();
     cleanup = installSite(element, { store: modes });

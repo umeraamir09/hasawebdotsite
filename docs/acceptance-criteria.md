@@ -193,6 +193,7 @@ Source: [Themes, custom color, fonts, and light/dark mode](product.md#12-themes-
 5. Resetting custom colors restores the selected preset's palette. There are no controls to edit individual generated colors.
 6. Owners can select initial light, dark, or system mode. A fresh visitor session opens in the selected mode; system mode follows the visitor's light/dark preference. Visitors can switch modes on all public page types unless the owner turned the visitor switch off. With it off, the public pages have no light/dark button, a stored visitor choice is ignored, the Style panel disables System, and the editor's preview scheme button is disabled.
 7. Appearance settings apply across components and additional pages after Publish. Arbitrary positioning, custom CSS, per-component fonts, and alternative layouts are unavailable.
+8. Changing the theme, the font or the color mode, in preview or on a published page, fades the colors over about 280 ms instead of switching at once. With `prefers-reduced-motion: reduce` the change applies at once.
 
 ## 13. Upload handling
 
