@@ -89,11 +89,11 @@ export function WaitlistStart({
         aria-live="polite"
       >
         {state === "joined"
-          ? "you're on the list. we'll email you when it opens."
+          ? "got it. you're on the list."
           : state === "invalid"
-            ? "that email doesn't look right."
+            ? "that email looks off. check it and try again."
             : state === "unavailable"
-              ? "couldn't save that. try again in a minute."
+              ? "that didn't go through. try again in a minute."
               : ""}
       </p>
     </form>
