@@ -32,6 +32,19 @@ const actionSchema = z.enum(["up", "down", "remove"]);
 export type PreviewAction = z.infer<typeof actionSchema>;
 const schemeSchema = z.enum(["light", "dark"]);
 export type PreviewScheme = z.infer<typeof schemeSchema>;
+const shortcutSchema = z.enum([
+  "build",
+  "style",
+  "share",
+  "add",
+  "publish",
+  "device",
+  "help",
+  "back",
+  "up",
+  "down",
+]);
+export type PreviewShortcut = z.infer<typeof shortcutSchema>;
 // The editor's canvas outline. The receiver creates it and calls it with the
 // selection and after each displayed model; Review never selects, so it never
 // shows.
@@ -118,6 +131,11 @@ const wireSchema = z.discriminatedUnion("kind", [
     ...common,
     kind: z.literal("history"),
     direction: z.enum(["undo", "redo"]),
+  }),
+  z.strictObject({
+    ...common,
+    kind: z.literal("shortcut"),
+    shortcut: shortcutSchema,
   }),
 ]);
 type Wire = z.infer<typeof wireSchema>;
@@ -521,6 +539,7 @@ export function connectPreviewBridge(options: {
   onAction?(action: PreviewAction, id: string): void;
   onScheme?(mode: PreviewScheme): void;
   onHistory?(direction: "undo" | "redo"): void;
+  onShortcut?(shortcut: PreviewShortcut): void;
 }) {
   configuration(options.origin, options.channel);
   const { iframe, origin, channel } = options;
@@ -665,6 +684,8 @@ export function connectPreviewBridge(options: {
       options.onAction?.(message.action, message.id);
     else if (message.kind === "scheme") options.onScheme?.(message.mode);
     else if (message.kind === "history") options.onHistory?.(message.direction);
+    else if (message.kind === "shortcut")
+      options.onShortcut?.(message.shortcut);
     else if ("sequence" in message && message.sequence === pending?.sequence) {
       if (message.kind === "rejected") settle(false);
       else if (message.kind === "applied" && pending.offset === "applied")

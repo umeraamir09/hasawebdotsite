@@ -495,6 +495,54 @@ export async function checkComponentControls({
     },
   );
   await run(
+    "keyboard shortcuts switch panels, open Add section and the shortcuts list, move the section and go back",
+    async () => {
+      const page = await empty();
+      await addSection(page, "Text section");
+      await addSection(page, "Projects");
+      const before = await outlineOrder(page);
+      const region = (name) => page.getByRole("region", { name, exact: true });
+      await page.keyboard.press("Control+2");
+      await region("Style").waitFor();
+      await page.keyboard.press("Control+3");
+      await region("Share").waitFor();
+      await page.keyboard.press("Control+1");
+      await region("Build").waitFor();
+      // The preview forwards the same keys.
+      await frame().locator("[data-component-id]").first().focus();
+      await page.keyboard.press("Control+2");
+      await region("Style").waitFor();
+      await page.keyboard.press("Control+1");
+      await page.keyboard.press("Control+k");
+      const gallery = page.getByRole("dialog", {
+        name: "Add section",
+        exact: true,
+      });
+      await gallery.waitFor();
+      await page.keyboard.press("Escape");
+      await gallery.waitFor({ state: "hidden" });
+      await page.keyboard.press("Control+/");
+      const keys = page.getByRole("dialog", {
+        name: "Keyboard shortcuts",
+        exact: true,
+      });
+      await keys.waitFor();
+      await page.keyboard.press("Control+2");
+      assert.equal(await region("Style").count(), 0, "dialogs keep their keys");
+      await page.keyboard.press("Escape");
+      await keys.waitFor({ state: "hidden" });
+      // The selected section moves up, and Escape returns to the outline.
+      await page.keyboard.press("Alt+ArrowUp");
+      await flush();
+      assert.deepEqual(
+        (await stored()).components.map((item) => item.id),
+        [...before].reverse(),
+      );
+      await page.keyboard.press("Escape");
+      await region("Page").waitFor();
+    },
+  );
+  await run(
     "entry and category ordering save stable identities and graph removal explains withdrawal",
     async () => {
       await boot();

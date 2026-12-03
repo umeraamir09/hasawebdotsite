@@ -284,6 +284,7 @@ export type {
   PreviewOverlayFactory,
   PreviewScheme,
   PreviewSelection,
+  PreviewShortcut,
   PreviewState,
 } from "./preview-transport";
 export {

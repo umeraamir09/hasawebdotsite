@@ -64,6 +64,8 @@ export function PageOutline({
   onSelect,
   onRemove,
   onAdded,
+  adding,
+  onAdding,
   actions,
 }: {
   controller: DraftController;
@@ -72,11 +74,13 @@ export function PageOutline({
   onSelect: OutlineSelect;
   onRemove(id: string): void;
   onAdded(id: string): void;
+  // Add section is open. The editor opens it from a shortcut too.
+  adding: boolean;
+  onAdding(open: boolean): void;
   // Extra header controls, such as the mobile sheet's close button.
   actions?: ReactNode;
 }) {
   const state = useStore(controller.store);
-  const [gallery, setGallery] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const list = useRef<HTMLOListElement>(null);
   const dragged = useRef(false);
@@ -143,7 +147,7 @@ export function PageOutline({
           kind="soft"
           label="Add section"
           disabled={inactive}
-          onClick={() => setGallery(true)}
+          onClick={() => onAdding(true)}
         />
         {actions}
       </div>
@@ -200,7 +204,7 @@ export function PageOutline({
         type="button"
         className="page-outline-add"
         disabled={inactive}
-        onClick={() => setGallery(true)}
+        onClick={() => onAdding(true)}
       >
         <Glyph name="plus" size={16} />
         Add section
@@ -209,12 +213,12 @@ export function PageOutline({
         {announcement}
       </p>
       <SectionGallery
-        open={gallery}
+        open={adding}
         controller={controller}
         disabled={inactive}
-        onClose={() => setGallery(false)}
+        onClose={() => onAdding(false)}
         onAdded={(id) => {
-          setGallery(false);
+          onAdding(false);
           onAdded(id);
           focusRow({ kind: "component", id });
         }}

@@ -13,7 +13,7 @@ export function historyKey(event: KeyboardEvent): "undo" | "redo" | null {
 }
 
 // Native fields and Tiptap keep the browser's own undo.
-function editsText(target: EventTarget | null) {
+export function editsText(target: EventTarget | null) {
   return (
     target instanceof Element &&
     Boolean(

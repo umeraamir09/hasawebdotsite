@@ -5,6 +5,7 @@ import type {
   PreviewIdentity,
   PreviewScheme,
   PreviewSelection,
+  PreviewShortcut,
 } from "@hasaweb/components/browser";
 import type { DraftDoc, PublicationIssue } from "@hasaweb/schema";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -33,6 +34,7 @@ import {
   sectionLabel,
   sectionTitle,
 } from "../lib/editor/sections";
+import { shortcutKey } from "../lib/editor/shortcuts";
 import { redoEdit, undoEdit } from "../lib/editor/undo";
 import {
   siteHost,
@@ -57,6 +59,7 @@ import {
 } from "./publication-checklist";
 import { ComponentRemovalDialog } from "./section-removal-dialog";
 import { SharingControls } from "./sharing-controls";
+import { ShortcutsDialog } from "./shortcuts-dialog";
 import { SignInMethods } from "./sign-in-methods";
 import { useRemovalToast } from "./use-removal-toast";
 import {
@@ -204,6 +207,8 @@ function Scope({
   const device = deviceChoice ?? (compact ? "mobile" : "desktop");
   const [scheme, setScheme] = useState<PreviewScheme | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [help, setHelp] = useState(false);
   const [issueCount, setIssueCount] = useState(0);
   // The saved draft differs from the live site, or nothing is live yet.
   const [changed, setChanged] = useState(false);
@@ -402,6 +407,59 @@ function Scope({
     if (previous?.isConnected) previous.focus();
   }, [sheetOpen]);
   const closeSheet = () => setSheet(false);
+  // Keyboard shortcuts, from the page and forwarded from the preview.
+  const run = useRef<(shortcut: PreviewShortcut) => void>(() => {});
+  run.current = (shortcut) => {
+    if (document.querySelector("dialog[open], [aria-modal=true]")) return;
+    switch (shortcut) {
+      case "build":
+      case "style":
+      case "share":
+        setPublishOpen(false);
+        openPanel(shortcut);
+        break;
+      case "add":
+        if (disabled) break;
+        setPublishOpen(false);
+        openPanel("build", "page");
+        setAdding(true);
+        break;
+      case "publish":
+        setSheet(false);
+        setPublishOpen(true);
+        break;
+      case "device":
+        setDevice(device === "desktop" ? "mobile" : "desktop");
+        break;
+      case "help":
+        setHelp(true);
+        break;
+      case "back":
+        if (sheetOpen) break;
+        if (publishOpen) {
+          setPublishOpen(false);
+          publishTrigger()?.focus();
+        } else if (panel === "build" && view === "edit") {
+          setView("page");
+          focusView("page");
+        }
+        break;
+      case "up":
+      case "down":
+        if (selected) act(shortcut, selected.id);
+        break;
+    }
+  };
+  useEffect(() => {
+    const keys = (event: KeyboardEvent) => {
+      const shortcut = shortcutKey(event);
+      if (!shortcut) return;
+      event.preventDefault();
+      run.current(shortcut);
+    };
+    document.addEventListener("keydown", keys);
+    return () => document.removeEventListener("keydown", keys);
+  }, []);
   const sheetClose = compact ? (
     <IconButton icon="x" label="Close" onClick={closeSheet} />
   ) : null;
@@ -616,6 +674,7 @@ function Scope({
             onDeleted={onDeleted}
             onSignOut={onSignOut ? () => void signOut() : undefined}
             signingOut={signingOut}
+            onShortcuts={() => setHelp(true)}
           />
         </nav>
       )}
@@ -669,6 +728,8 @@ function Scope({
                 choose(value, from === "keyboard" ? "keyboard" : "outline")
               }
               onRemove={setRemoving}
+              adding={adding}
+              onAdding={setAdding}
               onAdded={(id) => {
                 const added = controller.store
                   .getState()
@@ -740,6 +801,7 @@ function Scope({
               onScheme={setScheme}
               onAction={act}
               onHistory={(direction) => replay.current(direction)}
+              onShortcut={(shortcut) => run.current(shortcut)}
               canvasActions={!compact}
               reveal={reveal}
             />
@@ -816,12 +878,14 @@ function Scope({
                 onDeleted={onDeleted}
                 onSignOut={onSignOut ? () => void signOut() : undefined}
                 signingOut={signingOut}
+                onShortcuts={() => setHelp(true)}
                 compact
               />
             </nav>
           )}
         </div>
       )}
+      <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
       {removal && (
         <ComponentRemovalDialog
           disabled={disabled}
@@ -914,6 +978,7 @@ function Account({
   onDeleted,
   onSignOut,
   signingOut,
+  onShortcuts,
   compact = false,
 }: {
   draft: DraftDoc | null | undefined;
@@ -924,6 +989,7 @@ function Account({
   onDeleted(): void;
   onSignOut: (() => void) | undefined;
   signingOut: boolean;
+  onShortcuts(): void;
   compact?: boolean;
 }) {
   const avatar = draft?.profile.avatar;
@@ -983,6 +1049,17 @@ function Account({
             initialNotice={linkNotice}
           />
           <div className="account-actions">
+            <button
+              type="button"
+              className="wb-menu-item"
+              onClick={() => {
+                setOpen(false);
+                onShortcuts();
+              }}
+            >
+              <Glyph name="code" size={16} />
+              Keyboard shortcuts
+            </button>
             {onSignOut && (
               <button
                 type="button"

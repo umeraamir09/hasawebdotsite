@@ -8,6 +8,7 @@ import { watchResumeSheets } from "@hasaweb/components/resume-view";
 import { readOwner } from "../auth-client";
 import { historyKey } from "./history-keys";
 import { createEditorOverlay } from "./preview-overlay";
+import { shortcutKey } from "./shortcuts";
 
 export async function openEditorPreview(root: HTMLElement) {
   const requestedChannel = new URLSearchParams(location.hash.slice(1)).get(
@@ -43,11 +44,23 @@ export async function openEditorPreview(root: HTMLElement) {
       location.origin,
     );
   }
+  // The editor's shortcuts work while the preview has focus too.
+  function forwardShortcut(event: KeyboardEvent) {
+    const shortcut = shortcutKey(event);
+    if (!shortcut || !stopMount) return;
+    event.preventDefault();
+    window.parent.postMessage(
+      { protocol: 1, channel, kind: "shortcut", shortcut },
+      location.origin,
+    );
+  }
   document.addEventListener("keydown", forwardHistory);
+  document.addEventListener("keydown", forwardShortcut);
   function dispose() {
     if (closed) return;
     closed = true;
     document.removeEventListener("keydown", forwardHistory);
+    document.removeEventListener("keydown", forwardShortcut);
     unmount();
     window.removeEventListener("focus", reauthorize);
     window.removeEventListener("pageshow", show);
