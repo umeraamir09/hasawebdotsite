@@ -150,3 +150,22 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.item-list-check {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0 6px 0 8px;
+  accent-color: var(--pt-text-primary);
+  cursor: pointer;
+}
+.item-list-detail {
+  flex: none;
+  min-width: 20px;
+  padding: 0 6px;
+  background: var(--pt-bg-surface-raised);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: center;
+  color: var(--pt-text-secondary);
+}

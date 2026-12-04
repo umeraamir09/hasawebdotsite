@@ -5,12 +5,17 @@ import { fixtureTransport, memoryStorage } from "../draft/test-fixtures";
 import { addEditorComponent, moveEditorItem } from "./components";
 import { editEditorField } from "./fields";
 import {
+  addNamedCategory,
+  addNamedSkill,
   addSkill,
   addSkillCategory,
+  moveSkillsToEdge,
   removeSkill,
   removeSkillCategory,
+  removeSkills,
   setSkillCategory,
   setSkillIcon,
+  setSkillsCategory,
 } from "./skills";
 
 const controllers: ReturnType<typeof createDraftController>[] = [];
@@ -107,4 +112,45 @@ it("picks a logo, turns it off and goes back to automatic matching", async () =>
   // An ID outside the four sets fails the draft schema and changes nothing.
   expect(setSkillIcon(controller, componentId, id, "mdi:react")).toBe(false);
   expect(skills(controller).entries[0]).not.toHaveProperty("iconId");
+});
+
+it("adds skills and categories by name without duplicates", async () => {
+  const { controller, componentId } = await setup();
+  const frontend = addNamedCategory(controller, componentId, "  Frontend ");
+  if (!frontend) throw new Error("Missing category");
+  expect(addNamedCategory(controller, componentId, "frontend")).toBe(frontend);
+  expect(addNamedCategory(controller, componentId, "   ")).toBeNull();
+  const react = addNamedSkill(controller, componentId, " React ", frontend);
+  expect(addNamedSkill(controller, componentId, "react")).toBe(react);
+  expect(addNamedSkill(controller, componentId, "")).toBeNull();
+  expect(skills(controller)).toEqual({
+    categories: [{ id: frontend, name: "Frontend" }],
+    entries: [{ id: react, name: "React", categoryId: frontend }],
+  });
+});
+
+it("changes several skills at once", async () => {
+  const { controller, componentId } = await setup();
+  const category = addNamedCategory(controller, componentId, "Backend");
+  const [a, b, c] = ["Go", "Rust", "SQL"].map((name) =>
+    addNamedSkill(controller, componentId, name),
+  );
+  if (!category || !a || !b || !c) throw new Error("Missing item");
+  const order = () => skills(controller).entries.map((entry) => entry.id);
+  expect(setSkillsCategory(controller, componentId, [a, c], category)).toBe(
+    true,
+  );
+  expect(skills(controller).entries.map((e) => e.categoryId)).toEqual([
+    category,
+    undefined,
+    category,
+  ]);
+  expect(setSkillsCategory(controller, componentId, [a, c], null)).toBe(true);
+  expect(skills(controller).entries[0]).toEqual({ id: a, name: "Go" });
+  expect(moveSkillsToEdge(controller, componentId, [c, b], "start")).toBe(true);
+  expect(order()).toEqual([b, c, a]);
+  expect(moveSkillsToEdge(controller, componentId, [b], "end")).toBe(true);
+  expect(order()).toEqual([c, a, b]);
+  expect(removeSkills(controller, componentId, [c, b])).toBe(true);
+  expect(order()).toEqual([a]);
 });

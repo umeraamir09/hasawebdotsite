@@ -50,3 +50,115 @@
   margin: 0;
   accent-color: var(--pt-text-primary);
 }
+.quick-add {
+  display: grid;
+  gap: 4px;
+}
+.quick-add-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  background: var(--pt-bg-fill);
+  clip-path: var(--pt-corner-md);
+}
+.quick-add-box:focus-within {
+  box-shadow: inset 0 0 0 3px var(--pt-border-strong);
+}
+.quick-add-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  outline: none;
+}
+.quick-add-input::placeholder {
+  color: var(--wb-text-tertiary);
+}
+.quick-add-kbd {
+  font-size: 12px;
+  color: var(--pt-text-secondary);
+}
+.quick-add-options {
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  background: var(--pt-bg-surface);
+  clip-path: var(--pt-corner-md);
+}
+.quick-add-option {
+  padding: 8px 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.quick-add-option[aria-selected="true"] {
+  background: var(--pt-bg-fill);
+}
+.quick-add-target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.quick-add-target-label {
+  margin-right: 2px;
+  font-size: 13px;
+  color: var(--pt-text-secondary);
+}
+.quick-add-chip {
+  position: relative;
+  display: inline-flex;
+  height: 28px;
+  padding: 0 10px;
+  align-items: center;
+  background: var(--pt-bg-fill);
+  font-size: 13px;
+  cursor: pointer;
+  clip-path: var(--pt-corner-sm);
+}
+.quick-add-chip input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.quick-add-chip:has(input:checked) {
+  background: var(--pt-bg-accent);
+  color: var(--pt-ink);
+}
+.quick-add-chip:has(input:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--pt-border-strong);
+}
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  background: var(--pt-bg-surface-raised);
+  clip-path: var(--pt-corner-md);
+}
+.bulk-count {
+  margin-right: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.bulk-select {
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  background: var(--pt-bg-fill);
+  color: inherit;
+  font-size: 13px;
+}
+.bulk-bar .item-confirm {
+  flex-basis: 100%;
+}

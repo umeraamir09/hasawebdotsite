@@ -31,6 +31,8 @@ export type ListItem = {
   id: string;
   /** The title, and the name in "Move … up", "Drag …" and the menu. */
   label: string;
+  /** A short note after the title, such as a count. */
+  detail?: string;
   /** A sprite or logo before the title. */
   lead?: ReactNode;
   /** Data attributes for the row, such as `data-skill-id`. */
@@ -38,6 +40,8 @@ export type ListItem = {
   /** The Remove menu item's name, such as "Remove skill". */
   removeLabel: string;
   onRemove(): void;
+  /** Shows a checkbox on the row for bulk actions. */
+  select?: { selected: boolean; onChange(selected: boolean): void };
   /** The item's fields, shown while the row is open. */
   children: ReactNode;
 };
@@ -52,6 +56,7 @@ export function ItemList({
   items,
   disabled,
   open: forced,
+  autoOpen = true,
   onMove,
 }: {
   label: string;
@@ -59,6 +64,8 @@ export function ItemList({
   disabled: boolean;
   /** A row to open, such as the target of a publication correction. */
   open?: string | null | undefined;
+  /** False keeps every row closed until the owner opens it. */
+  autoOpen?: boolean;
   onMove(id: string, targetId: string): void;
 }) {
   const [announcement, setAnnouncement] = useState("");
@@ -71,7 +78,7 @@ export function ItemList({
   const [open, setOpen] = useState<ReadonlySet<string>>(
     () =>
       new Set(
-        items.length <= OPEN_LIMIT
+        autoOpen && items.length <= OPEN_LIMIT
           ? items.map((item) => item.id)
           : forced
             ? [forced]
@@ -86,6 +93,7 @@ export function ItemList({
     const added = items.filter((item) => !seen.has(item.id));
     if (!added.length) return;
     for (const item of added) seen.add(item.id);
+    if (!autoOpen) return;
     setOpen((current) => new Set([...current, ...added.map((i) => i.id)]));
   }, [ids]);
   useEffect(() => {
@@ -187,6 +195,16 @@ function Row({
       data-dragging={isDragging ? "" : undefined}
     >
       <div className="item-list-head">
+        {item.select && (
+          <input
+            type="checkbox"
+            className="item-list-check"
+            aria-label={`Select ${item.label}`}
+            checked={item.select.selected}
+            disabled={disabled}
+            onChange={(event) => item.select?.onChange(event.target.checked)}
+          />
+        )}
         <button
           type="button"
           className="item-list-grip"
@@ -211,6 +229,9 @@ function Row({
             </span>
           ) : null}
           <span className="item-list-label">{item.label}</span>
+          {item.detail ? (
+            <span className="item-list-detail">{item.detail}</span>
+          ) : null}
           <Glyph name="chevron-down" size={16} />
         </button>
         <Menu
