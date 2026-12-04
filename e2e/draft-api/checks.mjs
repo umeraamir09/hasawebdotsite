@@ -225,6 +225,36 @@ export async function checkDraftApi(runtime, check) {
     },
   );
   await check(
+    "rich-text bodies keep bold, italic and link marks in the order stored",
+    async () => {
+      revision = await setDraft(fixture);
+      const body = {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              { type: "text", text: "Plain " },
+              {
+                type: "text",
+                text: "marked",
+                marks: [
+                  { type: "italic" },
+                  { type: "link", attrs: { href: "https://example.com" } },
+                  { type: "bold" },
+                ],
+              },
+            ],
+          },
+        ],
+      };
+      revision = (
+        await patch(revision, ["components", 3, "data", "body"], body)
+      ).revision;
+      assert.deepEqual((await read()).draft.components[3].data.body, body);
+    },
+  );
+  await check(
     "case-study image nodes cannot bypass rich-text sanitization",
     async () => {
       revision = await setDraft(fixture);

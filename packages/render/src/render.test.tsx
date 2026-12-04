@@ -345,6 +345,7 @@ describe("safe output and bounded serialization", () => {
         },
       },
     ] as typeof model.components;
+    expect(parsePortfolioModel(model)).toEqual(model);
     const html = renderToStaticMarkup(<Portfolio model={model} />);
     expect(html).toContain("<span><strong><em>both</em></strong></span>");
     expect(html).toContain(

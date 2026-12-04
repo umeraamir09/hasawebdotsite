@@ -279,7 +279,44 @@ function sampleDraft(): DraftDoc {
       id: "text",
       type: "text",
       version: 1,
-      data: { title: "About", body: richText("Hello there") },
+      data: {
+        title: "About",
+        body: {
+          type: "doc",
+          content: [
+            ...richText("Hello there").content,
+            {
+              type: "paragraph",
+              content: [
+                { type: "text", text: "Plain " },
+                { type: "text", text: "bold", marks: [{ type: "bold" }] },
+                { type: "text", text: " ", marks: [{ type: "italic" }] },
+                {
+                  type: "text",
+                  text: "both",
+                  marks: [{ type: "italic" }, { type: "bold" }],
+                },
+                {
+                  type: "text",
+                  text: "linked",
+                  marks: [
+                    { type: "italic" },
+                    { type: "link", attrs: { href: "https://example.test/x" } },
+                    { type: "bold" },
+                  ],
+                },
+              ],
+            },
+            {
+              type: "heading",
+              attrs: { level: 2 },
+              content: [
+                { type: "text", text: "Head", marks: [{ type: "italic" }] },
+              ],
+            },
+          ],
+        },
+      },
     },
     {
       id: "github",
@@ -366,6 +403,14 @@ describe("bounded publication markup", () => {
       const expected = renderToStaticMarkup(
         <PortfolioSection component={component} />,
       );
+      if (component.type === "text") {
+        expect(expected).toContain(
+          "<span><strong><em>both</em></strong></span>",
+        );
+        expect(expected).toContain(
+          '<a href="https://example.test/x" rel="noopener noreferrer"><strong><em>linked</em></strong></a>',
+        );
+      }
       expect(
         await prepare(
           [
