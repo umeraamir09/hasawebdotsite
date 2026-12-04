@@ -4,29 +4,23 @@ import {
   type CaseStudyDocument,
   caseStudyRichTextContentSchema,
   clearSample,
-  idSchema,
   type RichTextDocument,
   richTextContentSchema,
   safeLinkSchema,
 } from "@hasaweb/schema";
-import Link from "@tiptap/extension-link";
-import { ListItem, OrderedList } from "@tiptap/extension-list";
 import { Selection } from "@tiptap/pm/state";
 import {
   type Editor,
   EditorContent,
   type JSONContent,
-  mergeAttributes,
-  Node,
   useEditor,
 } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
-import { privateImageUrl } from "../lib/assets/browser";
 import type { DraftController } from "../lib/draft/controller";
 import { getAt, resolveField } from "../lib/draft/planner";
 import type { FieldPath } from "../lib/draft/types";
+import { richTextExtensions } from "../lib/rich-text/extensions";
 import { ImageUpload } from "./image-upload";
 import {
   Button,
@@ -38,73 +32,6 @@ import {
   Popover,
 } from "./workbench";
 import "./rich-text-editor.css";
-
-// Persist only the destination. Browser-only link attributes belong to rendering.
-const SafeLink = Link.extend({
-  addAttributes() {
-    return { href: { default: null } };
-  },
-}).configure({
-  openOnClick: false,
-  autolink: false,
-  linkOnPaste: false,
-  isAllowedUri: (url) => safeLinkSchema.safeParse(url).success,
-});
-
-const SafeListItem = ListItem.extend({
-  content: "paragraph (paragraph | bulletList | orderedList)*",
-});
-
-const SafeOrderedList = OrderedList.extend({
-  addAttributes() {
-    return {
-      start: {
-        default: 1,
-        parseHTML: (element: HTMLElement) => {
-          const start = Number(element.getAttribute("start") ?? 1);
-          return Number.isSafeInteger(start) && start > 0 ? start : 1;
-        },
-      },
-    };
-  },
-});
-
-// Case-study image blocks hold only an uploaded asset ID and description, as
-// the saved schema requires. No parse rule exists, so pasted or dropped HTML
-// (including <img src>) can never create an image node; only a ready upload
-// inserted by these controls can. List items and headings cannot contain it.
-export const CaseStudyImage = Node.create({
-  name: "image",
-  group: "block",
-  atom: true,
-  selectable: true,
-  draggable: false,
-  addAttributes() {
-    return {
-      assetId: { default: null, rendered: false },
-      alt: { default: "", rendered: false },
-    };
-  },
-  parseHTML() {
-    return [];
-  },
-  renderHTML({ node, HTMLAttributes }) {
-    const assetId = idSchema.safeParse(node.attrs.assetId);
-    return [
-      "figure",
-      mergeAttributes(HTMLAttributes, { class: "rich-text-image" }),
-      assetId.success
-        ? [
-            "img",
-            {
-              src: privateImageUrl(assetId.data, "case_study"),
-              alt: typeof node.attrs.alt === "string" ? node.attrs.alt : "",
-            },
-          ]
-        : ["span", {}, "Image unavailable"],
-    ];
-  },
-});
 
 // Top-level positions of image blocks, in document order.
 function imagePositions(editor: Editor) {
@@ -161,26 +88,7 @@ export function RichTextEditor({
   const editor = useEditor({
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
-    extensions: [
-      StarterKit.configure({
-        heading: { levels: [2, 3, 4, 5, 6] },
-        strike: false,
-        underline: false,
-        code: false,
-        codeBlock: false,
-        blockquote: false,
-        horizontalRule: false,
-        hardBreak: false,
-        link: false,
-        trailingNode: false,
-        orderedList: false,
-        listItem: false,
-      }),
-      SafeLink,
-      SafeOrderedList,
-      SafeListItem,
-      ...(images ? [CaseStudyImage] : []),
-    ],
+    extensions: richTextExtensions({ images }),
     // Saved/recovered documents have passed the schema. Tiptap types do not
     // permit explicit undefined optional attributes used by the schema types.
     content: body as JSONContent,
