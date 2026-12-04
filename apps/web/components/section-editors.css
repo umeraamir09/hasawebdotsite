@@ -137,3 +137,28 @@
 .quick-add-chip:has(input:focus-visible) {
   box-shadow: inset 0 0 0 2px var(--pt-border-strong);
 }
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  background: var(--pt-bg-surface-raised);
+  clip-path: var(--pt-corner-md);
+}
+.bulk-count {
+  margin-right: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.bulk-select {
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  background: var(--pt-bg-fill);
+  color: inherit;
+  font-size: 13px;
+}
+.bulk-bar .item-confirm {
+  flex-basis: 100%;
+}

@@ -150,3 +150,11 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.item-list-check {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0 6px 0 8px;
+  accent-color: var(--pt-text-primary);
+  cursor: pointer;
+}

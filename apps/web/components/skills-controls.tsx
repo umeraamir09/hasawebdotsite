@@ -9,9 +9,12 @@ import { sectionSpriteUrl } from "../lib/editor/sections";
 import {
   addNamedCategory,
   addNamedSkill,
+  moveSkillsToEdge,
   removeSkill,
   removeSkillCategory,
+  removeSkills,
   setSkillCategory,
+  setSkillsCategory,
 } from "../lib/editor/skills";
 import { ConfirmRemoval } from "./confirm-removal";
 import { DraftTextField } from "./draft-text-field";
@@ -19,6 +22,7 @@ import { ItemList } from "./item-list";
 import { SkillLogoPicker } from "./skill-logo-picker";
 import { QuickAdd } from "./skill-quick-add";
 import { useRemovalToast } from "./use-removal-toast";
+import { Button } from "./workbench";
 
 export function SkillsControls(props: {
   controller: DraftController;
@@ -52,6 +56,7 @@ function Controls({
   const removed = useRemovalToast(controller);
   const [message, setMessage] = useState("");
   const [target, setTarget] = useState<string | null>(null);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const component = state.working?.components.find(
     (item) => item.id === componentId,
   );
@@ -66,6 +71,15 @@ function Controls({
     );
   const full =
     "This draft cannot fit more skills. Shorten text or remove unused content and try again.";
+  const selected = entries.filter((entry) => picked.has(entry.id));
+  const selectedIds = selected.map((entry) => entry.id);
+  const togglePicked = (id: string, on: boolean) =>
+    setPicked((current) => {
+      const next = new Set(current);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   const targetCategory = categories.find((category) => category.id === target);
   const sprite = <img src={sectionSpriteUrl("skills")} alt="" />;
   return (
@@ -118,9 +132,105 @@ function Controls({
           )}
         </fieldset>
       )}
+      {selected.length > 0 && (
+        <div
+          className="bulk-bar"
+          role="toolbar"
+          aria-label="Actions for selected skills"
+        >
+          <span className="bulk-count">{selected.length} selected</span>
+          <Button
+            size="s"
+            disabled={inactive}
+            onClick={() =>
+              setPicked(
+                selected.length === entries.length
+                  ? new Set()
+                  : new Set(entries.map((entry) => entry.id)),
+              )
+            }
+          >
+            {selected.length === entries.length ? "Clear" : "Select all"}
+          </Button>
+          {categories.length > 0 && (
+            <select
+              className="bulk-select"
+              aria-label="Move selected skills to a category"
+              disabled={inactive}
+              value=""
+              onChange={(event) => {
+                const value = event.target.value;
+                if (!value) return;
+                const category = categories.find((item) => item.id === value);
+                setSkillsCategory(
+                  controller,
+                  componentId,
+                  selectedIds,
+                  value === "none" ? null : value,
+                );
+                setMessage(
+                  `${selected.length} skills moved to ${category?.name || "No category"}.`,
+                );
+              }}
+            >
+              <option value="">Set category</option>
+              <option value="none">No category</option>
+              {categories.map((category, index) => (
+                <option key={category.id} value={category.id}>
+                  {category.name || `Category ${index + 1}`}
+                </option>
+              ))}
+            </select>
+          )}
+          <Button
+            size="s"
+            icon="arrow-up"
+            disabled={inactive}
+            onClick={() =>
+              moveSkillsToEdge(controller, componentId, selectedIds, "start")
+            }
+          >
+            To top
+          </Button>
+          <Button
+            size="s"
+            icon="arrow-down"
+            disabled={inactive}
+            onClick={() =>
+              moveSkillsToEdge(controller, componentId, selectedIds, "end")
+            }
+          >
+            To bottom
+          </Button>
+          <Button
+            size="s"
+            icon="trash"
+            disabled={inactive}
+            onClick={() => setRemoving("selected")}
+          >
+            Remove
+          </Button>
+          {removing === "selected" && (
+            <ConfirmRemoval
+              label="Confirm selected skills removal"
+              confirm={`Remove ${selected.length} skills`}
+              keep="Keep skills"
+              onConfirm={() => {
+                removeSkills(controller, componentId, selectedIds);
+                removed(`${selected.length} skills removed`);
+                setPicked(new Set());
+                setRemoving(null);
+                focus("[data-add-skill]");
+              }}
+              onKeep={() => setRemoving(null)}
+            />
+          )}
+        </div>
+      )}
       {entries.length > 0 && (
         <ItemList
           label="Skill order"
+          autoOpen={false}
           disabled={inactive}
           open={openItem}
           onMove={(id, target) =>
@@ -138,6 +248,10 @@ function Controls({
               lead: sprite,
               attributes: { "data-skill-id": entry.id },
               removeLabel: "Remove skill",
+              select: {
+                selected: picked.has(entry.id),
+                onChange: (on) => togglePicked(entry.id, on),
+              },
               onRemove: () => setRemoving(entry.id),
               children: (
                 <>

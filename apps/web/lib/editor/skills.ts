@@ -190,3 +190,56 @@ export function setSkillIcon(
     }),
   }));
 }
+
+/** Removes several skills in one change, so one Undo restores them all. */
+export function removeSkills(
+  controller: DraftController,
+  componentId: string,
+  entryIds: readonly string[],
+): boolean {
+  const ids = new Set(entryIds);
+  const removed = commit(controller, componentId, (data) => ({
+    ...data,
+    entries: data.entries.filter((entry) => !ids.has(entry.id)),
+  }));
+  if (removed)
+    for (const id of ids)
+      clearRawInputs(controller, componentId, "entries", id);
+  return removed;
+}
+
+/** Assigns several skills to a category, or clears it when null. */
+export function setSkillsCategory(
+  controller: DraftController,
+  componentId: string,
+  entryIds: readonly string[],
+  categoryId: string | null,
+): boolean {
+  const ids = new Set(entryIds);
+  return commit(controller, componentId, (data) => ({
+    ...data,
+    entries: data.entries.map((entry) => {
+      if (!ids.has(entry.id)) return entry;
+      const { categoryId: _old, ...rest } = entry;
+      return categoryId ? { ...rest, categoryId } : rest;
+    }),
+  }));
+}
+
+/** Moves several skills to the start or end, keeping their relative order. */
+export function moveSkillsToEdge(
+  controller: DraftController,
+  componentId: string,
+  entryIds: readonly string[],
+  edge: "start" | "end",
+): boolean {
+  const ids = new Set(entryIds);
+  return commit(controller, componentId, (data) => {
+    const picked = data.entries.filter((entry) => ids.has(entry.id));
+    const rest = data.entries.filter((entry) => !ids.has(entry.id));
+    return {
+      ...data,
+      entries: edge === "start" ? [...picked, ...rest] : [...rest, ...picked],
+    };
+  });
+}

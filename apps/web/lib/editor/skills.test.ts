@@ -9,10 +9,13 @@ import {
   addNamedSkill,
   addSkill,
   addSkillCategory,
+  moveSkillsToEdge,
   removeSkill,
   removeSkillCategory,
+  removeSkills,
   setSkillCategory,
   setSkillIcon,
+  setSkillsCategory,
 } from "./skills";
 
 const controllers: ReturnType<typeof createDraftController>[] = [];
@@ -124,4 +127,30 @@ it("adds skills and categories by name without duplicates", async () => {
     categories: [{ id: frontend, name: "Frontend" }],
     entries: [{ id: react, name: "React", categoryId: frontend }],
   });
+});
+
+it("changes several skills at once", async () => {
+  const { controller, componentId } = await setup();
+  const category = addNamedCategory(controller, componentId, "Backend");
+  const [a, b, c] = ["Go", "Rust", "SQL"].map((name) =>
+    addNamedSkill(controller, componentId, name),
+  );
+  if (!category || !a || !b || !c) throw new Error("Missing item");
+  const order = () => skills(controller).entries.map((entry) => entry.id);
+  expect(setSkillsCategory(controller, componentId, [a, c], category)).toBe(
+    true,
+  );
+  expect(skills(controller).entries.map((e) => e.categoryId)).toEqual([
+    category,
+    undefined,
+    category,
+  ]);
+  expect(setSkillsCategory(controller, componentId, [a, c], null)).toBe(true);
+  expect(skills(controller).entries[0]).toEqual({ id: a, name: "Go" });
+  expect(moveSkillsToEdge(controller, componentId, [c, b], "start")).toBe(true);
+  expect(order()).toEqual([b, c, a]);
+  expect(moveSkillsToEdge(controller, componentId, [b], "end")).toBe(true);
+  expect(order()).toEqual([c, a, b]);
+  expect(removeSkills(controller, componentId, [c, b])).toBe(true);
+  expect(order()).toEqual([a]);
 });
