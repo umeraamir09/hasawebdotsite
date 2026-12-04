@@ -94,6 +94,8 @@ export async function canvasBody(page, { section, nth = 0 } = {}) {
   await slot.waitFor();
   if (await view.isVisible()) await view.click();
   await editor.waitFor();
+  // The editor takes the static view's place: the body shows once.
+  await view.waitFor({ state: "hidden" });
   return editor;
 }
 

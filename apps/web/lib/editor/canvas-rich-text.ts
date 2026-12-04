@@ -1,8 +1,8 @@
 // The canvas rich text editor. The preview child loads this module the first
 // time a text section's body takes focus, so the preview's first load does
 // not carry TipTap. It mounts a plain `@tiptap/core` editor in the body's
-// slot, with the portfolio's own styles, and a format toolbar in the
-// editor's look outside `#preview-root`.
+// slot, with the portfolio's own styles, and a format bar in the editor's
+// pixel look, docked at the bottom of the canvas outside `#preview-root`.
 import type {
   MountRichField,
   RichFieldEditor,
@@ -15,7 +15,7 @@ import {
 import { Editor, Extension, type JSONContent } from "@tiptap/core";
 import { Marked } from "marked";
 import { richTextExtensions } from "../rich-text/extensions";
-import { icon } from "./preview-overlay";
+import { type FormatIconName, formatIcon } from "./format-icons";
 
 const escapeHtml = (text: string) =>
   text.replace(
@@ -56,12 +56,21 @@ export function canonicalDocument(value: unknown): string | null {
   return parsed.success ? JSON.stringify(parsed.data) : null;
 }
 
+// Each tool's hint names the shortcut or markdown that does the same, so the
+// bar teaches the keyboard.
 const BLOCKS = [
-  { label: "Paragraph", text: "¶", level: 0 },
-  { label: "Heading", text: "H2", level: 2 },
-  { label: "Subheading", text: "H3", level: 3 },
-  { label: "Small heading", text: "H4", level: 4 },
+  { label: "Paragraph", icon: "paragraph", hint: "Mod+Alt+0", level: 0 },
+  { label: "Heading", icon: "heading-2", hint: "# ", level: 2 },
+  { label: "Subheading", icon: "heading-3", hint: "## ", level: 3 },
+  { label: "Small heading", icon: "heading-4", hint: "### ", level: 4 },
 ] as const;
+const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? "");
+function hinted(label: string, hint: string) {
+  const keys = MAC
+    ? hint.replace("Mod+", "⌘").replace("Alt+", "⌥").replace("Shift+", "⇧")
+    : hint.replace("Mod+", "Ctrl+");
+  return `${label}  ${keys.trim()}`;
+}
 const LINK_INVALID = "Use a complete http://, https:// or mailto: destination.";
 const LINK_EMPTY = "Select the text to link first.";
 
@@ -87,7 +96,8 @@ function createToolbar(document: Document) {
   };
   const button = (
     label: string,
-    content: string | SVGElement,
+    name: FormatIconName,
+    hint: string,
     run: () => void,
   ) => {
     const item = document.createElement("button");
@@ -95,7 +105,8 @@ function createToolbar(document: Document) {
     item.className = "hw-format-button";
     item.setAttribute("aria-label", label);
     item.setAttribute("aria-pressed", "false");
-    item.replaceChildren(content);
+    item.title = hinted(label, hint);
+    item.replaceChildren(formatIcon(name));
     // The editor keeps focus and its selection.
     item.addEventListener("mousedown", (event) => event.preventDefault());
     item.addEventListener("click", run);
@@ -111,30 +122,30 @@ function createToolbar(document: Document) {
   };
   const blocks = BLOCKS.map((block) => ({
     block,
-    element: button(block.label, block.text, () =>
+    element: button(block.label, block.icon, block.hint, () =>
       block.level
         ? chain().setHeading({ level: block.level }).run()
         : chain().setParagraph().run(),
     ),
   }));
   divider();
-  const bold = button("Bold", icon("bold", 16), () =>
+  const bold = button("Bold", "bold", "Mod+B", () =>
     chain().toggleBold().run(),
   );
-  const italic = button("Italic", icon("italic", 16), () =>
+  const italic = button("Italic", "italic", "Mod+I", () =>
     chain().toggleItalic().run(),
   );
   divider();
-  const bullets = button("Bulleted list", icon("list-bullet", 16), () =>
+  const bullets = button("Bulleted list", "list-bullet", "- ", () =>
     chain().toggleBulletList().run(),
   );
-  const numbers = button("Numbered list", icon("list-number", 16), () =>
+  const numbers = button("Numbered list", "list-number", "1. ", () =>
     chain().toggleOrderedList().run(),
   );
   divider();
-  const link = button("Link", icon("link", 16), () => openLink());
+  const link = button("Link", "link", "Mod+K", () => openLink());
 
-  // The link form opens under the toolbar.
+  // The link form opens above the bar.
   const form = document.createElement("div");
   form.className = "hw-format-link";
   form.hidden = true;
@@ -244,43 +255,18 @@ function createToolbar(document: Document) {
       item.disabled = !editor.isEditable;
     place();
   }
-  // Above the block holding the cursor, or docked above the on-screen
-  // keyboard on a phone.
+  // Docked at the bottom centre of what the owner can see of the canvas, so
+  // it never covers the line being written and never jumps between blocks.
+  // On a phone the on-screen keyboard shrinks the editor page's visual
+  // viewport, not this frame's, so the bottom is measured there.
   function place() {
     if (!editor || bar.hidden) return;
-    // On a touch screen the bar sits at the bottom of what the owner can
-    // see. The on-screen keyboard shrinks the editor page's visual
-    // viewport, not this frame's, so the bottom is measured there.
-    const docked = window.matchMedia("(pointer: coarse)").matches;
-    bar.toggleAttribute("data-docked", docked);
-    if (docked) {
-      let bottom = window.innerHeight;
-      const frame = window.frameElement?.getBoundingClientRect();
-      const outer = window.parent.visualViewport;
-      if (frame && outer)
-        bottom = Math.min(bottom, outer.offsetTop + outer.height - frame.top);
-      Object.assign(bar.style, {
-        left: "8px",
-        top: `${bottom - bar.offsetHeight - 8}px`,
-      });
-      return;
-    }
-    const { $from } = editor.state.selection;
-    const block =
-      $from.depth > 0
-        ? editor.view.nodeDOM($from.before(1))
-        : editor.view.dom.firstElementChild;
-    const box = (
-      block instanceof Element ? block : editor.view.dom
-    ).getBoundingClientRect();
-    const height = tools.offsetHeight;
-    let top = box.top - height - 8;
-    // Below the block when there is no room above it.
-    if (top < 4) top = box.bottom + 8;
-    Object.assign(bar.style, {
-      left: `${Math.max(4, Math.min(box.left, innerWidth - bar.offsetWidth - 4)) + scrollX}px`,
-      top: `${top + scrollY}px`,
-    });
+    let bottom = window.innerHeight;
+    const frame = window.frameElement?.getBoundingClientRect();
+    const outer = window.parent.visualViewport;
+    if (frame && outer)
+      bottom = Math.min(bottom, outer.offsetTop + outer.height - frame.top);
+    bar.style.bottom = `${Math.max(0, window.innerHeight - bottom) + 16}px`;
   }
   addEventListener("resize", place);
   addEventListener("scroll", place, { passive: true });
@@ -372,6 +358,9 @@ export const mountRichField: MountRichField = (options) => {
         "aria-multiline": "true",
         "data-placeholder": options.label,
       },
+      // Typing scrolls the caret clear of the docked format bar.
+      scrollMargin: { top: 16, right: 0, bottom: 96, left: 0 },
+      scrollThreshold: { top: 16, right: 0, bottom: 96, left: 0 },
       handleDOMEvents: {
         beforeinput: (_view, event) => {
           if (

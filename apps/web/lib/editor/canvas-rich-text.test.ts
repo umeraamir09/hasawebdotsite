@@ -81,10 +81,6 @@ function paste(data: Record<string, string>) {
 }
 
 beforeEach(() => {
-  window.matchMedia = ((query: string) => ({
-    matches: false,
-    media: query,
-  })) as unknown as typeof window.matchMedia;
   host = document.createElement("div");
   document.body.appendChild(host);
 });
