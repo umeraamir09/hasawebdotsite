@@ -660,7 +660,7 @@ export async function checkDraftPreviewJourney({
           ?.textContent,
         image: (() => {
           const image = document.querySelector(
-            '[data-component-id="case-0"] img',
+            '[data-component-id="case-0"] .pf-rich-text img',
           );
           return (
             image && {
