@@ -130,20 +130,14 @@
   }
 }
 
-/* Canvas fields. The renderer marks them only in the editor's preview. The
-   focus ring is ink around a white band, so one of the two meets 3:1
-   against any portfolio theme. */
+/* Canvas fields. The renderer marks them only in the editor's preview.
+   They draw no box: the page is the editor. The text cursor on hover, the
+   caret, and the section's selection outline show where typing goes. */
 .pf-field {
-  border-radius: 4px;
   cursor: text;
 }
-.pf-field[contenteditable]:hover {
-  box-shadow: 0 0 0 1px currentColor;
-}
 .pf-field:focus {
-  outline: 2px solid #111113;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 2px #ffffff;
+  outline: none;
 }
 .pf-field[data-multiline] {
   white-space: pre-wrap;
@@ -188,9 +182,8 @@
 
 /* A text section's body in the canvas. The static view and the editor both
    use the portfolio's own .pf-rich-text styles, so the editor takes the
-   view's place with nothing moving. While the owner writes, the body has no
-   box around it: the page is the editor. Focus shows as a dashed hairline
-   well outside the text. */
+   view's place with nothing moving. Like the plain fields, it draws no
+   box. */
 .pf-rich-field {
   position: relative;
 }
@@ -209,10 +202,8 @@
   word-wrap: break-word;
   outline: none;
 }
-.pf-rich-field [data-rich-view]:focus-visible,
-.pf-rich-field .ProseMirror:focus {
-  outline: 1px dashed currentColor;
-  outline-offset: 8px;
+.pf-rich-field [data-rich-view]:focus {
+  outline: none;
 }
 /* An empty body shows its label over its first, empty paragraph. */
 .pf-rich-field [data-rich-view][data-empty]::before,
