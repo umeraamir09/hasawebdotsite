@@ -6,7 +6,9 @@ import {
 } from "@hasaweb/components/browser";
 import {
   canvasFieldSchema,
+  caseStudyBodyField,
   entryField,
+  isCaseStudyField,
   isRichField,
   profileField,
   sectionBodyField,
@@ -14,6 +16,7 @@ import {
 } from "@hasaweb/components/editable";
 import { BIO_MAX, type DraftDoc, emptyRichText } from "@hasaweb/schema";
 import type { DraftController } from "../draft/controller";
+import { getAt, resolveField } from "../draft/planner";
 import type { DraftState, FieldPath } from "../draft/types";
 import { editEditorField, UNFINISHED_INPUT } from "./fields";
 
@@ -41,6 +44,23 @@ export function canvasDraftField(
   const [, componentId, part, entryId, key] = parts;
   const component = draft.components.find((item) => item.id === componentId);
   if (!component || !componentId) return null;
+  // A case study body, on a project that has a case study.
+  if (parts.length === 6 && key === "caseStudy")
+    return entryId &&
+      component.type === "projects" &&
+      component.data.entries.some(
+        (entry) => entry.id === entryId && entry.caseStudy,
+      )
+      ? [
+          "components",
+          { id: componentId },
+          "data",
+          "entries",
+          { id: entryId },
+          "caseStudy",
+          "body",
+        ]
+      : null;
   if ((part === "title" || part === "body") && parts.length === 3)
     return component.type === "text"
       ? ["components", { id: componentId }, "data", part]
@@ -68,7 +88,7 @@ export function canvasFieldOf(
   draft: DraftDoc,
   path: FieldPath,
 ): CanvasField | null {
-  const [root, component, data, collection, entry, key] = path;
+  const [root, component, data, collection, entry, key, part] = path;
   let field: CanvasField | null = null;
   if (root === "profile" && path.length === 2 && typeof component === "string")
     field = PROFILE.has(component)
@@ -83,6 +103,14 @@ export function canvasFieldOf(
       field = sectionTitleField(component.id);
     else if (path.length === 4 && collection === "body")
       field = sectionBodyField(component.id);
+    else if (
+      path.length === 7 &&
+      collection === "entries" &&
+      typeof entry === "object" &&
+      key === "caseStudy" &&
+      part === "body"
+    )
+      field = caseStudyBodyField(component.id, entry.id);
     else if (
       path.length === 6 &&
       collection === "entries" &&
@@ -137,16 +165,38 @@ export function canvasFieldIssues(state: DraftState): CanvasFieldIssue[] {
   return issues.slice(0, 256);
 }
 
+// The asset ids a case study body holds.
+function bodyImages(value: unknown): string[] {
+  if (!value || typeof value !== "object" || !("content" in value)) return [];
+  const { content } = value;
+  if (!Array.isArray(content)) return [];
+  return content.flatMap((node: unknown) =>
+    node &&
+    typeof node === "object" &&
+    "type" in node &&
+    node.type === "image" &&
+    "attrs" in node &&
+    node.attrs &&
+    typeof node.attrs === "object" &&
+    "assetId" in node.attrs &&
+    typeof node.attrs.assetId === "string"
+      ? [node.attrs.assetId]
+      : [],
+  );
+}
+
 /**
  * Applies a canvas field's proposed value through the controller, which runs
  * the schema, the byte budget, history and autosave. A body arrives as JSON.
  * Returns the draft field it changed, or null when the field is not on the
- * allowlist or the body is not JSON.
+ * allowlist, the body is not JSON, or a case study body names an image that
+ * is neither in it already nor one the editor uploaded (`uploaded`).
  */
 export function applyCanvasEdit(
   controller: DraftController,
   path: string,
   value: string,
+  uploaded: ReadonlySet<string> = new Set(),
 ): FieldPath | null {
   const draft = controller.store.getState().working;
   const field = draft ? canvasDraftField(draft, path) : null;
@@ -158,6 +208,23 @@ export function applyCanvasEdit(
     } catch {
       return null;
     }
+  }
+  if (isCaseStudyField(path as CanvasField)) {
+    let current: unknown;
+    try {
+      current = getAt(draft, resolveField(draft, field));
+    } catch {
+      return null;
+    }
+    // A body kept in this browser after it did not fit counts as its own.
+    const unfinished =
+      controller.store.getState().inputs[JSON.stringify(field)]?.value;
+    const known = new Set([
+      ...bodyImages(current),
+      ...bodyImages(unfinished),
+      ...uploaded,
+    ]);
+    if (bodyImages(proposed).some((id) => !known.has(id))) return null;
   }
   const [, component, , key] = field;
   const sampleText =

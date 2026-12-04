@@ -537,10 +537,7 @@ export const mountRichField: MountRichField = (options) => {
   const editor = new Editor({
     element: options.host,
     injectCSS: false,
-    extensions: [
-      ...richTextExtensions({ canvas: true, images: options.images }),
-      CanvasKeys,
-    ],
+    extensions: [...richTextExtensions({ images: options.images }), CanvasKeys],
     // The model document passed the schema. TipTap's types do not allow the
     // schema's explicit optional attributes.
     content: options.document as JSONContent,

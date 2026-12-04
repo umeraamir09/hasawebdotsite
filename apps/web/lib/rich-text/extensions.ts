@@ -1,7 +1,6 @@
-// The TipTap extensions both rich text editors use: the panel's case study
-// editor and the canvas editor in the preview iframe. Each one produces only
-// what `packages/schema/src/rich-text.ts` stores. This module imports from
-// `@tiptap/core`, not `@tiptap/react`, so the iframe's lazy chunk stays small.
+// The TipTap extensions of the canvas editor in the preview iframe. Each one
+// produces only what `packages/schema/src/rich-text.ts` stores. This module
+// imports from `@tiptap/core`, so the iframe's lazy chunk stays small.
 import { idSchema, safeLinkSchema } from "@hasaweb/schema";
 import {
   type Extensions,
@@ -121,8 +120,9 @@ const CanvasHeading = SafeHeading.extend({
 // Case-study image blocks hold only an uploaded asset ID and description, as
 // the saved schema requires. No parse rule exists, so pasted or dropped HTML
 // (including <img src>) can never create an image node; only a ready upload
-// inserted by the editor's controls can. List items and headings cannot
-// contain it.
+// inserted by the editor can. List items and headings cannot contain it. It
+// draws as the published page does: the picture, with its description as
+// the caption.
 export const CaseStudyImage = Node.create({
   name: "image",
   group: "block",
@@ -138,27 +138,6 @@ export const CaseStudyImage = Node.create({
   parseHTML() {
     return [];
   },
-  renderHTML({ node, HTMLAttributes }) {
-    const assetId = idSchema.safeParse(node.attrs.assetId);
-    return [
-      "figure",
-      mergeAttributes(HTMLAttributes, { class: "rich-text-image" }),
-      assetId.success
-        ? [
-            "img",
-            {
-              src: privateImageUrl(assetId.data, "case_study"),
-              alt: typeof node.attrs.alt === "string" ? node.attrs.alt : "",
-            },
-          ]
-        : ["span", {}, "Image unavailable"],
-    ];
-  },
-});
-
-// The canvas draws a case study image as the published page does: the
-// picture with its description as the caption.
-const CanvasCaseStudyImage = CaseStudyImage.extend({
   renderHTML({ node }) {
     const assetId = idSchema.safeParse(node.attrs.assetId);
     const alt = typeof node.attrs.alt === "string" ? node.attrs.alt : "";
@@ -186,16 +165,14 @@ const CanvasCaseStudyImage = CaseStudyImage.extend({
 });
 
 /**
- * The extension set for a rich text body. `canvas` draws headings with the
- * published page's tags and leaves undo to the draft history, so the canvas
- * has one undo stack.
+ * The canvas editor's extension set for a rich text body. Undo is the draft
+ * history's, so the canvas has one undo stack. A case study body (`images`)
+ * also takes images.
  */
 export function richTextExtensions({
   images = false,
-  canvas = false,
 }: {
   images?: boolean;
-  canvas?: boolean;
 } = {}): Extensions {
   return [
     StarterKit.configure({
@@ -211,12 +188,13 @@ export function richTextExtensions({
       trailingNode: false,
       orderedList: false,
       listItem: false,
-      ...(canvas ? { undoRedo: false, dropcursor: false } : {}),
+      undoRedo: false,
+      dropcursor: false,
     }),
-    canvas ? CanvasHeading : SafeHeading,
+    CanvasHeading,
     SafeLink,
     SafeOrderedList,
     SafeListItem,
-    ...(images ? [canvas ? CanvasCaseStudyImage : CaseStudyImage] : []),
+    ...(images ? [CaseStudyImage] : []),
   ];
 }

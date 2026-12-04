@@ -13,6 +13,7 @@ import {
   canvasFieldIssues,
   canvasFieldOf,
 } from "./canvas-fields";
+import { addCaseStudy, caseStudyImageFits } from "./case-studies";
 import { addEditorComponent } from "./components";
 import { UNFINISHED_INPUT } from "./fields";
 import { addProject } from "./projects";
@@ -247,4 +248,108 @@ it("accepts a sample text section from either canvas field in one step", async (
   expect(restored.samples[`components.${text}`]).toBe(true);
   const back = restored.components.find((item) => item.id === text);
   expect(back?.type === "text" && back.data.title).toBe("Sample title");
+});
+
+const IMAGE_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const IMAGE_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const withImage = (assetId: string) => ({
+  type: "doc",
+  content: [
+    { type: "paragraph", content: [{ type: "text", text: "Intro" }] },
+    { type: "image", attrs: { assetId, alt: "Diagram" } },
+  ],
+});
+const caseStudyOf = (
+  controller: ReturnType<typeof createDraftController>,
+  projects: string,
+  project: string,
+) => {
+  const section = working(controller).components.find(
+    (item) => item.id === projects,
+  );
+  return section?.type === "projects"
+    ? section.data.entries.find((entry) => entry.id === project)?.caseStudy
+    : undefined;
+};
+
+it("edits a case study body only on a project that has one", async () => {
+  const { controller, projects, project } = await setup();
+  const path = `components.${projects}.entries.${project}.caseStudy.body`;
+  expect(canvasDraftField(working(controller), path)).toBeNull();
+  expect(addCaseStudy(controller, projects, project, [])).toBe(true);
+  const field = [
+    "components",
+    { id: projects },
+    "data",
+    "entries",
+    { id: project },
+    "caseStudy",
+    "body",
+  ];
+  expect(canvasDraftField(working(controller), path)).toEqual(field);
+  expect(canvasFieldOf(working(controller), field)).toBe(path);
+  expect(
+    canvasDraftField(
+      working(controller),
+      `components.${projects}.entries.${project}.caseStudy.slug`,
+    ),
+  ).toBeNull();
+  applyCanvasEdit(controller, path, JSON.stringify(body("Why it exists")));
+  expect(caseStudyOf(controller, projects, project)?.body).toEqual(
+    body("Why it exists"),
+  );
+});
+
+it("takes only images the case study has or the editor uploaded", async () => {
+  const { controller, projects, project } = await setup();
+  addCaseStudy(controller, projects, project, []);
+  const path = `components.${projects}.entries.${project}.caseStudy.body`;
+  // An id the canvas made up is not applied.
+  expect(
+    applyCanvasEdit(controller, path, JSON.stringify(withImage(IMAGE_A))),
+  ).toBeNull();
+  expect(caseStudyOf(controller, projects, project)?.body.content).toEqual([]);
+  // An upload this session issued is.
+  expect(
+    applyCanvasEdit(
+      controller,
+      path,
+      JSON.stringify(withImage(IMAGE_A)),
+      new Set([IMAGE_A]),
+    ),
+  ).not.toBeNull();
+  // The body's own image stays editable, such as its description.
+  const described = withImage(IMAGE_A);
+  described.content[1] = {
+    type: "image",
+    attrs: { assetId: IMAGE_A, alt: "The pipeline" },
+  };
+  expect(
+    applyCanvasEdit(controller, path, JSON.stringify(described)),
+  ).not.toBeNull();
+  // Swapping it for another asset is not.
+  expect(
+    applyCanvasEdit(controller, path, JSON.stringify(withImage(IMAGE_B))),
+  ).toBeNull();
+  expect(caseStudyOf(controller, projects, project)?.body).toEqual(described);
+});
+
+it("checks that one more image fits the draft budget", async () => {
+  const { controller, projects, project } = await setup();
+  addCaseStudy(controller, projects, project, []);
+  expect(
+    caseStudyImageFits(working(controller), projects, project, IMAGE_A),
+  ).toBe(true);
+  const full = structuredClone(working(controller));
+  const section = full.components.find((item) => item.id === projects);
+  const entry =
+    section?.type === "projects"
+      ? section.data.entries.find((item) => item.id === project)
+      : undefined;
+  if (!entry?.caseStudy) throw new Error("Missing case study");
+  // Fill the body to just under the budget with one long paragraph.
+  const size = new TextEncoder().encode(JSON.stringify(full)).byteLength;
+  entry.caseStudy.body = body("x".repeat(DRAFT_MAX_BYTES - size - 80));
+  expect(caseStudyImageFits(full, projects, project, IMAGE_A)).toBe(false);
+  expect(caseStudyImageFits(full, projects, "missing", IMAGE_A)).toBe(false);
 });

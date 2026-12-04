@@ -8,10 +8,12 @@ import type {
   PreviewSelection,
   PreviewShortcut,
 } from "@hasaweb/components/browser";
-import type {
-  DraftDoc,
-  PublicationIssue,
-  PublishedCaseStudy,
+import { isCaseStudyField } from "@hasaweb/components/editable";
+import {
+  caseStudyPath,
+  type DraftDoc,
+  type PublicationIssue,
+  type PublishedCaseStudy,
 } from "@hasaweb/schema";
 import {
   useEffect,
@@ -22,7 +24,7 @@ import {
 } from "react";
 import { useStore } from "zustand";
 import { watchAccountDeletion } from "../lib/account-deletion";
-import { privateImageUrl } from "../lib/assets/browser";
+import { privateImageUrl, uploadImage } from "../lib/assets/browser";
 import {
   createDraftController,
   type DraftController,
@@ -39,6 +41,7 @@ import {
   canvasFieldOf,
 } from "../lib/editor/canvas-fields";
 import {
+  caseStudyImageFits,
   readCaseStudyAddresses,
   syncCaseStudySlug,
 } from "../lib/editor/case-studies";
@@ -70,6 +73,7 @@ import { AccountDeleted } from "./account-deletion";
 import { AccountOpening } from "./account-opening";
 import { AppearanceControls } from "./appearance-controls";
 import { CanvasFocus } from "./canvas-focus";
+import { CaseStudyPanel, OpenCaseStudy } from "./case-study-controls";
 import { DraftRecovery } from "./draft-recovery";
 import { EditorFields } from "./editor-fields";
 import { EditorPreview, type PreviewDevice } from "./editor-preview";
@@ -163,6 +167,20 @@ type ScopeProps = {
   previewDocument: string;
   onSignOut?: (() => Promise<void>) | undefined;
 };
+// The project whose case study the canvas shows, while it has one.
+function caseStudyEntry(
+  draft: DraftDoc,
+  page: { componentId: string; entryId: string },
+) {
+  const component = draft.components.find(
+    (item) => item.id === page.componentId,
+  );
+  const entry =
+    component?.type === "projects"
+      ? component.data.entries.find((item) => item.id === page.entryId)
+      : undefined;
+  return entry?.caseStudy ? entry : undefined;
+}
 function Workspace(props: ScopeProps) {
   const recoveryState = useStore(props.recovery.store);
   return <Scope key={recoveryState.controller.scopeKey} {...props} />;
@@ -177,6 +195,23 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
   const [selection, setSelection] = useState<PreviewSelection>({
     kind: "profile",
   });
+  // The case study the canvas shows, by its project. Null is the portfolio.
+  const [casePage, setCasePage] = useState<{
+    componentId: string;
+    entryId: string;
+  } | null>(null);
+  const casePageRef = useRef(casePage);
+  casePageRef.current = casePage;
+  // Another page the owner followed in the canvas, such as /resume.
+  const [canvasPath, setCanvasPath] = useState("/");
+  // The outline's heading to scroll the canvas to.
+  const [heading, setHeading] = useState<{
+    index: number;
+    instant: boolean;
+  } | null>(null);
+  // Case study images uploaded in this editor. A body edit from the canvas
+  // may add only these, or images the body already has.
+  const uploadedImages = useRef(new Set<string>());
   // A GitHub link started from the graph section returns to
   // `/editor?account=…&github=link`: success shows as the connected graph,
   // and a failure as the section's alert. Other links return to Settings.
@@ -270,6 +305,18 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
     }
   }
   const draft = state.working;
+  // The open case study, while its project still has one.
+  const openEntry =
+    casePage && draft ? caseStudyEntry(draft, casePage) : undefined;
+  const caseOpen = openEntry ? casePage : null;
+  useEffect(() => {
+    if (casePage && !caseOpen) setCasePage(null);
+  }, [casePage, caseOpen]);
+  const addressPath = openEntry?.caseStudy
+    ? caseStudyPath(openEntry.caseStudy.slug)
+    : canvasPath === "/"
+      ? ""
+      : canvasPath;
   // A save that fails also shows in the top bar; the toast tells the owner
   // when they are looking at the page.
   const lastStatus = useRef(state.status);
@@ -348,8 +395,13 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
   function editCanvas(path: CanvasField, value: string) {
     if (disabled) return;
     // On a phone the dock offers Edit for the section being typed in.
-    if (compact) setDocked(true);
-    const field = applyCanvasEdit(controller, path, value);
+    if (compact && !casePageRef.current) setDocked(true);
+    const field = applyCanvasEdit(
+      controller,
+      path,
+      value,
+      uploadedImages.current,
+    );
     const [, component, , collection, entry, key] = field ?? [];
     if (
       typeof component !== "object" ||
@@ -400,7 +452,16 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
     // Text that the canvas shows is fixed in the canvas.
     const canvas = draft ? canvasFieldOf(draft, fieldTarget) : null;
     if (canvas) {
-      const [root, component] = fieldTarget;
+      const [root, component, , , entry] = fieldTarget;
+      // A case study body is on its own page; anything else is on the
+      // portfolio.
+      if (
+        isCaseStudyField(canvas) &&
+        typeof component === "object" &&
+        typeof entry === "object"
+      )
+        showCaseStudy(component.id, entry.id);
+      else showPortfolio();
       setCorrection(null);
       setOpenRow(correctionItem(fieldTarget));
       setSelection(
@@ -490,6 +551,112 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
     selection: PreviewSelection;
     instant: boolean;
   } | null>(null);
+  function showCaseStudy(componentId: string, entryId: string) {
+    setCasePage({ componentId, entryId });
+    setCanvasPath("/");
+    setSelection({ kind: "component", id: componentId });
+    setHeading(null);
+  }
+  function showPortfolio() {
+    setCasePage(null);
+    setCanvasPath("/");
+  }
+  // "Write case study" in a project row: the page fills the canvas, and the
+  // panel shows its outline. A phone closes the sheet to show the page.
+  function openCaseStudy(componentId: string, entryId: string) {
+    showCaseStudy(componentId, entryId);
+    setPanel("build");
+    setDocked(false);
+    if (compact) setSheet(false);
+  }
+  // Back to the portfolio, with the project's section selected.
+  function leaveCaseStudy() {
+    const open = casePageRef.current;
+    showPortfolio();
+    if (!open) return;
+    const section: PreviewSelection = {
+      kind: "component",
+      id: open.componentId,
+    };
+    setSelection(section);
+    setReveal({ selection: section, instant: true });
+    setPanel("build");
+    if (!compact) setView("edit");
+  }
+  // A page link the owner followed in the canvas.
+  function followPage(path: string) {
+    if (path === "/") {
+      if (casePageRef.current) leaveCaseStudy();
+      else setCanvasPath("/");
+      return;
+    }
+    if (path === "/resume") {
+      setCasePage(null);
+      setCanvasPath(path);
+      return;
+    }
+    const current = controller.store.getState().working;
+    for (const component of current?.components ?? []) {
+      if (component.type !== "projects") continue;
+      const entry = component.data.entries.find(
+        (item) => item.caseStudy && caseStudyPath(item.caseStudy.slug) === path,
+      );
+      if (entry) {
+        openCaseStudy(component.id, entry.id);
+        return;
+      }
+    }
+  }
+  // An image for the open case study, through the private upload path. It
+  // is offered to the canvas only if one more image fits the draft, so the
+  // canvas never inserts one that would not.
+  async function uploadCaseImage(file: Blob): Promise<string> {
+    const open = casePageRef.current;
+    if (!open || disabled)
+      throw new Error("Open the case study to add images.");
+    const key = `case-study:canvas:${crypto.randomUUID()}`;
+    controller.store.setState((current) => ({
+      pendingImages: { ...current.pendingImages, [key]: true },
+    }));
+    try {
+      const assetId = await uploadImage({
+        blob: file,
+        purpose: "case_study",
+        ownerId: controller.identity.ownerId,
+        signal: AbortSignal.timeout(60_000),
+        onProgress: () => {},
+      });
+      const current = controller.store.getState().working;
+      if (
+        casePageRef.current?.componentId !== open.componentId ||
+        casePageRef.current.entryId !== open.entryId
+      )
+        throw new Error("The case study closed. Open it and retry.");
+      if (
+        !current ||
+        !caseStudyImageFits(current, open.componentId, open.entryId, assetId)
+      )
+        throw new Error(
+          "The image is ready but cannot fit in your draft. Shorten content and retry.",
+        );
+      uploadedImages.current.add(assetId);
+      toast({ message: "Image uploaded" });
+      return assetId;
+    } catch (cause) {
+      toast({
+        message:
+          cause instanceof Error && cause.message
+            ? cause.message
+            : "Upload failed",
+        tone: "error",
+      });
+      throw cause;
+    } finally {
+      controller.store.setState((current) => ({
+        pendingImages: { ...current.pendingImages, [key]: false },
+      }));
+    }
+  }
   const choose = (value: PreviewSelection, from: SelectSource) => {
     if (
       value.kind === "component" &&
@@ -505,7 +672,8 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
     // preview behind the sheet, so it jumps there before the sheet closes.
     if (from !== "canvas") setReveal({ selection: value, instant: compact });
     if (compact && from === "canvas") {
-      setDocked(true);
+      // A case study page has no section actions.
+      if (!casePageRef.current) setDocked(true);
       return;
     }
     openPanel("build", "edit");
@@ -601,7 +769,8 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
         if (publishOpen) {
           setPublishOpen(false);
           publishTrigger()?.focus();
-        } else if (panel === "build" && view === "edit") {
+        } else if (casePageRef.current) leaveCaseStudy();
+        else if (panel === "build" && view === "edit") {
           setView("page");
           focusView("page");
         }
@@ -644,6 +813,14 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
             />
             <span className="wb-visually-hidden">hasaweb.site home</span>
           </a>
+          {caseOpen && (
+            <IconButton
+              icon="chevron-left"
+              label="Back to portfolio"
+              className="editor-page-back"
+              onClick={leaveCaseStudy}
+            />
+          )}
           <button
             type="button"
             className="editor-address"
@@ -651,6 +828,9 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
           >
             <span className="editor-address-name">
               {siteHost(site.site, draft?.requestedSubdomain) ?? "hasaweb.site"}
+              {addressPath && (
+                <span className="editor-address-path">{addressPath}</span>
+              )}
             </span>
             <SitePill status={site.site?.status} />
             <Glyph name="chevron-down" size={14} />
@@ -808,7 +988,21 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
             onClose={() => setCorrection(null)}
           />
         )}
-        {panel === "build" ? (
+        {panel === "build" && caseOpen ? (
+          <CaseStudyPanel
+            key={`${caseOpen.componentId}:${caseOpen.entryId}`}
+            controller={controller}
+            componentId={caseOpen.componentId}
+            entryId={caseOpen.entryId}
+            disabled={disabled}
+            actions={sheetClose}
+            onBack={leaveCaseStudy}
+            onHeading={(index) => {
+              if (compact) setSheet(false);
+              setHeading({ index, instant: compact });
+            }}
+          />
+        ) : panel === "build" ? (
           view === "page" ? (
             <PageOutline
               controller={controller}
@@ -845,14 +1039,16 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
                 {sheetClose}
               </div>
               <CanvasFocus value={focusCanvas}>
-                <EditorFields
-                  controller={controller}
-                  selection={active}
-                  disabled={disabled}
-                  publicationKey={publicationKey}
-                  githubNotice={githubNotice}
-                  openItem={correctionItem(correction?.target) ?? openRow}
-                />
+                <OpenCaseStudy value={openCaseStudy}>
+                  <EditorFields
+                    controller={controller}
+                    selection={active}
+                    disabled={disabled}
+                    publicationKey={publicationKey}
+                    githubNotice={githubNotice}
+                    openItem={correctionItem(correction?.target) ?? openRow}
+                  />
+                </OpenCaseStudy>
               </CanvasFocus>
             </div>
           )
@@ -901,6 +1097,11 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
               fields={canvasFields}
               onEdit={editCanvas}
               focusField={focusField}
+              page={caseOpen}
+              path={canvasPath}
+              onPage={followPage}
+              heading={heading}
+              onUpload={uploadCaseImage}
             />
           </div>
         )}
