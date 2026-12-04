@@ -1,6 +1,7 @@
 // Browser test bundle only. It mounts the production `OwnerEntry` resolver
-// that the gated `/auth/entry` and `/editor` pages render, so the guide,
-// Review, handoff and editor run through the same routing code. The page
+// that the gated `/auth/entry`, `/editor` and `/editor/settings` pages
+// render, so the guide, Review, handoff, editor and Settings run through the
+// same routing code. The page
 // shell is the harness's; the iframe document is the production Worker's
 // `/editor/preview` route.
 
@@ -12,7 +13,12 @@ import "../app/globals.css";
 
 const element = document.getElementById("root");
 if (!element) throw new Error("Owner entry root is missing");
-const route = location.pathname === "/editor" ? "editor" : "entry";
+const route =
+  location.pathname === "/editor"
+    ? "editor"
+    : location.pathname === "/editor/settings"
+      ? "settings"
+      : "entry";
 type Scope = { ownerId: string; portfolioId: string };
 const guide = {
   ready: false,

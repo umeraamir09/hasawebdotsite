@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { openAccount, openPanel } from "./shell.mjs";
+import { openPanel, openSettings } from "./shell.mjs";
 
 // Phase 49. Uses its own owner, `draft-closer`, because deletion is
 // permanent; `closer-other` is the same account's session on another device.
@@ -152,9 +152,17 @@ export async function checkAccountDeletionJourney({
           JSON.stringify(["draft-alice", "alice-portfolio", "kept"]),
         ),
       );
-      // Delete account is the last item of the account menu.
-      const deleteAccount = async () =>
-        (await openAccount(page))
+      // The avatar menu leads to Settings, whose danger zone holds Delete
+      // account. Leaving keeps the unfinished input in local recovery.
+      await openSettings(page);
+      assert.ok(
+        (await keys(page)).filter((key) =>
+          key.startsWith(JSON.stringify([owner]).slice(0, -1)),
+        ).length >= 2,
+      );
+      const deleteAccount = () =>
+        page
+          .getByRole("region", { name: "Danger zone", exact: true })
           .getByRole("button", { name: "Delete account", exact: true })
           .click();
       await deleteAccount();
