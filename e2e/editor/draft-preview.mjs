@@ -656,7 +656,7 @@ export async function checkDraftPreviewJourney({
         "the toggle follows the owner across preview pages",
       );
       const caseStudy = await tab.evaluate(() => ({
-        heading: document.querySelector('[data-component-id="case-0"] h2')
+        heading: document.querySelector('[data-component-id="case-0"] h1')
           ?.textContent,
         image: (() => {
           const image = document.querySelector(
@@ -666,6 +666,8 @@ export async function checkDraftPreviewJourney({
             image && {
               src: image.getAttribute("src"),
               alt: image.alt,
+              caption: image.closest("figure")?.querySelector("figcaption")
+                ?.textContent,
               loaded: image.complete && image.naturalWidth > 0,
             }
           );
@@ -677,7 +679,8 @@ export async function checkDraftPreviewJourney({
       assert.equal(caseStudy.heading, "Build pipeline");
       assert.deepEqual(caseStudy.image, {
         src: `${browserOrigin}/api/assets/${ids.caseStudy}?purpose=case_study`,
-        alt: "Pipeline diagram",
+        alt: "",
+        caption: "Pipeline diagram",
         loaded: true,
       });
       assert.deepEqual(caseStudy.links, [

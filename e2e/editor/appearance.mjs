@@ -3,7 +3,12 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import { canvasField } from "../support/canvas.mjs";
+import {
+  canvasBody,
+  canvasField,
+  leaveCaseStudy,
+  openCaseStudy,
+} from "../support/canvas.mjs";
 import {
   FIRST_PAINT_SAMPLER,
   paintedFrames,
@@ -155,13 +160,10 @@ export async function checkAppearanceJourney({
       await canvasField(page, "Summary").fill(
         "A project shown in every theme.",
       );
-      await project
-        .getByRole("button", { name: "Add case study", exact: true })
-        .click();
-      await project
-        .getByRole("textbox", { name: "Case study body", exact: true })
-        .focus();
+      await openCaseStudy(page, project);
+      await (await canvasBody(page)).focus();
       await page.keyboard.type("The same words in every theme.");
+      await leaveCaseStudy(page);
       await openSection(page, "Profile");
       const resume = page.getByRole("region", {
         name: "Resume PDF",

@@ -120,3 +120,89 @@ export async function pasteIntoCanvas(editor, data) {
     );
   }, data);
 }
+
+// Opens a project's case study page in the canvas from its row in the
+// Build panel, adding the case study if the project has none. Returns the
+// panel that replaces the section fields while the page is open.
+export async function openCaseStudy(page, project) {
+  await project
+    .getByRole("button", { name: "Write case study", exact: true })
+    .click();
+  const panel = caseStudyPanel(page);
+  await panel.waitFor();
+  return panel;
+}
+
+export function caseStudyPanel(page) {
+  return page.locator(".case-study-panel");
+}
+
+// The case study's address, as its panel shows it.
+export function caseStudyPath(page) {
+  return caseStudyPanel(page)
+    .locator("[data-case-study-path]")
+    .getAttribute("data-case-study-path");
+}
+
+// Back from a case study page to the portfolio and its project rows.
+export async function leaveCaseStudy(page) {
+  await caseStudyPanel(page)
+    .getByRole("button", { name: "Back to portfolio", exact: true })
+    .click();
+  await caseStudyPanel(page).waitFor({ state: "detached" });
+}
+
+// Drops (or pastes) an image file on a case study body in the canvas and
+// waits until the uploaded image shows. `bytes` is the file's content.
+export async function addCanvasImage(
+  editor,
+  bytes,
+  { via = "drop", name = "case.png" } = {},
+) {
+  const before = await editor.locator("figure img").count();
+  await editor.evaluate(
+    async (node, { bytes, via, name }) => {
+      node.focus();
+      const data = new DataTransfer();
+      data.items.add(
+        new File([new Uint8Array(bytes)], name, { type: "image/png" }),
+      );
+      if (via === "paste") {
+        node.dispatchEvent(
+          new ClipboardEvent("paste", {
+            clipboardData: data,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+        return;
+      }
+      // Drop below the last block, so the image goes at the end.
+      const last = node.lastElementChild ?? node;
+      const box = last.getBoundingClientRect();
+      node.dispatchEvent(
+        new DragEvent("drop", {
+          dataTransfer: data,
+          clientX: box.left + 4,
+          clientY: box.bottom - 2,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    },
+    { bytes: [...bytes], via, name },
+  );
+  await editor.locator("figure img").nth(before).waitFor({ timeout: 60000 });
+  return editor.locator("figure").nth(before);
+}
+
+// Selects a figure in a case study body and sets its description, which is
+// also its caption.
+export async function describeCanvasImage(page, figure, alt) {
+  await figure.click();
+  const field = canvasFrame(page).getByLabel("Image description", {
+    exact: true,
+  });
+  await field.fill(alt);
+  await figure.locator("figcaption").filter({ hasText: alt }).waitFor();
+}
