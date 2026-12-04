@@ -13,6 +13,8 @@ import { sectionIcons, sectionTitle } from "./sections";
 const SECTION = "[data-component-id], [data-component=profile]";
 const SVG = "http://www.w3.org/2000/svg";
 const GAP = 4;
+// The tag's height in preview-overlay.css.
+const TAG = 20;
 // How far the outline box sits outside the section on each side.
 const PAD = 6;
 
@@ -152,15 +154,17 @@ export const createEditorOverlay: PreviewOverlayFactory = ({ root, act }) => {
       borderRadius: `${parseFloat(getComputedStyle(section).borderTopLeftRadius) + PAD}px`,
     });
     setTag(tag, section);
-    // The tag sits inside the box's top edge, so it never covers the
-    // portfolio's header or the section above. The actions go above the box
-    // when there is room.
+    // The tag and the actions sit outside the box, tag on the left and
+    // actions on the right, so neither covers the text being edited. Without
+    // room above (a section at the top of the page) both go below the box. A
+    // long label is cut short so the tag leaves room for the actions.
     const above = top - GAP - 34 >= 0;
     Object.assign(tag.style, {
-      left: `${left + GAP + 2}px`,
-      top: `${top + GAP + 2}px`,
+      left: `${left}px`,
+      top: `${above ? top - GAP - TAG : bottom + GAP}px`,
+      maxWidth: `${Math.max(64, (right - left) / 2 - GAP)}px`,
     });
-    return { left, top, right, above };
+    return { left, top, right, bottom, above };
   }
   function layout() {
     frame = 0;
@@ -204,7 +208,7 @@ export const createEditorOverlay: PreviewOverlayFactory = ({ root, act }) => {
       const height = 34;
       Object.assign(toolbar.style, {
         left: `${Math.max(box.left, box.right - toolbar.offsetWidth)}px`,
-        top: `${box.above ? Math.max(0, box.top - GAP - height) : box.top + GAP}px`,
+        top: `${box.above ? box.top - GAP - height : box.bottom + GAP}px`,
       });
     }
   }

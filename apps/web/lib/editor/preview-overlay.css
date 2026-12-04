@@ -67,6 +67,14 @@
   line-height: 14px;
   letter-spacing: 0.11px;
   white-space: nowrap;
+  box-sizing: border-box;
+}
+.hw-outline-tag span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hw-outline-tag svg {
+  flex: none;
 }
 .hw-outline-actions {
   display: flex;
