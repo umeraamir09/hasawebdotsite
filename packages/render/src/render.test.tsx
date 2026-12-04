@@ -580,6 +580,71 @@ describe("safe output and bounded serialization", () => {
       }),
     ).toThrow();
   });
+  it("publishes no canvas editing markup and no entry ids", () => {
+    const source = draft();
+    source.profile.name = "Ada";
+    source.profile.location = "";
+    const projects = createComponent("projects", "work");
+    projects.data.entries = [
+      {
+        id: "project-secret-id",
+        title: "Engine",
+        summary: "",
+        technologies: [],
+        contribution: "",
+      },
+    ];
+    const roles = createComponent("work-experience", "roles");
+    roles.data.entries = [
+      {
+        id: "role-secret-id",
+        role: "",
+        organization: "Acme",
+        organizationUrl: "https://acme.example",
+        startDate: "2024-01",
+        current: true,
+        description: "Built things",
+      },
+    ];
+    const text = createComponent("text", "notes");
+    source.components = [projects, roles, text];
+    const model = projectPortfolio(source, options);
+    const project = model.components[0];
+    if (project?.type !== "projects") throw new Error("Projects missing");
+    const outputs = [
+      renderFixtureDocument(model, { context: "public", assets }),
+      renderToStaticMarkup(<Portfolio model={model} />),
+      ...[
+        renderFragment({ kind: "components", components: model.components }),
+        renderFragment({ kind: "profile", profile: model.profile }),
+        renderFragment({
+          kind: "project",
+          entry: project.data.entries[0] as never,
+        }),
+      ].map((result) => (result.status === "ready" ? result.html : "")),
+    ];
+    for (const html of outputs) {
+      expect(html).not.toBe("");
+      for (const marker of [
+        "data-field",
+        "data-placeholder",
+        "contenteditable",
+        "pf-field",
+        'role="textbox"',
+        "project-secret-id",
+        "role-secret-id",
+      ])
+        expect(html).not.toContain(marker);
+    }
+    // The same model in the editor's canvas does mark its fields.
+    const editing = renderToStaticMarkup(
+      <Portfolio model={model} editing={{ sync: () => {} }} />,
+    );
+    expect(editing).toContain('data-field="profile.name"');
+    expect(editing).toContain(
+      'data-field="components.work.entries.project-secret-id.title"',
+    );
+  });
   it("rejects untrusted fragment asset origins before markup and reserves output space", () => {
     const source = draft();
     source.profile.avatar = { assetId: "owned", accepted: true };

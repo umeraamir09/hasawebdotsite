@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import { canvasField } from "../support/canvas.mjs";
 import { imageOptions, openSection, resize } from "./shell.mjs";
 
 export async function checkCropControls({
@@ -149,7 +150,7 @@ export async function checkCropControls({
         "Image reuse first edit",
         "Image reuse second edit",
       ]) {
-        await page.getByLabel("Name", { exact: true }).fill(name);
+        await canvasField(page, "Name").fill(name);
         await frame().getByRole("heading", { name, exact: true }).waitFor();
         await displayed();
       }

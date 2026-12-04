@@ -11,9 +11,11 @@ import { createEditorOverlay } from "./preview-overlay";
 import { shortcutKey } from "./shortcuts";
 
 export async function openEditorPreview(root: HTMLElement) {
-  const requestedChannel = new URLSearchParams(location.hash.slice(1)).get(
-    "channel",
-  );
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const requestedChannel = hash.get("channel");
+  // The editor's canvas marks and edits fields; setup Review only shows.
+  // Edits still go through the parent, which decides whether to apply them.
+  const editing = hash.get("edit") === "1";
   if (
     window.parent === window ||
     !requestedChannel ||
@@ -120,7 +122,7 @@ export async function openEditorPreview(root: HTMLElement) {
           },
           components: [],
         },
-        { assetOrigins: [location.origin] },
+        { assetOrigins: [location.origin], editing },
       );
       const detach = attachPreviewBridge({
         target: preview,
@@ -130,6 +132,7 @@ export async function openEditorPreview(root: HTMLElement) {
         channel,
         identity,
         overlay: createEditorOverlay,
+        editing,
       });
       const stopPaint = watchResumeSheets(root);
       stopMount = () => {

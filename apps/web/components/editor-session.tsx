@@ -1,14 +1,25 @@
 "use client";
 
 import type {
+  CanvasField,
   PreviewAction,
   PreviewIdentity,
   PreviewScheme,
   PreviewSelection,
   PreviewShortcut,
 } from "@hasaweb/components/browser";
-import type { DraftDoc, PublicationIssue } from "@hasaweb/schema";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type {
+  DraftDoc,
+  PublicationIssue,
+  PublishedCaseStudy,
+} from "@hasaweb/schema";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useStore } from "zustand";
 import { watchAccountDeletion } from "../lib/account-deletion";
 import { privateImageUrl } from "../lib/assets/browser";
@@ -22,6 +33,15 @@ import {
   type RecoveryCoordinator,
 } from "../lib/draft/recovery-coordinator";
 import type { FieldPath } from "../lib/draft/types";
+import {
+  applyCanvasEdit,
+  canvasFieldIssues,
+  canvasFieldOf,
+} from "../lib/editor/canvas-fields";
+import {
+  readCaseStudyAddresses,
+  syncCaseStudySlug,
+} from "../lib/editor/case-studies";
 import {
   moveEditorItem,
   removeEditorComponent,
@@ -49,6 +69,7 @@ import {
 import { AccountDeleted } from "./account-deletion";
 import { AccountOpening } from "./account-opening";
 import { AppearanceControls } from "./appearance-controls";
+import { CanvasFocus } from "./canvas-focus";
 import { DraftRecovery } from "./draft-recovery";
 import { EditorFields } from "./editor-fields";
 import { EditorPreview, type PreviewDevice } from "./editor-preview";
@@ -204,6 +225,8 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
   const [changed, setChanged] = useState(false);
   const site = usePublicationSite(controller);
   const [removing, setRemoving] = useState<string | null>(null);
+  // The list row a canvas issue points at, opened beside the canvas field.
+  const [openRow, setOpenRow] = useState<string | null>(null);
   const [correction, setCorrection] = useState<{
     issue: PublicationIssue;
     componentId: string | null;
@@ -299,8 +322,95 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
       setPublishOpen(false);
     }
   }
+  // The canvas edits the text it shows. A phone closes the sheet first, so
+  // the field is in view under the keyboard.
+  const [focusField, setFocusField] = useState<{ path: CanvasField } | null>(
+    null,
+  );
+  function focusCanvas(path: CanvasField) {
+    if (compact) {
+      setSheet(false);
+      setDocked(true);
+    }
+    setFocusField({ path });
+  }
+  const issuesKey = JSON.stringify(canvasFieldIssues(state));
+  const canvasFields = useMemo(
+    () => ({ editable: !disabled, issues: JSON.parse(issuesKey) }),
+    [disabled, issuesKey],
+  );
+  // A project title edit moves an unpublished case study's address with it.
+  // The live addresses come from the server once per Publish.
+  const caseStudyAddresses = useRef<{
+    key: string;
+    list: Promise<PublishedCaseStudy[]>;
+  } | null>(null);
+  function editCanvas(path: CanvasField, value: string) {
+    if (disabled) return;
+    const field = applyCanvasEdit(controller, path, value);
+    const [, component, , collection, entry, key] = field ?? [];
+    if (
+      typeof component !== "object" ||
+      collection !== "entries" ||
+      typeof entry !== "object" ||
+      key !== "title"
+    )
+      return;
+    const project = controller.store
+      .getState()
+      .working?.components.find((item) => item.id === component.id);
+    if (
+      project?.type !== "projects" ||
+      !project.data.entries.find((item) => item.id === entry.id)?.caseStudy
+    )
+      return;
+    if (caseStudyAddresses.current?.key !== publicationKey)
+      caseStudyAddresses.current = {
+        key: publicationKey,
+        list: readCaseStudyAddresses(controller),
+      };
+    const pending = caseStudyAddresses.current;
+    pending.list
+      .then((list) =>
+        syncCaseStudySlug(controller, component.id, entry.id, list),
+      )
+      .catch(() => {
+        // Read the addresses again on the next title edit.
+        if (caseStudyAddresses.current === pending)
+          caseStudyAddresses.current = null;
+      });
+  }
   function openIssue(issue: PublicationIssue) {
     setPublishOpen(false);
+    // Entry ids instead of positions, so the target survives a reorder.
+    const fieldTarget: FieldPath = issue.path.map((part, position) => {
+      const value =
+        typeof part === "number"
+          ? getAt(draft, issue.path.slice(0, position + 1))
+          : undefined;
+      return value &&
+        typeof value === "object" &&
+        "id" in value &&
+        typeof value.id === "string"
+        ? { id: value.id }
+        : part;
+    });
+    // Text that the canvas shows is fixed in the canvas.
+    const canvas = draft ? canvasFieldOf(draft, fieldTarget) : null;
+    if (canvas) {
+      const [root, component] = fieldTarget;
+      setCorrection(null);
+      setOpenRow(correctionItem(fieldTarget));
+      setSelection(
+        root === "components" && typeof component === "object"
+          ? { kind: "component", id: component.id }
+          : { kind: "profile" },
+      );
+      setPanel("build");
+      if (!compact) setView("edit");
+      focusCanvas(canvas);
+      return;
+    }
     const target =
       issue.path[0] === "seo" || issue.path[0] === "requestedSubdomain"
         ? "share"
@@ -325,18 +435,7 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
       setCorrection({
         issue,
         componentId: component?.id ?? null,
-        target: issue.path.map((part, position) => {
-          const value =
-            typeof part === "number"
-              ? getAt(draft, issue.path.slice(0, position + 1))
-              : undefined;
-          return value &&
-            typeof value === "object" &&
-            "id" in value &&
-            typeof value.id === "string"
-            ? { id: value.id }
-            : part;
-        }),
+        target: fieldTarget,
       });
     else {
       setCorrection(null);
@@ -743,14 +842,16 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
                 <h2 className="editor-panel-title">{activeLabel}</h2>
                 {sheetClose}
               </div>
-              <EditorFields
-                controller={controller}
-                selection={active}
-                disabled={disabled}
-                publicationKey={publicationKey}
-                githubNotice={githubNotice}
-                openItem={correctionItem(correction?.target)}
-              />
+              <CanvasFocus value={focusCanvas}>
+                <EditorFields
+                  controller={controller}
+                  selection={active}
+                  disabled={disabled}
+                  publicationKey={publicationKey}
+                  githubNotice={githubNotice}
+                  openItem={correctionItem(correction?.target) ?? openRow}
+                />
+              </CanvasFocus>
             </div>
           )
         ) : (
@@ -794,6 +895,10 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
               onShortcut={(shortcut) => run.current(shortcut)}
               canvasActions={!compact}
               reveal={reveal}
+              editing
+              fields={canvasFields}
+              onEdit={editCanvas}
+              focusField={focusField}
             />
           </div>
         )}

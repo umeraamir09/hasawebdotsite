@@ -2,7 +2,6 @@
 
 import { useStore } from "zustand";
 import type { DraftController } from "../lib/draft/controller";
-import { DraftTextField } from "./draft-text-field";
 import { RichTextEditor } from "./rich-text-editor";
 
 export function TextControls(props: {
@@ -36,12 +35,6 @@ function Controls({
   if (component?.type !== "text") return null;
   return (
     <section aria-label="Text section controls" className="section-editor">
-      <DraftTextField
-        controller={controller}
-        disabled={inactive}
-        label="Section title"
-        path={["components", { id: componentId }, "data", "title"]}
-      />
       <RichTextEditor
         controller={controller}
         path={["components", { id: componentId }, "data", "body"]}

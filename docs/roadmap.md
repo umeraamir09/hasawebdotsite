@@ -162,6 +162,15 @@ Phases 51.1 to 51.5 move the editor and the setup guide to the Workbench design 
 - [x] Settings page (#153): `/editor/settings` holds Connections, Contact inbox and Delete account, and the account menu links to it instead of listing sign-in methods and Delete account. Complete when sign-in link returns land on Settings and the `settings`, `account deletion` and `GitHub graph` journeys pass. `components/account-settings.tsx` is the page.
 - [ ] Readiness meter: a progress meter beside Publish counts the checks in the publish issue list, and each remaining issue jumps to its field. Complete when an issue, its jump and its fix fill the meter in an `editor` journey. `lib/editor/readiness.ts` counts the checks and `components/readiness-meter.tsx` is the meter.
 
+### Phase 51.7. Edit in the canvas
+
+- Dependencies: 51.6's content editors. Issue #97.
+- Visible text is edited where it appears in the editor's preview, and the panel keeps only what the page doesn't show as text. The work is a stack of four pull requests, each described in #97.
+- [x] Plain text in the canvas: profile name, bio and location, project title, summary and contribution, text section title and role, organization and description are edited in the preview, and their panel inputs are gone. Complete when each field edits with pointer and keyboard on desktop and phone, the checklist lands on canvas fields, published HTML has no editing markup, and `editor` and `publication` pass. `lib/editor/canvas-fields.ts` is the allowlist; `src/preview-fields.ts` in `packages/components` runs the fields.
+- [ ] Bold and italic marks: rich text allows `bold` and `italic` beside `link`, and the renderer and sidebar editor support them. Complete when older drafts still parse and `renderer`, `publication` and `draft-api` pass.
+- [ ] Rich text in the canvas: a Text section body is edited in the preview with a format toolbar and markdown shortcuts, and its panel editor is gone. Complete when the stored document matches the old toolbar's and `editor` and `publication` pass.
+- [ ] Case studies on their page: the preview opens `/projects/{slug}` and the case study body is written there. Complete when the editor journeys for case studies pass on the new page.
+
 Phases 51A to 51C test whether a beta of about 15 portfolios (5 editing sessions and 5 publishes a day) can launch on Workers Free instead of Paid. Every Free quota fits that load. The open question is the 10 ms CPU limit: October's native runs measured publication batches at about 30 ms p95, and the generated sharing card has never been measured. Free terminates a Worker only once it goes over the limit "consistently", so only a native run settles it.
 
 ### Phase 51A. Split the cron and bound each trigger

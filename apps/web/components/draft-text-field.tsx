@@ -4,7 +4,11 @@ import { useId } from "react";
 import { useStore } from "zustand";
 import type { DraftController } from "../lib/draft/controller";
 import type { FieldPath } from "../lib/draft/types";
-import { editEditorField, readEditorField } from "../lib/editor/fields";
+import {
+  editEditorField,
+  readEditorField,
+  UNFINISHED_INPUT,
+} from "../lib/editor/fields";
 
 export function DraftTextField({
   controller,
@@ -58,9 +62,7 @@ export function DraftTextField({
       </div>
       {(raw || error) && (
         <p className="wb-field-error" id={`${id}-note`}>
-          {raw
-            ? "Unfinished input stays in this browser. The preview keeps the last valid value."
-            : error}
+          {raw ? UNFINISHED_INPUT : error}
         </p>
       )}
     </div>

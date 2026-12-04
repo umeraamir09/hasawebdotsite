@@ -62,8 +62,15 @@ const linkSchema = z.strictObject({
 type ProjectDisplay = Omit<
   ComponentOf<"projects">["data"]["entries"][number],
   "id" | "image" | "caseStudy"
-> & { image: DisplayAsset; caseStudyPath?: string | undefined };
+> & {
+  id?: string | undefined;
+  image: DisplayAsset;
+  caseStudyPath?: string | undefined;
+};
+// Entry ids let the editor's canvas name a draft field. The renderer prints
+// them only in editing mode, so published markup never carries them.
 export const projectModelSchema = z.strictObject({
+  id: idSchema.optional(),
   title: z.string(),
   summary: z.string(),
   technologies: z.array(z.string()),
@@ -85,6 +92,7 @@ export const workLogoSchema = z.strictObject({
   url: z.string().refine(isWebUrl),
 });
 const workSchema = z.strictObject({
+  id: idSchema.optional(),
   ...workFields,
   logo: workLogoSchema.optional(),
 });
@@ -340,6 +348,7 @@ const adapters = {
     const entries = yield* mapRows(
       data.entries,
       ({
+        id: entry,
         title,
         summary,
         technologies,
@@ -349,6 +358,7 @@ const adapters = {
         image,
         caseStudy,
       }) => ({
+        id: entry,
         title,
         summary,
         technologies,
@@ -394,6 +404,7 @@ const adapters = {
     const entries = yield* mapRows(
       data.entries,
       ({
+        id: entry,
         role,
         organization,
         startDate,
@@ -411,6 +422,7 @@ const adapters = {
           (favicon?.sourceUrl === organizationUrl ? favicon : undefined);
         const url = shown ? resolveImage(shown, "logo", options) : undefined;
         return {
+          id: entry,
           role,
           organization,
           startDate,

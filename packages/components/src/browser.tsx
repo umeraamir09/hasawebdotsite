@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { applyAppearance, clearAppearance } from "./appearance";
 import { withAppearanceTransition } from "./appearance-motion";
+import type { FieldEditing } from "./editable";
 import { pagePathSchema } from "./frames";
 import {
   modelAssetUrls,
@@ -14,6 +15,7 @@ import {
   profileAssetUrls,
 } from "./model";
 import { Portfolio, PortfolioPage } from "./portfolio";
+import { fieldEditing } from "./preview-fields";
 import { installSite, type ModeStore, type VisitorMode } from "./site";
 
 export type PreviewOptions = { assetOrigins: readonly string[] };
@@ -122,6 +124,7 @@ function memoryStore(): ModeStore & { reset(): void } {
 function previewPage(
   model: PortfolioModel,
   path: "/" | "/resume",
+  editing: FieldEditing | undefined,
 ): { path: "/" | "/resume"; node: ReactNode } {
   const file = model.profile.resume;
   if (path === "/resume" && file?.state === "ready")
@@ -134,12 +137,15 @@ function previewPage(
         />
       ),
     };
-  return { path: "/", node: <Portfolio model={model} /> };
+  return { path: "/", node: <Portfolio model={model} editing={editing} /> };
 }
 export function mountPreview(
   element: HTMLElement,
   model: PortfolioModel,
-  options: PreviewOptions,
+  options: PreviewOptions & {
+    // The editor's canvas marks its editable fields. Setup Review does not.
+    editing?: boolean | undefined;
+  },
 ) {
   let path: "/" | "/resume" = "/";
   let current = model;
@@ -150,7 +156,11 @@ export function mountPreview(
       const next = trustedModel(input, options);
       if (!next) return undefined;
       current = next;
-      const page = previewPage(next, path);
+      const page = previewPage(
+        next,
+        path,
+        options.editing ? fieldEditing : undefined,
+      );
       path = page.path;
       return { model: next, node: page.node };
     },
@@ -277,6 +287,8 @@ export function mountPreviewPage(
     },
   );
 }
+export type { CanvasField } from "./editable";
+export type { CanvasFieldIssue } from "./preview-fields";
 export type {
   PreviewAction,
   PreviewIdentity,
@@ -290,4 +302,5 @@ export type {
 export {
   attachPreviewReceiver as attachPreviewBridge,
   connectPreviewBridge,
+  FIELD_TEXT_MAX,
 } from "./preview-transport";

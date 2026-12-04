@@ -1,7 +1,7 @@
 "use client";
 
 import { displayDecoration } from "@hasaweb/components";
-import { BIO_MAX, clearSample, type DraftDoc } from "@hasaweb/schema";
+import { clearSample, type DraftDoc } from "@hasaweb/schema";
 import { appearanceCatalog } from "@hasaweb/theme";
 import { useEffect, useId, useRef, useState } from "react";
 import { useStore } from "zustand";
@@ -17,7 +17,6 @@ import { editEditorField, readEditorField } from "../lib/editor/fields";
 import { missingProfileFields } from "../lib/editor/profile";
 import { profileSuggestions } from "../lib/editor/provider-suggestions";
 import { DecorationGallery } from "./decoration-gallery";
-import { DraftField } from "./draft-field";
 import { ImageSlot } from "./image-slot";
 import { LinksEditor } from "./links-editor";
 import { ResumeUpload } from "./resume-controls";
@@ -33,7 +32,8 @@ type Suggestion =
 
 // The profile editor in the Build panel (Figma 409:2175, mobile 417:12355):
 // the banner and avatar with their camera actions, the Decoration and Face
-// Reveal rows, then name, roles, bio, location with the local clock, and links.
+// Reveal rows, account suggestions, roles, the local clock and links. Name,
+// bio and location are edited in the canvas.
 export function ProfileEditor(props: {
   controller: DraftController;
   disabled: boolean;
@@ -241,13 +241,6 @@ function Editor({
           )}
         </div>
       </div>
-      <DraftField
-        controller={controller}
-        disabled={inactive}
-        label="Name"
-        path={["profile", "name"]}
-        publicationField="name"
-      />
       <div className="profile-editor-suggestions">
         {suggestion.kind === "ready" ? (
           <>
@@ -318,23 +311,6 @@ function Editor({
         </p>
       </div>
       <RolesEditor controller={controller} disabled={inactive} />
-      <DraftField
-        controller={controller}
-        disabled={inactive}
-        label="Bio"
-        path={["profile", "bio"]}
-        multiline
-        maxLength={BIO_MAX}
-        publicationField="bio"
-      />
-      <DraftField
-        controller={controller}
-        disabled={inactive}
-        label="Location"
-        path={["profile", "location"]}
-        lead="pin"
-        publicationField="location"
-      />
       <ClockControls controller={controller} disabled={inactive} />
       {missing.length > 0 && (
         <p className="profile-editor-issue">

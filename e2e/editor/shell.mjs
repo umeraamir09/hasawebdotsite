@@ -49,6 +49,17 @@ export async function closeSheet(page) {
       .click();
 }
 
+// On a phone, typing in the canvas closes the sheet. This opens it again on
+// the selected section's editor, with its rows as they were.
+export async function editSelected(page) {
+  if (!(await compact(page))) return;
+  if (await page.locator(".editor-panel:not([hidden])").count()) return;
+  await page
+    .locator(".editor-dock")
+    .getByRole("button", { name: "Edit", exact: true })
+    .click();
+}
+
 // The Build panel's page outline. An open section editor returns to it with
 // its back button; on a phone the Build button opens it.
 export async function outline(page) {

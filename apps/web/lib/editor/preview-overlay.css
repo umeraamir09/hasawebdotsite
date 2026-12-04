@@ -121,3 +121,59 @@
       border-radius 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
+
+/* Canvas fields. The renderer marks them only in the editor's preview. The
+   focus ring is ink around a white band, so one of the two meets 3:1
+   against any portfolio theme. */
+.pf-field {
+  border-radius: 4px;
+  cursor: text;
+}
+.pf-field[contenteditable]:hover {
+  box-shadow: 0 0 0 1px currentColor;
+}
+.pf-field:focus {
+  outline: 2px solid #111113;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+.pf-field[data-multiline] {
+  white-space: pre-wrap;
+}
+/* An empty field shows its label, and keeps a width to click. */
+.pf-field:empty {
+  display: inline-block;
+  min-width: 1ch;
+}
+.pf-field:empty::before {
+  content: attr(data-placeholder);
+  opacity: 0.45;
+  pointer-events: none;
+}
+.pf-field[aria-invalid="true"] {
+  text-decoration: underline wavy #ce2a33;
+  text-decoration-skip-ink: none;
+}
+.hw-field-issues {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 2147482999;
+}
+.hw-field-issue {
+  position: absolute;
+  width: max-content;
+  max-width: 320px;
+  margin: 0;
+  padding: 4px 8px;
+  border: 1.5px solid #111113;
+  background: #ffffff;
+  color: #ce2a33;
+  font:
+    500 12px / 16px "Geist",
+    system-ui,
+    sans-serif;
+  pointer-events: none;
+}

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import { emptyCanvasField } from "../support/canvas.mjs";
 import {
   addSection,
   itemAction,
@@ -61,13 +62,9 @@ export async function checkComponentControls({
     async () => {
       const page = await empty();
       await addSection(page, "Text section");
-      await page
-        .getByLabel("Section title", { exact: true })
-        .fill("First story");
+      await emptyCanvasField(page, "Section title").fill("First story");
       await addSection(page, "Text section");
-      await page
-        .getByLabel("Section title", { exact: true })
-        .fill("Second story");
+      await emptyCanvasField(page, "Section title").fill("Second story");
       await addSection(page, "Skills and technologies");
       await (await outline(page))
         .getByRole("button", { name: "Add section", exact: true })
@@ -127,7 +124,7 @@ export async function checkComponentControls({
   await run("canvas, outline and keyboard share one selection", async () => {
     const page = await empty();
     await addSection(page, "Text section");
-    await page.getByLabel("Section title", { exact: true }).fill("My story");
+    await emptyCanvasField(page, "Section title").fill("My story");
     await addSection(page, "Projects");
     const [story, projects] = await outlineOrder(page);
     // Added sections are selected everywhere.
@@ -148,10 +145,6 @@ export async function checkComponentControls({
       .locator(".editor-section-editor .editor-panel-title")
       .getByText("My story", { exact: true })
       .waitFor();
-    assert.equal(
-      await page.getByLabel("Section title", { exact: true }).inputValue(),
-      "My story",
-    );
     assert.equal(await currentRow(), "My story");
     // Outline to canvas.
     await (await outline(page))
@@ -243,7 +236,7 @@ export async function checkComponentControls({
     async () => {
       const page = await empty();
       await addSection(page, "Text section");
-      await page.getByLabel("Section title", { exact: true }).fill("My story");
+      await emptyCanvasField(page, "Section title").fill("My story");
       await addSection(page, "Projects");
       const before = await outlineOrder(page);
       // Alt with an arrow key on an outline row.
@@ -401,7 +394,7 @@ export async function checkComponentControls({
     async () => {
       const page = await empty();
       await addSection(page, "Text section");
-      await page.getByLabel("Section title", { exact: true }).fill("My story");
+      await emptyCanvasField(page, "Section title").fill("My story");
       await addSection(page, "Projects");
       const before = await outlineOrder(page);
       for (const width of [360, 768]) {
@@ -473,10 +466,10 @@ export async function checkComponentControls({
       await sheet
         .getByRole("button", { name: "My story", exact: true })
         .click();
-      assert.equal(
-        await sheet.getByLabel("Section title", { exact: true }).inputValue(),
-        "My story",
-      );
+      await sheet
+        .locator(".editor-panel-title")
+        .getByText("My story", { exact: true })
+        .waitFor();
       await page.keyboard.press("Escape");
       await sheet.waitFor({ state: "hidden" });
       // Closing the actions brings back Build, Style and Share.

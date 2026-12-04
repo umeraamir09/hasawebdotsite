@@ -86,6 +86,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 ### 3. Edit, arrange, and preview the portfolio
 
 - The builder has a content and customization panel alongside a live portfolio preview. Selecting a component opens its relevant content fields and settings. Opening a section from the sidebar scrolls the preview to it unless it is already fully visible.
+- Plain text that the portfolio shows is edited where it appears in the preview: the profile name, bio and location, a project's title, summary and contribution, a text section's title, and a role's title, organization and description. Clicking or tapping that text starts typing there, and an empty field shows only its label as a placeholder. The panel keeps what the page doesn't show as typed text: links, images, technologies, URLs, dates, visibility and order.
 - Owners add optional components from the Add section gallery, which shows a render of each component type. A single-instance type shows as added once it is on the page.
 - Owners can add one instance of each optional component type, except general text sections, which can have multiple instances. Projects, skills, and work experience support multiple entries within their component.
 - The profile stays at the top. Owners reorder the optional components through drag and drop or Move up and Move down controls. Entry-based components also provide ordering controls for their entries.

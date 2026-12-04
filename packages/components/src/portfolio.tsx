@@ -5,10 +5,19 @@ import {
   type RichList,
   type RichTextDocument,
 } from "@hasaweb/schema";
-import type { ReactNode } from "react";
+import { type ReactNode, useContext } from "react";
 import { AssetImage } from "./asset";
 import { PortfolioAvatar } from "./avatar";
 import { CONTACT_SOURCE_PATH } from "./contact";
+import {
+  Editable,
+  EditingContext,
+  type EntryFieldKey,
+  entryField,
+  type FieldEditing,
+  profileField,
+  sectionTitleField,
+} from "./editable";
 import { PortfolioFrame } from "./frames";
 import {
   contributionLabel,
@@ -313,6 +322,7 @@ export function RichText({
   );
 }
 export function PortfolioProfile({ profile }: { profile: ProfileModel }) {
+  const editing = useContext(EditingContext) !== null;
   const resume = profile.resume?.state === "ready";
   return (
     <PortfolioFrame frame={{ name: "profile" }}>
@@ -323,7 +333,14 @@ export function PortfolioProfile({ profile }: { profile: ProfileModel }) {
         faceReveal={profile.faceReveal?.image}
       />
       <PortfolioFrame frame={{ name: "profile-copy" }}>
-        <h1>{profile.name || "Name not added"}</h1>
+        <h1>
+          <Editable
+            field={profileField("name")}
+            label="Name"
+            value={profile.name}
+            fallback="Name not added"
+          />
+        </h1>
         {profile.roles && (
           <PortfolioFrame frame={{ name: "roles" }}>
             {profile.roles.map((role, index) => (
@@ -338,14 +355,25 @@ export function PortfolioProfile({ profile }: { profile: ProfileModel }) {
         )}
         {profile.links.length > 0 && <Links links={profile.links} />}
         <PortfolioFrame frame={{ name: "bio" }}>
-          {profile.bio || "Bio not added."}
+          <Editable
+            field={profileField("bio")}
+            label="Bio"
+            value={profile.bio}
+            fallback="Bio not added."
+            multiline
+          />
         </PortfolioFrame>
-        {(profile.location || profile.clock) && (
+        {(profile.location || profile.clock || editing) && (
           <PortfolioFrame frame={{ name: "notes" }}>
-            {profile.location && (
+            {(profile.location || editing) && (
               <PortfolioFrame frame={{ name: "note" }}>
                 <PortfolioFrame frame={{ name: "icon", icon: "location" }} />
-                {profile.location}
+                <Editable
+                  field={profileField("location")}
+                  label="Location"
+                  value={profile.location ?? ""}
+                  fallback=""
+                />
               </PortfolioFrame>
             )}
             {profile.clock && (
@@ -390,12 +418,19 @@ export function codeLinkLabel(href: string) {
 }
 export function PortfolioProject({
   entry,
+  section,
 }: {
   entry: Extract<
     ComponentModel,
     { type: "projects" }
   >["data"]["entries"][number];
+  // The projects section's id, which addresses the entry's fields in
+  // editing mode.
+  section?: string | undefined;
 }) {
+  const editing = useContext(EditingContext) !== null;
+  const field = (key: EntryFieldKey) =>
+    section && entry.id ? entryField(section, entry.id, key) : undefined;
   const code =
     entry.codeUrl && isSafeLink(entry.codeUrl)
       ? codeLinkLabel(entry.codeUrl)
@@ -405,8 +440,23 @@ export function PortfolioProject({
     <PortfolioFrame frame={{ name: "article" }}>
       {entry.image.state !== "missing" && <AssetImage asset={entry.image} />}
       <PortfolioFrame frame={{ name: "project-body" }}>
-        <h3>{entry.title || "Untitled project"}</h3>
-        <p>{entry.summary || "Summary not added."}</p>
+        <h3>
+          <Editable
+            field={field("title")}
+            label="Project title"
+            value={entry.title}
+            fallback="Untitled project"
+          />
+        </h3>
+        <p>
+          <Editable
+            field={field("summary")}
+            label="Summary"
+            value={entry.summary}
+            fallback="Summary not added."
+            multiline
+          />
+        </p>
         {entry.technologies.length > 0 && (
           <ul className="pf-tags">
             {entry.technologies.map((item, itemIndex) => (
@@ -414,12 +464,20 @@ export function PortfolioProject({
             ))}
           </ul>
         )}
-        {entry.contribution && (
+        {(entry.contribution || (editing && field("contribution"))) && (
           <>
             <PortfolioFrame frame={{ name: "caption" }}>
               What I built
             </PortfolioFrame>
-            <p>{entry.contribution}</p>
+            <p>
+              <Editable
+                field={field("contribution")}
+                label="Contribution"
+                value={entry.contribution}
+                fallback=""
+                multiline
+              />
+            </p>
           </>
         )}
         {(entry.caseStudyPath || code || demo) && (
@@ -466,13 +524,24 @@ export function WorkLogoImage({ url }: { url: string }) {
 }
 function WorkEntry({
   entry,
+  section,
 }: {
   entry: Extract<
     ComponentModel,
     { type: "work-experience" }
   >["data"]["entries"][number];
+  section: string;
 }) {
-  const organization = entry.organization || "Organization not added";
+  const field = (key: EntryFieldKey) =>
+    entry.id ? entryField(section, entry.id, key) : undefined;
+  const organization = (
+    <Editable
+      field={field("organization")}
+      label="Organization"
+      value={entry.organization}
+      fallback="Organization not added"
+    />
+  );
   return (
     <PortfolioFrame frame={{ name: "article" }}>
       <PortfolioFrame frame={{ name: "work-logo" }}>
@@ -504,9 +573,22 @@ function WorkEntry({
           </PortfolioFrame>
         </PortfolioFrame>
         <PortfolioFrame frame={{ name: "muted" }}>
-          {entry.role || "Role not added"}
+          <Editable
+            field={field("role")}
+            label="Role"
+            value={entry.role}
+            fallback="Role not added"
+          />
         </PortfolioFrame>
-        <p>{entry.description || "Description not added."}</p>
+        <p>
+          <Editable
+            field={field("description")}
+            label="Description"
+            value={entry.description}
+            fallback="Description not added."
+            multiline
+          />
+        </p>
       </PortfolioFrame>
     </PortfolioFrame>
   );
@@ -613,7 +695,11 @@ function SectionContent({
           <h2>{SECTION_TITLES.projects}</h2>
           {component.data.entries.length ? (
             component.data.entries.map((entry, index) => (
-              <PortfolioProject entry={entry} key={index} />
+              <PortfolioProject
+                entry={entry}
+                section={component.id}
+                key={entry.id ?? index}
+              />
             ))
           ) : (
             <Empty>No projects added.</Empty>
@@ -660,7 +746,11 @@ function SectionContent({
           <h2>{SECTION_TITLES["work-experience"]}</h2>
           {component.data.entries.length ? (
             component.data.entries.map((entry, index) => (
-              <WorkEntry entry={entry} key={index} />
+              <WorkEntry
+                entry={entry}
+                section={component.id}
+                key={entry.id ?? index}
+              />
             ))
           ) : (
             <Empty>No work experience added.</Empty>
@@ -670,7 +760,14 @@ function SectionContent({
     case "text":
       return (
         <>
-          <h2>{component.data.title || "Untitled section"}</h2>
+          <h2>
+            <Editable
+              field={sectionTitleField(component.id)}
+              label="Section title"
+              value={component.data.title}
+              fallback="Untitled section"
+            />
+          </h2>
           {component.data.body.content.some(
             (node) =>
               node.type === "bulletList" ||
@@ -903,17 +1000,22 @@ export function PortfolioLayout({
 export function Portfolio({
   model,
   year,
+  editing,
 }: {
   model: PortfolioModel;
   year?: number | undefined;
+  // Only the editor's preview sets this. It marks the editable fields.
+  editing?: FieldEditing | undefined;
 }) {
   return (
-    <PortfolioLayout layout={layoutModel(model, "/", year)}>
-      <PortfolioProfile profile={model.profile} />
-      {model.components.map((component) => (
-        <PortfolioSection key={component.id} component={component} />
-      ))}
-    </PortfolioLayout>
+    <EditingContext value={editing ?? null}>
+      <PortfolioLayout layout={layoutModel(model, "/", year)}>
+        <PortfolioProfile profile={model.profile} />
+        {model.components.map((component) => (
+          <PortfolioSection key={component.id} component={component} />
+        ))}
+      </PortfolioLayout>
+    </EditingContext>
   );
 }
 

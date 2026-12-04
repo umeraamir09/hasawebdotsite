@@ -1,12 +1,17 @@
 import { z } from "zod";
+import { type CanvasField, canvasFieldSchema } from "./editable";
 import {
   type PortfolioModel,
   PREVIEW_MAX_BYTES,
   parsePortfolioModel,
 } from "./model";
+import { attachCanvasFields, type CanvasFieldIssue } from "./preview-fields";
 import { yieldPreviewTask } from "./preview-task";
 
 export const PREVIEW_CHUNK_BYTES = 65_536;
+// One canvas field's text on the wire. The draft's own budget is the real
+// limit; this only bounds a message.
+export const FIELD_TEXT_MAX = 65_536;
 const channelSchema = z.string().min(1).max(128);
 const sequenceSchema = z
   .number()
@@ -137,6 +142,35 @@ const wireSchema = z.discriminatedUnion("kind", [
     kind: z.literal("shortcut"),
     shortcut: shortcutSchema,
   }),
+  // The canvas proposes a field's new text. The parent checks the field
+  // against its allowlist and the draft before applying it.
+  z.strictObject({
+    ...common,
+    kind: z.literal("edit"),
+    path: canvasFieldSchema,
+    value: z.string().max(FIELD_TEXT_MAX),
+  }),
+  // The parent moves focus to a canvas field, as the publish checklist does.
+  z.strictObject({
+    ...common,
+    kind: z.literal("focus"),
+    path: canvasFieldSchema,
+  }),
+  // Whether the canvas may edit, and the fields with issues to show.
+  z.strictObject({
+    ...common,
+    kind: z.literal("fields"),
+    editable: z.boolean(),
+    issues: z
+      .array(
+        z.strictObject({
+          path: canvasFieldSchema,
+          message: z.string().min(1).max(300),
+          value: z.string().max(FIELD_TEXT_MAX).optional(),
+        }),
+      )
+      .max(256),
+  }),
 ]);
 type Wire = z.infer<typeof wireSchema>;
 export type PreviewState =
@@ -264,6 +298,8 @@ export function attachPreviewReceiver(options: {
   channel: string;
   identity: PreviewIdentity;
   overlay?: PreviewOverlayFactory | undefined;
+  // The editor's canvas: the renderer marks its fields, and this edits them.
+  editing?: boolean | undefined;
 }) {
   const { parentWindow, parentOrigin, channel } = options;
   configuration(parentOrigin, channel);
@@ -353,6 +389,7 @@ export function attachPreviewReceiver(options: {
         ))
           section.tabIndex = 0;
         overlay?.refresh();
+        fields?.refresh();
         reportScheme();
         if (pendingReveal && selected(parsedModel, pendingReveal.selection)) {
           const { selection, mode } = pendingReveal;
@@ -388,7 +425,9 @@ export function attachPreviewReceiver(options: {
       );
       if (document.documentElement.dataset.colorMode !== message.mode)
         toggle?.click();
-    }
+    } else if (message.kind === "focus") fields?.focus(message.path);
+    else if (message.kind === "fields")
+      fields?.state({ editable: message.editable, issues: message.issues });
   };
   // The parent's scheme toggle mirrors the preview, including the visitor
   // toggle inside it.
@@ -435,11 +474,13 @@ export function attachPreviewReceiver(options: {
       behavior: mode === "instant" || still ? "instant" : "smooth",
     });
   }
+  let marked: PreviewSelection | null = null;
   function markSelection(
     selection: PreviewSelection | null,
     showActions = actions,
   ) {
     actions = showActions;
+    marked = selection;
     for (const element of options.root.querySelectorAll<HTMLElement>(
       "[data-component], [data-component-id]",
     )) {
@@ -486,32 +527,64 @@ export function attachPreviewReceiver(options: {
     send({ protocol: 1, channel, kind: "select", selection });
     return true;
   }
+  function selectSection(element: HTMLElement) {
+    if (!displayed) return false;
+    const selection: PreviewSelection = element.dataset.componentId
+      ? { kind: "component", id: element.dataset.componentId }
+      : { kind: "profile" };
+    if (!selected(displayed, selection)) return false;
+    markSelection(selection);
+    send({ protocol: 1, channel, kind: "select", selection });
+    return true;
+  }
   const choose = (event: Event) => {
     if (event instanceof KeyboardEvent && !["Enter", " "].includes(event.key))
       return;
     if (!(event.target instanceof Element)) return;
+    // A canvas field keeps its keys, and a click in it selects its section.
+    const field = options.editing && event.target.closest("[data-field]");
+    if (field && event instanceof KeyboardEvent) return;
     const anchor = event.target.closest("a");
     if (
+      !field &&
       anchor &&
       (event.type === "click" || event.type === "auxclick") &&
       followSectionLink(anchor, event)
     )
       return;
     if (!displayed) return;
-    if (event.target.closest("a, button, input, textarea, select, form"))
+    if (
+      !field &&
+      event.target.closest("a, button, input, textarea, select, form")
+    )
       return;
     const element = event.target.closest<HTMLElement>(
       "[data-component-id], [data-component=profile]",
     );
     if (!element) return;
-    const selection: PreviewSelection = element.dataset.componentId
-      ? { kind: "component", id: element.dataset.componentId }
-      : { kind: "profile" };
-    if (!selected(displayed, selection)) return;
-    if (event instanceof KeyboardEvent) event.preventDefault();
-    markSelection(selection);
-    send({ protocol: 1, channel, kind: "select", selection });
+    if (selectSection(element) && event instanceof KeyboardEvent)
+      event.preventDefault();
   };
+  const fields = options.editing
+    ? attachCanvasFields({
+        root: options.root,
+        edit(path, value) {
+          send({ protocol: 1, channel, kind: "edit", path, value });
+        },
+        enter(section) {
+          const id = section.dataset.componentId;
+          const already =
+            marked !== null &&
+            (id
+              ? marked.kind === "component" && marked.id === id
+              : marked.kind === "profile");
+          if (!already) selectSection(section);
+        },
+        history(direction) {
+          send({ protocol: 1, channel, kind: "history", direction });
+        },
+      })
+    : null;
   window.addEventListener("message", receive);
   options.root.addEventListener("click", choose);
   options.root.addEventListener("auxclick", choose);
@@ -521,6 +594,7 @@ export function attachPreviewReceiver(options: {
     clear();
     displayed = null;
     overlay?.dispose();
+    fields?.dispose();
     schemeObserver.disconnect();
     window.removeEventListener("message", receive);
     options.root.removeEventListener("click", choose);
@@ -540,6 +614,9 @@ export function connectPreviewBridge(options: {
   onScheme?(mode: PreviewScheme): void;
   onHistory?(direction: "undo" | "redo"): void;
   onShortcut?(shortcut: PreviewShortcut): void;
+  // A canvas field's proposed text. Only the format of `path` is checked
+  // here; the receiver of this callback owns the allowlist.
+  onEdit?(path: CanvasField, value: string): void;
 }) {
   configuration(options.origin, options.channel);
   const { iframe, origin, channel } = options;
@@ -686,7 +763,12 @@ export function connectPreviewBridge(options: {
     else if (message.kind === "history") options.onHistory?.(message.direction);
     else if (message.kind === "shortcut")
       options.onShortcut?.(message.shortcut);
-    else if ("sequence" in message && message.sequence === pending?.sequence) {
+    else if (message.kind === "edit") {
+      if (ready) options.onEdit?.(message.path, message.value);
+    } else if (
+      "sequence" in message &&
+      message.sequence === pending?.sequence
+    ) {
       if (message.kind === "rejected") settle(false);
       else if (message.kind === "applied" && pending.offset === "applied")
         settle(true);
@@ -743,6 +825,22 @@ export function connectPreviewBridge(options: {
     },
     scheme(mode: PreviewScheme) {
       if (!closed) send({ protocol: 1, channel, kind: "scheme", mode });
+    },
+    focus(path: CanvasField) {
+      if (closed) return;
+      // Focus moves into the frame first, so the field can take it.
+      iframe.focus({ preventScroll: true });
+      send({ protocol: 1, channel, kind: "focus", path });
+    },
+    fields(state: { editable: boolean; issues: readonly CanvasFieldIssue[] }) {
+      if (!closed)
+        send({
+          protocol: 1,
+          channel,
+          kind: "fields",
+          editable: state.editable,
+          issues: [...state.issues],
+        });
     },
     dispose() {
       if (closed) return;

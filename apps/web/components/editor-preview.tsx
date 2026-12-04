@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  type CanvasField,
+  type CanvasFieldIssue,
   connectPreviewBridge,
   type PreviewAction,
   type PreviewIdentity,
@@ -44,6 +46,10 @@ export function EditorPreview({
   onShortcut,
   canvasActions = true,
   reveal = null,
+  editing = false,
+  fields,
+  onEdit,
+  focusField = null,
 }: {
   owner: PreviewIdentity;
   draft: DraftDoc;
@@ -68,6 +74,13 @@ export function EditorPreview({
   // Each new object scrolls the preview to its section once. Typing in the
   // section does not repeat it.
   reveal?: { selection: PreviewSelection; instant: boolean } | null;
+  // The editor's canvas edits its plain text fields in place. Setup Review
+  // leaves this off.
+  editing?: boolean;
+  fields?: { editable: boolean; issues: CanvasFieldIssue[] } | undefined;
+  onEdit?(path: CanvasField, value: string): void;
+  // Each new object moves focus to that canvas field once.
+  focusField?: { path: CanvasField } | null;
 }) {
   const [channel] = useState(() => crypto.randomUUID());
   const [ownWidth, setWidth] = useState<PreviewDevice>("desktop");
@@ -99,8 +112,10 @@ export function EditorPreview({
   latestDraft.current = draft;
   const select = useRef(onSelect);
   select.current = onSelect;
-  const events = useRef({ onScheme, onAction, onHistory, onShortcut });
-  events.current = { onScheme, onAction, onHistory, onShortcut };
+  const events = useRef({ onScheme, onAction, onHistory, onShortcut, onEdit });
+  events.current = { onScheme, onAction, onHistory, onShortcut, onEdit };
+  const fieldState = useRef(fields);
+  fieldState.current = fields;
   const showActions = useRef(canvasActions);
   showActions.current = canvasActions;
   const reported = useRef<PreviewScheme | null>(null);
@@ -118,11 +133,15 @@ export function EditorPreview({
             currentSelection.current,
             showActions.current,
           );
+        // A reloaded frame starts read-only until it hears the field state.
+        if (next.kind === "displayed" && fieldState.current)
+          connection.current?.fields(fieldState.current);
       },
       onSelect: (value) => select.current?.(value),
       onAction: (action, id) => events.current.onAction?.(action, id),
       onHistory: (direction) => events.current.onHistory?.(direction),
       onShortcut: (shortcut) => events.current.onShortcut?.(shortcut),
+      onEdit: (path, value) => events.current.onEdit?.(path, value),
       onScheme: (mode) => {
         reported.current = mode;
         events.current.onScheme?.(mode);
@@ -181,6 +200,12 @@ export function EditorPreview({
         reveal.instant ? "instant" : "smooth",
       );
   }, [reveal]);
+  useEffect(() => {
+    if (fields) connection.current?.fields(fields);
+  }, [fields]);
+  useEffect(() => {
+    if (focusField) connection.current?.focus(focusField.path);
+  }, [focusField]);
   useEffect(() => {
     if (scheme && scheme !== reported.current)
       connection.current?.scheme(scheme);
@@ -247,7 +272,7 @@ export function EditorPreview({
           <iframe
             ref={frame}
             title="Your private portfolio preview"
-            src={`${documentUrl}#channel=${encodeURIComponent(channel)}`}
+            src={`${documentUrl}#channel=${encodeURIComponent(channel)}${editing ? "&edit=1" : ""}`}
             className="editor-canvas-frame"
             style={{
               width: FRAME_WIDTH[width],

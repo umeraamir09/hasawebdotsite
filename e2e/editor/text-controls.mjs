@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import { emptyCanvasField } from "../support/canvas.mjs";
 import { addSection, openSection, outline, resize } from "./shell.mjs";
 
 const markup =
@@ -27,7 +28,7 @@ async function paste(page, html) {
 
 export async function preparePublishedText(page) {
   await addSection(page, "Text section");
-  await page.getByLabel("Section title", { exact: true }).fill("My approach");
+  await emptyCanvasField(page, "Section title").fill("My approach");
   await page
     .getByRole("textbox", { name: "Section body", exact: true })
     .click();
@@ -208,9 +209,7 @@ export async function checkTextControls({
       });
       await resize(page, { width: 1500, height: 1000 });
       await addSection(page, "Text section");
-      await page
-        .getByLabel("Section title", { exact: true })
-        .fill("Second note");
+      await emptyCanvasField(page, "Section title").fill("Second note");
       await input.fill("An independent body");
       await (await outline(page))
         .getByRole("button", { name: "Second note", exact: true })

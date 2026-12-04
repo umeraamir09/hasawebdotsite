@@ -3,6 +3,10 @@ import type { DraftController } from "../draft/controller";
 import { getAt, resolveField } from "../draft/planner";
 import type { DraftState, FieldPath } from "../draft/types";
 
+// Text the draft cannot take yet stays in this browser, marked on its field.
+export const UNFINISHED_INPUT =
+  "Unfinished input stays in this browser. The preview keeps the last valid value.";
+
 export function readEditorField(state: DraftState, path: FieldPath): string {
   const input = state.inputs[JSON.stringify(path)];
   if (input) return typeof input.value === "string" ? input.value : "";

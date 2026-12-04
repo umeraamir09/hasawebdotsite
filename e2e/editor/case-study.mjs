@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import { canvasField } from "../support/canvas.mjs";
 import {
   addSection,
   itemAction,
@@ -214,12 +215,8 @@ export async function checkCaseStudyJourney({
         await page
           .getByRole("button", { name: "Add project", exact: true })
           .click();
-        await project(count)
-          .getByLabel("Project title", { exact: true })
-          .fill(title);
-        await project(count)
-          .getByLabel("Summary", { exact: true })
-          .fill(summary);
+        await canvasField(page, "Project title").nth(count).fill(title);
+        await canvasField(page, "Summary").nth(count).fill(summary);
         return project(count);
       }
       async function addImage(entry, alt, index) {
@@ -262,10 +259,11 @@ export async function checkCaseStudyJourney({
         .getByRole("button", { name: "Add case study", exact: true })
         .click();
       assert.equal(await casePath(0), "/projects/original-title");
+      // A title typed in the canvas moves the unpublished address.
+      await canvasField(page, "Project title").first().fill("Build pipeline");
       await first
-        .getByLabel("Project title", { exact: true })
-        .fill("Build pipeline");
-      assert.equal(await casePath(0), "/projects/build-pipeline");
+        .locator('[data-case-study-path="/projects/build-pipeline"]')
+        .waitFor();
       const firstBody = first.getByRole("textbox", {
         name: "Case study body",
         exact: true,
@@ -353,9 +351,10 @@ export async function checkCaseStudyJourney({
       assert.equal((await read(caseStudy.back[0].href)).status, 200);
 
       // A title edit after first publication keeps the URL.
-      await first
-        .getByLabel("Project title", { exact: true })
-        .fill("Renamed pipeline");
+      await canvasField(page, "Project title").first().fill("Renamed pipeline");
+      await page.evaluate(() =>
+        window.editorFixture.recovery.store.getState().controller.flushValid(),
+      );
       assert.equal(await casePath(0), "/projects/build-pipeline");
       // A published address shows a lock and stays fixed.
       await first.locator("[data-case-study-path][data-frozen]").waitFor();
@@ -372,7 +371,7 @@ export async function checkCaseStudyJourney({
       assert.deepEqual(renamed.back, []);
 
       // A failed commit leaves both the old card and old case study live.
-      await first.getByLabel("Summary", { exact: true }).fill("Atomic summary");
+      await canvasField(page, "Summary").first().fill("Atomic summary");
       await paste(firstBody, "<p>Atomic body</p>");
       await flush();
       let blocked = true;

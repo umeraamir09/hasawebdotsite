@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { canvasField } from "../support/canvas.mjs";
 import { addSection, openChecklist, openPanel } from "./shell.mjs";
 
 const TITLE = 'Sharing owner · "Designer" <&>';
@@ -105,12 +106,8 @@ export async function checkSharingJourney({
         .getByRole("button", { name: "Add project", exact: true })
         .click();
       const project = page.locator("[data-project-id]").first();
-      await project
-        .getByLabel("Project title", { exact: true })
-        .fill("Calm tools");
-      await project
-        .getByLabel("Summary", { exact: true })
-        .fill("A quieter task list.");
+      await canvasField(page, "Project title").fill("Calm tools");
+      await canvasField(page, "Summary").fill("A quieter task list.");
       await project
         .getByRole("button", { name: "Add case study", exact: true })
         .click();

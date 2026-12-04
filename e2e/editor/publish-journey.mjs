@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import { canvasField, waitForCanvasField } from "../support/canvas.mjs";
 import {
   assertPublishedProjects,
   preparePublishedProjects,
@@ -410,11 +411,8 @@ export async function checkPublishJourney({
       await page.waitForFunction(() => window.editorFixture?.ready);
       // The editor reopens on the page outline.
       await openSection(page, "Profile");
-      assert.equal(
-        await page.getByLabel("Name", { exact: true }).inputValue(),
-        "Publication owner",
-      );
-      await page.getByLabel("Name", { exact: true }).fill("Republished owner");
+      await waitForCanvasField(page, "Name", { text: "Publication owner" });
+      await canvasField(page, "Name").fill("Republished owner");
       await upload("avatar");
       await preparePublishedProjects(page, image);
       await preparePublishedWork(page);
@@ -607,12 +605,8 @@ export async function checkPublishJourney({
       await (await outline(page))
         .getByRole("button", { name: "Projects", exact: true })
         .click();
-      const fullProject = page.locator("[data-project-id]").filter({
-        has: page
-          .getByLabel("Project title", { exact: true })
-          .and(page.locator('input[value="Owner project"]')),
-      });
-      await itemAction(fullProject, "Remove project");
+      // The row's title follows the project title.
+      await itemAction(page, "Remove project", "Owner project");
       await page
         .getByRole("button", { name: "Confirm remove project", exact: true })
         .click();

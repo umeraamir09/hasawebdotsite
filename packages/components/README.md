@@ -10,7 +10,7 @@ The resulting `PortfolioModel` includes display fields only. Display strings nor
 
 ## Browser adapter
 
-`@hasaweb/components/browser` exports `mountPreview(element, model, {assetOrigins})`, returning `update(unknown): boolean` and `dispose()`. Invalid updates return false without replacing the displayed content. Dispose releases React, image and theme listeners.
+`@hasaweb/components/browser` exports `mountPreview(element, model, {assetOrigins, editing})`, returning `update(unknown): boolean` and `dispose()`. `editing: true` renders entry ids and the canvas text fields from `src/editable.tsx`, and `src/preview-fields.ts` runs those fields in the iframe ([architecture §7](../../docs/architecture.md#7-components-rendering-and-appearance)). Nothing else sets it. Invalid updates return false without replacing the displayed content. Dispose releases React, image and theme listeners.
 
 `attachPreviewBridge({target, root, parentWindow, parentOrigin, channel, identity})` installs the child receiver and returns its cleanup function. `connectPreviewBridge({iframe, origin, channel, identity, onState, onSelect})` installs the parent connection and returns `request(prepare)`, `select(selection)` and `dispose()`. The parent accepts the child's authenticated owner/portfolio identity before sending any model. Both sides pin the source window, exact origin and per-mount channel. These checks supplement authentication; the bridge does not authorize HTTP or asset access.
 
