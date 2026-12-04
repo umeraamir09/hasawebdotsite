@@ -4,6 +4,7 @@ import {
   addSection,
   itemAction,
   openChecklist,
+  openItem,
   openSection,
   resize,
   settleAppearance,
@@ -19,36 +20,46 @@ async function openSkillsSection(page) {
   await addSection(page, "Skills and technologies");
 }
 
-// Adds skills in the order given, then categories, via the real controls.
+// Types skills in the order given, then categories, into the quick-add
+// inputs. Each Enter adds one and leaves the input focused for the next.
 async function fillSkills(page, skills, categories) {
   for (const name of skills) {
-    await page.getByRole("button", { name: "Add skill", exact: true }).click();
+    const input = page.getByLabel("Add a skill", { exact: true });
+    await input.fill(name);
+    await input.press("Enter");
     await page
       .locator("[data-skill-id]")
-      .last()
-      .getByLabel("Skill name", { exact: true })
-      .fill(name);
+      .filter({ has: page.locator(`input[value="${name}"]`) })
+      .waitFor({ state: "attached" });
   }
   for (const name of categories) {
-    await page
-      .getByRole("button", { name: "Add category", exact: true })
-      .click();
+    const input = page.getByLabel("Add a category", { exact: true });
+    await input.fill(name);
+    await input.press("Enter");
     await page
       .locator("[data-category-id]")
-      .last()
-      .getByLabel("Category name", { exact: true })
-      .fill(name);
+      .filter({ has: page.locator(`input[value="${name}"]`) })
+      .waitFor({ state: "attached" });
   }
+}
+
+// New rows start closed, so open every closed skill row before reading it.
+async function openAllSkills(page) {
+  const rows = page.locator("[data-skill-id]");
+  for (let index = 0; index < (await rows.count()); index++)
+    await openItem(rows.nth(index));
 }
 
 const skill = (page, name) =>
   page.locator("[data-skill-id]").filter({
     has: page.locator(`input[value="${name}"]`),
   });
-const assign = (page, name, category) =>
-  skill(page, name)
+const assign = async (page, name, category) => {
+  await openItem(skill(page, name));
+  await skill(page, name)
     .getByLabel("Category (optional)", { exact: true })
     .selectOption({ label: category });
+};
 
 export async function checkSkillsControls({
   getPage,
@@ -134,17 +145,14 @@ export async function checkSkillsControls({
         { name: "Languages", skills: ["Go", "TypeScript"] },
         { name: "", skills: ["Zig", "Rust"] },
       ]);
-      // Skill removal is confirmed; a blank name is flagged before Publish.
-      await page
-        .getByRole("button", { name: "Add skill", exact: true })
-        .click();
+      // A skill typed into the quick-add input starts closed. Removal is
+      // confirmed.
+      await fillSkills(page, ["Nim"], []);
       assert.equal(
-        await page
-          .locator("[data-skill-id]")
-          .last()
-          .getByLabel("Skill name", { exact: true })
-          .getAttribute("aria-invalid"),
-        "true",
+        await skill(page, "Nim")
+          .locator(".item-list-title")
+          .getAttribute("aria-expanded"),
+        "false",
       );
       await itemAction(page.locator("[data-skill-id]").last(), "Remove skill");
       await page
@@ -182,6 +190,7 @@ export async function checkSkillsControls({
       await resize(page, { width: 390, height: 844 });
       await openSkillsSection(page);
       await fillSkills(page, ["TypeScript", "Rust", "Zig"], []);
+      await openAllSkills(page);
       const toggle = (name, label) =>
         skill(page, name).getByRole("button", { name: label, exact: true });
       // The automatic match shows in the control before anything is picked.
@@ -301,6 +310,7 @@ export async function checkSkillsControls({
       const asked = iconify.state.requests.length;
       try {
         await fillSkills(page, ["Vue"], []);
+        await openAllSkills(page);
         await toggle("Vue", "Logo: No logo").waitFor();
         // The failed lookup has happened before the preview is checked.
         for (
@@ -323,7 +333,9 @@ export async function checkSkillsControls({
 export async function preparePublishedSkills(page) {
   await openSkillsSection(page);
   const checklist = () => openChecklist(page);
-  await page.getByRole("button", { name: "Add skill", exact: true }).click();
+  await fillSkills(page, ["Zig"], []);
+  await openItem(skill(page, "Zig"));
+  await skill(page, "Zig").getByLabel("Skill name", { exact: true }).fill("");
   await (await checklist())
     .getByRole("button", { name: /^(Publish|Publish changes|Try again)$/ })
     .click();

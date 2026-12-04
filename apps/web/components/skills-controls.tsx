@@ -356,7 +356,8 @@ function Controls({
             ).length;
             return {
               id: category.id,
-              label: `${category.name || `Category ${index + 1}`} (${members})`,
+              label: category.name || `Category ${index + 1}`,
+              detail: String(members),
               attributes: { "data-category-id": category.id },
               removeLabel: "Remove category",
               onRemove: () => setRemoving(`category:${category.id}`),

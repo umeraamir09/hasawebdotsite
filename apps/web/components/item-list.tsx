@@ -31,6 +31,8 @@ export type ListItem = {
   id: string;
   /** The title, and the name in "Move … up", "Drag …" and the menu. */
   label: string;
+  /** A short note after the title, such as a count. */
+  detail?: string;
   /** A sprite or logo before the title. */
   lead?: ReactNode;
   /** Data attributes for the row, such as `data-skill-id`. */
@@ -227,6 +229,9 @@ function Row({
             </span>
           ) : null}
           <span className="item-list-label">{item.label}</span>
+          {item.detail ? (
+            <span className="item-list-detail">{item.detail}</span>
+          ) : null}
           <Glyph name="chevron-down" size={16} />
         </button>
         <Menu
