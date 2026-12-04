@@ -30,6 +30,7 @@ import {
 } from "./graph";
 import { Icon, linkPlatform } from "./icons";
 import type {
+  CaseStudyProject,
   ComponentModel,
   DisplayAsset,
   DisplayFile,
@@ -262,16 +263,24 @@ function RichNodeView({
   images?: ((id: string, alt: string) => DisplayAsset) | undefined;
 }): ReactNode {
   switch (node.type) {
-    case "image":
+    case "image": {
+      // The description is the visible caption, so the picture itself has
+      // no alt text and screen readers hear it once.
+      const caption = node.attrs.alt ?? "";
+      const asset = images?.(node.attrs.assetId, "") ?? {
+        state: "unavailable" as const,
+      };
       return (
-        <AssetImage
-          asset={
-            images?.(node.attrs.assetId, node.attrs.alt ?? "") ?? {
-              state: "unavailable",
-            }
-          }
-        />
+        <PortfolioFrame frame={{ name: "figure" }}>
+          <AssetImage asset={asset} />
+          {caption.trim() && (
+            <PortfolioFrame frame={{ name: "figcaption" }}>
+              {caption}
+            </PortfolioFrame>
+          )}
+        </PortfolioFrame>
       );
+    }
     case "paragraph":
       return (
         <p>
@@ -696,6 +705,7 @@ function BackLink() {
   return (
     <PortfolioFrame frame={{ name: "page-nav" }}>
       <PortfolioFrame frame={{ name: "page-link", path: "/" }}>
+        <PortfolioFrame frame={{ name: "icon", icon: "arrow-left" }} />
         Back to portfolio
       </PortfolioFrame>
     </PortfolioFrame>
@@ -917,13 +927,13 @@ export function PortfolioSection({ component }: { component: ComponentModel }) {
 // The body of a case-study page after the shared profile header. Bounded
 // publication emits the same frames; keep both in step.
 export function PortfolioCaseStudy({
-  title,
+  project,
   document,
   images,
   index,
   body,
 }: {
-  title: string;
+  project: CaseStudyProject;
   document: CaseStudyDocument;
   images?: ((id: string, alt: string) => DisplayAsset) | undefined;
   index: number;
@@ -931,13 +941,63 @@ export function PortfolioCaseStudy({
   body?: { componentId: string; entryId: string } | undefined;
 }) {
   const editing = useContext(EditingContext);
+  const code =
+    project.codeUrl && isSafeLink(project.codeUrl)
+      ? codeLinkLabel(project.codeUrl)
+      : undefined;
+  const demo = project.demoUrl && isSafeLink(project.demoUrl);
   return (
     <>
       <BackLink />
       <PortfolioFrame
         frame={{ name: "section", component: "text", id: `case-${index}` }}
       >
-        <h2>{title || "Untitled project"}</h2>
+        <PortfolioFrame frame={{ name: "case-head" }}>
+          <h1>{project.title || "Untitled project"}</h1>
+          {project.summary && <p>{project.summary}</p>}
+          {project.technologies.length > 0 && (
+            <ul className="pf-tags">
+              {project.technologies.map((item, itemIndex) => (
+                <li key={itemIndex}>{item}</li>
+              ))}
+            </ul>
+          )}
+          {project.contribution && (
+            <>
+              <PortfolioFrame frame={{ name: "caption" }}>
+                What I built
+              </PortfolioFrame>
+              <p>{project.contribution}</p>
+            </>
+          )}
+          {(demo || code) && (
+            <PortfolioFrame frame={{ name: "link-row" }}>
+              {demo && (
+                <PortfolioFrame
+                  frame={{ name: "button", href: project.demoUrl }}
+                >
+                  <PortfolioFrame
+                    frame={{ name: "icon", icon: "arrow-up-right" }}
+                  />
+                  Live Website
+                </PortfolioFrame>
+              )}
+              {code && (
+                <PortfolioFrame
+                  frame={{ name: "button", href: project.codeUrl }}
+                >
+                  <PortfolioFrame frame={{ name: "icon", icon: code.icon }} />
+                  {code.label}
+                </PortfolioFrame>
+              )}
+            </PortfolioFrame>
+          )}
+        </PortfolioFrame>
+        {project.image.state !== "missing" && (
+          <PortfolioFrame frame={{ name: "case-cover" }}>
+            <AssetImage asset={project.image} />
+          </PortfolioFrame>
+        )}
         {editing && body ? (
           <EditableRichText
             editing={editing}
@@ -1031,7 +1091,11 @@ export function PortfolioLayout({
                     className="pf-page-link"
                     href={link.href}
                     aria-current={
-                      link.href === layout.path ? "page" : undefined
+                      link.href === layout.path ||
+                      (link.href === "/#projects" &&
+                        layout.path.startsWith("/projects/"))
+                        ? "page"
+                        : undefined
                     }
                   >
                     {link.label}
@@ -1118,7 +1182,7 @@ export function PortfolioPage({ model, page }: PreviewPageModel) {
     page.kind === "portfolio" ? "/" : page.kind === "resume" ? "/resume" : "";
   return (
     <PortfolioLayout layout={layoutModel(model, path)}>
-      {page.kind === "resume" ? null : (
+      {page.kind === "portfolio" && (
         <PortfolioProfile profile={model.profile} />
       )}
       {page.kind === "portfolio" ? (
@@ -1127,7 +1191,7 @@ export function PortfolioPage({ model, page }: PreviewPageModel) {
         ))
       ) : page.kind === "case-study" ? (
         <PortfolioCaseStudy
-          title={page.title}
+          project={page.project}
           document={page.body}
           index={page.index}
           images={(id, alt) => {

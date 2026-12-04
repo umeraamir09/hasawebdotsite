@@ -758,12 +758,19 @@ const pageImageSchema = z.discriminatedUnion("state", [
     url: z.string().refine(isWebUrl),
   }),
 ]);
+// The project a case study page heads with: its title, summary,
+// technologies, contribution, links and cover image.
+export const caseStudyProjectSchema = projectModelSchema.omit({
+  id: true,
+  caseStudyPath: true,
+});
+export type CaseStudyProject = z.infer<typeof caseStudyProjectSchema>;
 const caseStudyPageSchema = z.strictObject({
   kind: z.literal("case-study"),
   // Position among the draft's case studies; published pages use it for
   // the section ID.
   index: z.number().int().nonnegative(),
-  title: z.string(),
+  project: caseStudyProjectSchema,
   body: caseStudyRichTextContentSchema,
   images: z.record(z.string(), pageImageSchema),
 });
@@ -782,8 +789,8 @@ export type PreviewPageModel = z.infer<typeof previewPageModelSchema>;
 /** Asset URLs that a page model asks the browser to load, for origin checks. */
 export function previewPageAssetUrls(page: PreviewPage): string[] {
   if (page.kind === "case-study")
-    return Object.values(page.images).flatMap((image) =>
-      image.state === "ready" ? [image.url] : [],
+    return [page.project.image, ...Object.values(page.images)].flatMap(
+      (image) => (image.state === "ready" ? [image.url] : []),
     );
   if (page.kind === "resume")
     return page.file.state === "ready"
@@ -873,7 +880,21 @@ function caseStudyPage(
         ? { state: "ready", url: resolved.url }
         : { state: "unavailable" };
   }
-  return { kind: "case-study", index, title: entry.title, body, images };
+  return {
+    kind: "case-study",
+    index,
+    project: {
+      title: entry.title,
+      summary: entry.summary,
+      technologies: entry.technologies,
+      contribution: entry.contribution,
+      ...(entry.codeUrl ? { codeUrl: entry.codeUrl } : {}),
+      ...(entry.demoUrl ? { demoUrl: entry.demoUrl } : {}),
+      image: resolveImage(entry.image, "project", options),
+    },
+    body,
+    images,
+  };
 }
 
 // The editor's canvas shows one case study page from the live draft. The

@@ -63,6 +63,10 @@ export const frameSchema = z.enum([
   "card-head",
   "caption",
   "project-body",
+  "case-head",
+  "case-cover",
+  "figure",
+  "figcaption",
   "work-logo",
   "work-body",
   "work-head",
@@ -152,6 +156,12 @@ const definitions: Record<FrameName, { tag: string; className?: string }> = {
   "card-head": { tag: "div", className: "pf-card-head" },
   caption: { tag: "p", className: "pf-caption" },
   "project-body": { tag: "div", className: "pf-project-body" },
+  // A case study page: the project's header, its cover image and the body's
+  // figures, each image with its description as the caption.
+  "case-head": { tag: "div", className: "pf-case-head" },
+  "case-cover": { tag: "div", className: "pf-case-cover" },
+  figure: { tag: "figure", className: "pf-figure" },
+  figcaption: { tag: "figcaption" },
   "work-logo": { tag: "span", className: "pf-work-logo" },
   "work-body": { tag: "div", className: "pf-work-body" },
   "work-head": { tag: "div", className: "pf-work-head" },

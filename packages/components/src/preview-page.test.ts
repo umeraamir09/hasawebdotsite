@@ -36,7 +36,7 @@ describe("full-page preview pages", () => {
     const page = projectPreviewPage(draft(), "/projects/my-project", options);
     expect(page?.page.kind).toBe("case-study");
     if (page?.page.kind !== "case-study") return;
-    expect(page.page.title).toBe("My project");
+    expect(page.page.project.title).toBe("My project");
     expect(page.page.index).toBe(0);
     expect(page.page.images).toEqual({
       "case-image": {

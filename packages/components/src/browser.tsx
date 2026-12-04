@@ -21,7 +21,6 @@ import {
   PortfolioCaseStudy,
   PortfolioLayout,
   PortfolioPage,
-  PortfolioProfile,
 } from "./portfolio";
 import { fieldEditing } from "./preview-fields";
 import { installSite, type ModeStore, type VisitorMode } from "./site";
@@ -156,9 +155,8 @@ function previewPage(
       node: (
         <EditingContext value={editing ?? null}>
           <PortfolioLayout layout={layoutModel(model, path)}>
-            <PortfolioProfile profile={model.profile} />
             <PortfolioCaseStudy
-              title={page.title}
+              project={page.project}
               document={page.body}
               index={page.index}
               body={{ componentId: open.componentId, entryId: open.entryId }}
