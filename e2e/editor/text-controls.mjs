@@ -193,6 +193,7 @@ export async function checkTextControls({ getPage, boot, sql, run, evidence }) {
           ).includes(" end more"),
         id,
       );
+      mark("undo in the body: undo");
       await input.press("Control+z");
       await page.waitForFunction(
         (id) =>
@@ -204,6 +205,7 @@ export async function checkTextControls({ getPage, boot, sql, run, evidence }) {
           ).includes(" more"),
         id,
       );
+      mark("undo in the body: redo");
       await input.press("Control+Shift+z");
       await input.locator("p", { hasText: /end more$/ }).waitFor();
       // An undo from the page reaches the body after the owner leaves it.
