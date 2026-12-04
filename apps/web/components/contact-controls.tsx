@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useStore } from "zustand";
-import type { DraftController } from "../lib/draft/controller";
 import {
   DeliveryError,
   type DeliveryStatus,
@@ -24,17 +22,14 @@ import { Button, Field } from "./workbench";
 
 // Recipient settings for the contact form (Phase 43). The recipient is not
 // draft content: it changes immediately and never appears on the portfolio.
+// The contact section's panel and the Settings page both show it.
 export function ContactControls({
-  controller,
+  ownerId,
   disabled,
 }: {
-  controller: DraftController;
+  ownerId: string;
   disabled: boolean;
 }) {
-  const state = useStore(controller.store);
-  const ownerId = controller.identity.ownerId;
-  const inactive =
-    disabled || state.suspended || state.error === "owner_changed";
   const [status, setStatus] = useState<RecipientStatus | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -152,7 +147,7 @@ export function ContactControls({
         <Button
           kind="secondary"
           icon="user"
-          disabled={inactive || busy}
+          disabled={disabled || busy}
           onClick={() =>
             run(
               () => chooseAccountRecipient(ownerId),
@@ -182,14 +177,14 @@ export function ContactControls({
             autoComplete="email"
             maxLength={254}
             value={email}
-            disabled={inactive || busy}
+            disabled={disabled || busy}
             onChange={(event) => setEmail(event.target.value)}
           />
           <Button
             type="submit"
             kind="primary"
             disabled={
-              inactive ||
+              disabled ||
               busy ||
               (!email.trim() &&
                 recipient?.state !== "pending" &&
@@ -211,7 +206,7 @@ export function ContactControls({
         <Button
           kind="secondary"
           icon="mail"
-          disabled={inactive || testing || recipient?.state !== "verified"}
+          disabled={disabled || testing || recipient?.state !== "verified"}
           onClick={() => void sendTest()}
         >
           Send test message
