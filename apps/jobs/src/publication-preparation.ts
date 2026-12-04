@@ -828,14 +828,23 @@ export async function advancePreparation(
           },
         ]);
       } else if (type === "text") {
-        const href = await value(".marks[0].attrs.href");
-        push(
-          wrap(
-            href ? "link" : "span",
-            [text(`${p}.text`)],
-            href ? { href: String(href) } : {},
-          ),
-        );
+        // Marks are unique and stored in any order. A link wraps bold, and
+        // bold wraps italic, as `RichTextRuns` renders them.
+        let href: string | undefined;
+        let bold = false;
+        let italic = false;
+        const markCount = await count(".marks");
+        for (let index = 0; index < markCount; index++) {
+          const mark = await value(`.marks[${index}].type`);
+          if (mark === "bold") bold = true;
+          else if (mark === "italic") italic = true;
+          else if (mark === "link")
+            href = z.string().parse(await value(`.marks[${index}].attrs.href`));
+        }
+        let inline = [text(`${p}.text`)];
+        if (italic) inline = wrap("em", inline);
+        if (bold) inline = wrap("strong", inline);
+        push(wrap(href ? "link" : "span", inline, href ? { href } : {}));
       } else {
         let name: FrameName;
         switch (type) {

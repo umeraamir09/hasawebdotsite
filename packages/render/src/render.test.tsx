@@ -309,6 +309,53 @@ describe("safe output and bounded serialization", () => {
     expect(html).toContain("&lt;img onerror=x&gt;");
     expect(parsePortfolioModel(model)).toBeUndefined();
   });
+  it("renders bold and italic inside links, whatever order the marks are stored in", () => {
+    const model = projectPortfolio(draft(), options);
+    const run = (text: string, marks: unknown[]) => ({
+      type: "text" as const,
+      text,
+      marks,
+    });
+    const link = { type: "link", attrs: { href: "https://example.test/a" } };
+    model.components = [
+      {
+        id: "text",
+        type: "text",
+        data: {
+          title: "Marks",
+          body: {
+            type: "doc",
+            content: [
+              {
+                type: "paragraph",
+                content: [
+                  run("both", [{ type: "italic" }, { type: "bold" }]),
+                  run("linked", [{ type: "italic" }, link, { type: "bold" }]),
+                  run("bold", [{ type: "bold" }]),
+                  run("plain", []),
+                ],
+              },
+              {
+                type: "heading",
+                attrs: { level: 2 },
+                content: [run("<b>title</b>", [{ type: "italic" }])],
+              },
+            ],
+          },
+        },
+      },
+    ] as typeof model.components;
+    const html = renderToStaticMarkup(<Portfolio model={model} />);
+    expect(html).toContain("<span><strong><em>both</em></strong></span>");
+    expect(html).toContain(
+      '<a href="https://example.test/a" rel="noopener noreferrer"><strong><em>linked</em></strong></a>',
+    );
+    expect(html).toContain("<span><strong>bold</strong></span>");
+    expect(html).toContain("<span>plain</span>");
+    expect(html).toContain(
+      "<h3><span><em>&lt;b&gt;title&lt;/b&gt;</em></span></h3>",
+    );
+  });
   it("rejects private extra fields in a bridge display model", () => {
     const model = projectPortfolio(draft(), options);
     expect(

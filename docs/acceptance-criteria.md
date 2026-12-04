@@ -107,7 +107,7 @@ Source: [Projects and case studies](product.md#5-projects-and-case-studies).
 1. A portfolio without projects can publish. Owners can manually create, edit, delete, and reorder project entries through the CMS without editing code.
 2. Each project offers title, summary, image, technologies, individual contribution, code link, and demo link fields. The editor prompts for the owner's individual contribution. A project with a title and summary can publish without an image or code/demo links; missing title or summary is identified before publication.
 3. Published cards display the entered project information in the shared card layout and chosen order. Supplied code and demo links open their configured destinations. Absent optional links do not create empty controls.
-4. An owner can add an optional case study to a project with headings, paragraphs, lists, links, and uploaded images. After Publish, its card links to its own public URL and those content types render correctly.
+4. An owner can add an optional case study to a project with headings, paragraphs, lists, links, bold, italic, and uploaded images. After Publish, its card links to its own public URL and those content types render correctly.
 5. Case studies use the portfolio's theme and typography and provide working navigation back to the portfolio.
 6. Editing or removing a project or case study leaves the existing public version intact until Publish. A successful Publish updates its card and case study together.
 7. A missing or published removal of a case study shows an unavailable-page state and a working route back to the portfolio if it remains published.

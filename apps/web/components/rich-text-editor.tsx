@@ -164,8 +164,6 @@ export function RichTextEditor({
     extensions: [
       StarterKit.configure({
         heading: { levels: [2, 3, 4, 5, 6] },
-        bold: false,
-        italic: false,
         strike: false,
         underline: false,
         code: false,
@@ -329,6 +327,20 @@ export function RichTextEditor({
             ))}
           </Menu>
           <span className="rich-text-divider" aria-hidden="true" />
+          <IconButton
+            icon="bold"
+            label="Bold"
+            aria-pressed={editor?.isActive("bold") ?? false}
+            disabled={off}
+            onClick={() => chain()?.toggleBold().run()}
+          />
+          <IconButton
+            icon="italic"
+            label="Italic"
+            aria-pressed={editor?.isActive("italic") ?? false}
+            disabled={off}
+            onClick={() => chain()?.toggleItalic().run()}
+          />
           <IconButton
             icon="list-bullet"
             label="Bullet list"

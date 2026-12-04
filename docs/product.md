@@ -130,7 +130,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 - The project component is optional. A lightweight CMS lets owners create, edit, delete, and order project entries without editing code.
 - Each project has a title and summary, with fields for an image, technologies, individual contribution, code link, and working demo link. The editor prompts owners to explain what they personally built. Images and code/demo links are optional.
 - Project cards display the entered information in a consistent layout. Visitors can open supplied code and demo links and follow a case-study link when one exists.
-- Each project can have an optional case study at its own public URL. The case-study editor supports headings, paragraphs, lists, links, and uploaded images.
+- Each project can have an optional case study at its own public URL. The case-study editor supports headings, paragraphs, lists, links, bold, italic, and uploaded images.
 - Case studies use the portfolio's theme and typography and provide navigation back to the portfolio. Project cards and case studies publish together with the rest of the portfolio.
 - Removing a project or its case study affects the public version only after Publish. A missing or removed public page shows a clear unavailable-page state with a route back to the portfolio when it remains published.
 - Automatic GitHub project imports are deferred. Owners enter project content manually.
@@ -159,7 +159,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 ### 8. About and general text sections
 
 - Owners can add multiple optional text sections, including an About me section, each with its own title and body.
-- The text editor supports headings, paragraphs, lists, and links. Owners can update, remove, and reorder these sections like other optional components.
+- The text editor supports headings, paragraphs, lists, links, bold, and italic. Owners can update, remove, and reorder these sections like other optional components.
 - Published text uses the portfolio's generated colors and curated typography. The editor does not accept arbitrary HTML, scripts, or custom CSS.
 
 ### 9. GitHub activity graph

@@ -186,6 +186,36 @@ export async function checkDraftApi(runtime, check) {
             },
           ],
         },
+        {
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              content: [
+                {
+                  type: "text",
+                  text: "Repeated mark",
+                  marks: [{ type: "bold" }, { type: "bold" }],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              content: [
+                {
+                  type: "text",
+                  text: "Unknown mark",
+                  marks: [{ type: "code" }],
+                },
+              ],
+            },
+          ],
+        },
       ]) {
         await patch(revision, ["components", 3, "data", "body"], body, {
           status: 422,

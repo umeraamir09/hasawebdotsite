@@ -50,6 +50,29 @@ function SafeLink({
     <span>{children}</span>
   );
 }
+type RichTextRun = NonNullable<
+  Extract<
+    CaseStudyDocument["content"][number],
+    { type: "paragraph" }
+  >["content"]
+>[number];
+// A link wraps the emphasis, and bold wraps italic, whatever order the marks
+// are stored in.
+function RichTextRuns({ content }: { content: RichTextRun[] | undefined }) {
+  return content?.map((run, index) => {
+    const bold = run.marks?.some((mark) => mark.type === "bold");
+    const italic = run.marks?.some((mark) => mark.type === "italic");
+    const link = run.marks?.find((mark) => mark.type === "link");
+    let inline: ReactNode = run.text;
+    if (italic) inline = <em>{inline}</em>;
+    if (bold) inline = <strong>{inline}</strong>;
+    return (
+      <SafeLink key={index} href={link?.attrs.href}>
+        {inline}
+      </SafeLink>
+    );
+  });
+}
 function Empty({ children }: { children: ReactNode }) {
   return <p className="pf-muted">{children}</p>;
 }
@@ -249,19 +272,11 @@ function RichNodeView({
     case "paragraph":
       return (
         <p>
-          {node.content?.map((text, index) => (
-            <SafeLink key={index} href={text.marks?.[0]?.attrs.href}>
-              {text.text}
-            </SafeLink>
-          ))}
+          <RichTextRuns content={node.content} />
         </p>
       );
     case "heading": {
-      const content = node.content?.map((text, index) => (
-        <SafeLink key={index} href={text.marks?.[0]?.attrs.href}>
-          {text.text}
-        </SafeLink>
-      ));
+      const content = <RichTextRuns content={node.content} />;
       switch (node.attrs.level) {
         case 2:
           return <h3>{content}</h3>;
