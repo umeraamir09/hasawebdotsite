@@ -227,7 +227,8 @@ export async function checkPublicationControls({
           exact: true,
         })
         .click();
-      // The title is fixed in the canvas; the body issue offers removal.
+      // Both issues land in the canvas. The owner removes the section
+      // instead of writing its body.
       await waitForCanvasFocus(getPage(), "Section title");
       await getPage().keyboard.type("My own section");
       await (await checklist())
@@ -236,8 +237,13 @@ export async function checkPublicationControls({
           exact: true,
         })
         .click();
-      await getPage()
-        .getByRole("button", { name: "Remove this section" })
+      await getPage().waitForFunction(() =>
+        document
+          .querySelector("iframe.editor-canvas-frame")
+          ?.contentDocument?.activeElement?.matches("[data-rich-editor]"),
+      );
+      await canvasFrame(getPage())
+        .getByRole("button", { name: "Remove My own section", exact: true })
         .click();
       await getPage()
         .getByRole("dialog")

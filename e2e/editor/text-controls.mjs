@@ -24,6 +24,12 @@ const flush = (page) =>
   page.evaluate(() =>
     window.editorFixture.recovery.store.getState().controller.flushValid(),
   );
+// The owner pausing: the draft history ends the open typing step, as it
+// does after about a second without a change.
+const pause = (page) =>
+  page.evaluate(() =>
+    window.editorFixture.recovery.store.getState().controller.history.seal(),
+  );
 const workingBody = (page, id) =>
   page.evaluate(
     (id) =>
@@ -79,7 +85,7 @@ export async function assertPublishedText(page, html) {
 export async function checkTextControls({ getPage, boot, sql, run, evidence }) {
   await run(
     "canvas body: hostile paste, shortcuts, toolbar, undo, recovery and saved reload",
-    async () => {
+    async (mark) => {
       await boot();
       const draft = await getPage().evaluate(() =>
         structuredClone(
@@ -99,6 +105,7 @@ export async function checkTextControls({ getPage, boot, sql, run, evidence }) {
       assert.equal(await loaded(), 0);
       await emptyCanvasField(page, "Section title").fill("My approach");
       const [id] = await outlineOrder(page);
+      mark("open body");
       let input = await canvasBody(page, { section: id });
       assert.equal(await loaded(), 1);
       // The panel has no body editor; the body is the canvas.
@@ -108,11 +115,13 @@ export async function checkTextControls({ getPage, boot, sql, run, evidence }) {
           .count(),
         0,
       );
+      mark("hostile paste");
       await pasteIntoCanvas(input, {
         "text/html": markup + hostile,
         "text/plain": "Pasted content",
       });
       await flush(page);
+      await pause(page);
       const saved = JSON.parse(
         (
           await sql("SELECT draft FROM portfolio WHERE user_id='draft-alice'")
@@ -138,6 +147,7 @@ export async function checkTextControls({ getPage, boot, sql, run, evidence }) {
 
       // Markdown typed as you go, with the caret kept through every
       // model update.
+      mark("markdown typing");
       await input.press("Control+End");
       await input.press("Enter");
       await input.pressSequentially("## Plan", { delay: 20 });
@@ -170,6 +180,8 @@ export async function checkTextControls({ getPage, boot, sql, run, evidence }) {
       );
 
       // Undo goes to the draft history: one stack for the canvas.
+      mark("undo in the body");
+      await pause(page);
       await input.pressSequentially(" more", { delay: 20 });
       await page.waitForFunction(
         (id) =>
@@ -195,6 +207,7 @@ export async function checkTextControls({ getPage, boot, sql, run, evidence }) {
       await input.press("Control+Shift+z");
       await input.locator("p", { hasText: /end more$/ }).waitFor();
       // An undo from the page reaches the body after the owner leaves it.
+      mark("undo from the page");
       await input.press("Escape");
       await (await outline(page))
         .getByRole("button", { name: "My approach", exact: true })
@@ -206,6 +219,7 @@ export async function checkTextControls({ getPage, boot, sql, run, evidence }) {
       await input.locator("p", { hasText: /end more$/ }).waitFor();
 
       // Reload shows the saved body, with the published page's tags.
+      mark("reload and first click");
       await flush(page);
       await page.reload();
       await page.waitForFunction(() => window.editorFixture?.ready);
@@ -224,6 +238,7 @@ export async function checkTextControls({ getPage, boot, sql, run, evidence }) {
       );
 
       // A body too long for the draft stays in this browser, whole.
+      mark("oversized body");
       await input.fill("x".repeat(1_048_576));
       const oversized = await flush(page);
       assert.equal(oversized.hasLocalOnlyInput, true);
@@ -248,11 +263,21 @@ export async function checkTextControls({ getPage, boot, sql, run, evidence }) {
             .length === 1_048_576,
       );
 
-      // The format toolbar gives the same stored document as the old one.
+      // The format bar gives the same stored document as the old one, and
+      // sits at the bottom of the canvas, clear of the text.
+      mark("format bar");
       await input.fill("Linked words");
       await input.press("Control+a");
       const tools = canvasToolbar(page);
       await tools.waitFor();
+      const canvas = await page
+        .locator("iframe.editor-canvas-frame")
+        .boundingBox();
+      const bar = await tools.boundingBox();
+      assert.ok(
+        canvas.y + canvas.height - (bar.y + bar.height) < 48,
+        `format bar ends ${canvas.y + canvas.height - (bar.y + bar.height)}px above the canvas bottom`,
+      );
       await tools
         .getByRole("button", { name: "Subheading", exact: true })
         .click();
@@ -325,7 +350,8 @@ export async function checkTextControls({ getPage, boot, sql, run, evidence }) {
         undefined,
       );
 
-      // On a phone the toolbar docks at the bottom of the canvas.
+      // On a phone the bar stays docked at the bottom of the canvas.
+      mark("phone");
       await resize(page, { width: 390, height: 844 });
       input = await canvasBody(page, { section: id });
       await input.press("End");
@@ -337,6 +363,7 @@ export async function checkTextControls({ getPage, boot, sql, run, evidence }) {
       await resize(page, { width: 1500, height: 1000 });
 
       // A second section's body is its own.
+      mark("second section");
       await addSection(page, "Text section");
       await emptyCanvasField(page, "Section title").fill("Second note");
       const [, second] = await outlineOrder(page);

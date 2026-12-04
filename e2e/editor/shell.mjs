@@ -66,8 +66,17 @@ export async function outline(page) {
   const region = page.getByRole("region", { name: "Page", exact: true });
   if (await region.isVisible()) return region;
   const back = page.getByRole("button", { name: "Back to page", exact: true });
-  if (await back.isVisible()) await back.click();
-  else await openPanel(page, "Build");
+  if (await back.isVisible()) {
+    await back.click();
+    // Back moves focus to the selected row in the next frame. A key pressed
+    // on another row before then would reach the selected one.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+  } else await openPanel(page, "Build");
   return region;
 }
 
