@@ -307,10 +307,12 @@ export const mountRichField: MountRichField = (options) => {
   // version: the next model document replaces the editor's.
   let resync = false;
   let converting = false;
-  // The last body the editor proposed, until a model document matches it.
-  // Until then a model document is older than what the owner sees, so
-  // leaving the field does not put it back.
-  let pending: string | null = null;
+  // The bodies the editor proposed that no model document has echoed yet,
+  // oldest first. Models arrive in order, so an echo drops every proposal
+  // before it. While any is waiting, a model is older than what the owner
+  // sees, so leaving the field does not put it back. Capped, because an
+  // oversized body is never echoed.
+  let unechoed: string[] = [];
   const history = (direction: "undo" | "redo") => {
     resync = true;
     options.history(direction);
@@ -399,7 +401,10 @@ export const mountRichField: MountRichField = (options) => {
   editor.on("update", () => {
     empty();
     const proposed = editor.getJSON();
-    pending = canonicalDocument(proposed) ?? JSON.stringify(proposed);
+    unechoed = [
+      ...unechoed.slice(-49),
+      canonicalDocument(proposed) ?? JSON.stringify(proposed),
+    ];
     options.change(proposed);
   });
   editor.on("transaction", () => {
@@ -410,7 +415,7 @@ export const mountRichField: MountRichField = (options) => {
     if (toolbar.contains(event.relatedTarget)) return;
     toolbar.hide(editor);
     resync = false;
-    if (pending === null) replace(model);
+    if (!unechoed.length) replace(model);
   });
   // The toolbar's own buttons take focus only from the keyboard; leaving the
   // toolbar for elsewhere also leaves the field.
@@ -421,7 +426,7 @@ export const mountRichField: MountRichField = (options) => {
       event.relatedTarget !== editor.view.dom
     ) {
       toolbar.hide(editor);
-      if (pending === null) replace(model);
+      if (!unechoed.length) replace(model);
     }
   };
   toolbar.element.addEventListener("focusout", leaveToolbar);
@@ -446,15 +451,18 @@ export const mountRichField: MountRichField = (options) => {
     sync(next) {
       model = next;
       const canonical = canonicalDocument(next);
-      if (canonical === pending) pending = null;
+      const echo = canonical === null ? -1 : unechoed.indexOf(canonical);
+      if (echo >= 0) unechoed = unechoed.slice(echo + 1);
       const typing = editor.isFocused || toolbar.contains(page.activeElement);
       if (typing && !resync) return;
       if (resync) {
-        // The history's echo of the editor's own text is not the undo yet.
-        if (canonical === canonicalDocument(editor.getJSON())) return;
+        // An echo of the owner's own typing, even an older one that was
+        // still on its way, is not the history's document yet.
+        if (echo >= 0 || canonical === canonicalDocument(editor.getJSON()))
+          return;
         resync = false;
-        pending = null;
-      } else if (pending !== null) return;
+        unechoed = [];
+      } else if (unechoed.length) return;
       replace(next);
     },
     setEditable(editable) {

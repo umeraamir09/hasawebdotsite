@@ -253,6 +253,23 @@ describe("canvas rich text", () => {
     expect(dom.textContent).toBe("Before");
   });
 
+  it("takes the history's document even after an older echo of the typing", () => {
+    mount(paragraph("A"));
+    const { view } = editorOf();
+    view.focus();
+    type("bc");
+    const [typedB] = changes;
+    view.dom.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }),
+    );
+    expect(history).toHaveBeenCalledWith("undo");
+    // The model for "Ab" was still on its way when the owner pressed undo.
+    field.sync(typedB as RichTextDocument);
+    expect(field.dom.textContent).toBe("Abc");
+    field.sync(paragraph("A"));
+    expect(field.dom.textContent).toBe("A");
+  });
+
   it("leaves a focused body alone and takes a new model when it is not focused", () => {
     mount(paragraph("Typing"));
     field.dom.focus();
