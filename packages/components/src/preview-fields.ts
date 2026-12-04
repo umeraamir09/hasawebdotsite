@@ -9,7 +9,9 @@ export type RichFieldEditor = {
   // editor takes it unless the owner is typing in it.
   sync(document: RichTextDocument): void;
   setEditable(editable: boolean): void;
-  focus(): void;
+  // Puts the caret at a viewport point, such as the click that opened the
+  // editor, or at the end.
+  focus(at?: { x: number; y: number }): void;
   destroy(): void;
 };
 export type MountRichField = (options: {
@@ -429,10 +431,20 @@ export function attachCanvasFields(options: {
         ? event.target
         : null;
     const slot = view && slotOf(view);
+    // A click on the static view puts the caret where it landed.
+    const at = pointer?.view === view ? pointer : undefined;
+    pointer = null;
     if (slot && editable)
       void openRich(slot).then((editor) => {
-        if (editor && slot.ownerDocument.activeElement === view) editor.focus();
+        if (editor && slot.ownerDocument.activeElement === view)
+          editor.focus(at && { x: at.x, y: at.y });
       });
+  }
+  let pointer: { view: Element; x: number; y: number } | null = null;
+  function pointerDown(event: PointerEvent) {
+    const view =
+      event.target instanceof Element ? event.target.closest(VIEW) : null;
+    pointer = view ? { view, x: event.clientX, y: event.clientY } : null;
   }
   function focusOut(event: FocusEvent) {
     const field = fieldOf(event.target);
@@ -459,6 +471,7 @@ export function attachCanvasFields(options: {
   root.addEventListener("keydown", keydown);
   root.addEventListener("paste", paste);
   root.addEventListener("focusin", focusIn);
+  root.addEventListener("pointerdown", pointerDown);
   root.addEventListener("focusout", focusOut);
   root.addEventListener("click", click);
   addEventListener("resize", place);
@@ -482,6 +495,7 @@ export function attachCanvasFields(options: {
       root.removeEventListener("keydown", keydown);
       root.removeEventListener("paste", paste);
       root.removeEventListener("focusin", focusIn);
+      root.removeEventListener("pointerdown", pointerDown);
       root.removeEventListener("focusout", focusOut);
       root.removeEventListener("click", click);
       removeEventListener("resize", place);

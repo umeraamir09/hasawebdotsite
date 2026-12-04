@@ -248,15 +248,19 @@ function createToolbar(document: Document) {
   // keyboard on a phone.
   function place() {
     if (!editor || bar.hidden) return;
-    const viewport = window.visualViewport;
-    const docked = window.matchMedia("(max-width: 600px)").matches;
+    // On a touch screen the bar sits at the bottom of what the owner can
+    // see. The on-screen keyboard shrinks the editor page's visual
+    // viewport, not this frame's, so the bottom is measured there.
+    const docked = window.matchMedia("(pointer: coarse)").matches;
     bar.toggleAttribute("data-docked", docked);
     if (docked) {
-      const bottom = viewport
-        ? viewport.offsetTop + viewport.height
-        : window.innerHeight;
+      let bottom = window.innerHeight;
+      const frame = window.frameElement?.getBoundingClientRect();
+      const outer = window.parent.visualViewport;
+      if (frame && outer)
+        bottom = Math.min(bottom, outer.offsetTop + outer.height - frame.top);
       Object.assign(bar.style, {
-        left: `${(viewport?.offsetLeft ?? 0) + 8}px`,
+        left: "8px",
         top: `${bottom - bar.offsetHeight - 8}px`,
       });
       return;
@@ -280,8 +284,8 @@ function createToolbar(document: Document) {
   }
   addEventListener("resize", place);
   addEventListener("scroll", place, { passive: true });
-  window.visualViewport?.addEventListener("resize", place);
-  window.visualViewport?.addEventListener("scroll", place);
+  window.parent.visualViewport?.addEventListener("resize", place);
+  window.parent.visualViewport?.addEventListener("scroll", place);
   return {
     element: bar,
     show(next: Editor) {
@@ -467,8 +471,9 @@ export const mountRichField: MountRichField = (options) => {
     setEditable(editable) {
       if (editor.isEditable !== editable) editor.setEditable(editable, false);
     },
-    focus() {
-      editor.commands.focus("end");
+    focus(at) {
+      const found = at && editor.view.posAtCoords({ left: at.x, top: at.y });
+      editor.commands.focus(found ? found.pos : "end");
     },
     destroy() {
       toolbar.element.removeEventListener("focusout", leaveToolbar);
