@@ -86,7 +86,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 ### 3. Edit, arrange, and preview the portfolio
 
 - The builder has a content and customization panel alongside a live portfolio preview. Selecting a component opens its relevant content fields and settings. Opening a section from the sidebar scrolls the preview to it unless it is already fully visible.
-- Plain text that the portfolio shows is edited where it appears in the preview: the profile name, bio and location, a project's title, summary and contribution, a text section's title, and a role's title, organization and description. Clicking or tapping that text starts typing there, and an empty field shows only its label as a placeholder. The panel keeps what the page doesn't show as typed text: links, images, technologies, URLs, dates, visibility and order.
+- Text that the portfolio shows is edited where it appears in the preview: the profile name, bio and location, a project's title, summary and contribution, a text section's title and body, and a role's title, organization and description. Clicking or tapping that text starts typing there, and an empty field shows only its label as a placeholder. The panel keeps what the page doesn't show as typed text: links, images, technologies, URLs, dates, visibility and order.
 - Owners add optional components from the Add section gallery, which shows a render of each component type. A single-instance type shows as added once it is on the page.
 - Owners can add one instance of each optional component type, except general text sections, which can have multiple instances. Projects, skills, and work experience support multiple entries within their component.
 - The profile stays at the top. Owners reorder the optional components through drag and drop or Move up and Move down controls. Entry-based components also provide ordering controls for their entries.
@@ -159,7 +159,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 ### 8. About and general text sections
 
 - Owners can add multiple optional text sections, including an About me section, each with its own title and body.
-- The text editor supports headings, paragraphs, lists, links, bold, and italic. Owners can update, remove, and reorder these sections like other optional components.
+- A section's body is written in the preview. It supports headings, paragraphs, lists, links, bold, and italic, set from a format toolbar, with keyboard shortcuts, or with markdown typed or pasted into the body. Markdown is only a way to type; the body is stored as rich text. Owners can update, remove, and reorder these sections like other optional components.
 - Published text uses the portfolio's generated colors and curated typography. The editor does not accept arbitrary HTML, scripts, or custom CSS.
 
 ### 9. GitHub activity graph
