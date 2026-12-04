@@ -1,7 +1,7 @@
 // Pixel icons for the canvas format bar, on the Pixel town icon grid (Figma
 // 605:114): 9 by 9 pixels of 2 px on a 20 px frame, filled in currentColor.
 // The Figma frame has no text formatting icons, so these are drawn here as
-// bitmaps; `#` is a pixel. The link icon comes from the Figma set.
+// bitmaps; `#` is a pixel. The link, image, upload and trash icons come from the Figma set.
 import { pixelIconShapes } from "../../components/workbench/icon-shapes";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -97,7 +97,12 @@ export const formatBitmaps = {
   ],
 } as const satisfies Record<string, readonly string[]>;
 
-export type FormatIconName = keyof typeof formatBitmaps | "link";
+// Icons the Figma set already has.
+const PIXEL = ["link", "photo", "trash", "upload"] as const;
+type PixelName = (typeof PIXEL)[number];
+export type FormatIconName = keyof typeof formatBitmaps | PixelName;
+const isPixel = (name: FormatIconName): name is PixelName =>
+  (PIXEL as readonly string[]).includes(name);
 
 /** One path of 2 px squares for a 9 by 9 bitmap, one rectangle per run. */
 export function bitmapPath(rows: readonly string[]): string {
@@ -123,7 +128,7 @@ export function formatIcon(name: FormatIconName, size = 20): SVGSVGElement {
   const path = document.createElementNS(SVG, "path");
   path.setAttribute(
     "d",
-    name === "link" ? pixelIconShapes.link : bitmapPath(formatBitmaps[name]),
+    isPixel(name) ? pixelIconShapes[name] : bitmapPath(formatBitmaps[name]),
   );
   path.setAttribute("fill", "currentColor");
   path.setAttribute("fill-rule", "evenodd");

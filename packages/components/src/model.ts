@@ -617,19 +617,22 @@ export function normalizeDisplayStrings(model: ProjectDisplay): ProjectDisplay;
 export function normalizeDisplayStrings(
   model: PreviewPageModel,
 ): PreviewPageModel;
+export function normalizeDisplayStrings(model: CanvasPage): CanvasPage;
 export function normalizeDisplayStrings(
   model:
     | PortfolioModel
     | ProfileModel
     | ComponentModel
     | ProjectDisplay
-    | PreviewPageModel,
+    | PreviewPageModel
+    | CanvasPage,
 ):
   | PortfolioModel
   | ProfileModel
   | ComponentModel
   | ProjectDisplay
-  | PreviewPageModel {
+  | PreviewPageModel
+  | CanvasPage {
   const copy = structuredClone(model);
   const encoder = new TextEncoder();
   const decoder = new TextDecoder("utf-8", { ignoreBOM: true, fatal: false });
@@ -755,17 +758,18 @@ const pageImageSchema = z.discriminatedUnion("state", [
     url: z.string().refine(isWebUrl),
   }),
 ]);
+const caseStudyPageSchema = z.strictObject({
+  kind: z.literal("case-study"),
+  // Position among the draft's case studies; published pages use it for
+  // the section ID.
+  index: z.number().int().nonnegative(),
+  title: z.string(),
+  body: caseStudyRichTextContentSchema,
+  images: z.record(z.string(), pageImageSchema),
+});
 export const previewPageSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("portfolio") }),
-  z.strictObject({
-    kind: z.literal("case-study"),
-    // Position among the draft's case studies; published pages use it for
-    // the section ID.
-    index: z.number().int().nonnegative(),
-    title: z.string(),
-    body: caseStudyRichTextContentSchema,
-    images: z.record(z.string(), pageImageSchema),
-  }),
+  caseStudyPageSchema,
   z.strictObject({ kind: z.literal("resume"), file: fileSchema }),
 ]);
 export type PreviewPage = z.infer<typeof previewPageSchema>;
@@ -816,40 +820,97 @@ export function projectPreviewPage(
           page: { kind: "resume", file: { ...portfolio.profile.resume } },
         }
       : undefined;
+  const found = findCaseStudy(draft, (entry) =>
+    entry.caseStudy ? caseStudyPath(entry.caseStudy.slug) === path : false,
+  );
+  return found
+    ? normalizeDisplayStrings({
+        model: profile,
+        page: caseStudyPage(found.entry, found.index, options),
+      })
+    : undefined;
+}
+
+type ProjectEntry = ComponentOf<"projects">["data"]["entries"][number];
+// The first case study that `match` accepts, with its position among the
+// draft's case studies and its section. Sample sections are not pages.
+function findCaseStudy(
+  draft: DraftDoc,
+  match: (entry: ProjectEntry, componentId: string) => boolean,
+) {
   let index = 0;
   for (const component of draft.components) {
     if (component.type !== "projects") continue;
     if (draft.samples[`components.${component.id}`]) continue;
     for (const entry of component.data.entries) {
       if (!entry.caseStudy) continue;
-      if (caseStudyPath(entry.caseStudy.slug) === path) {
-        const body: CaseStudyDocument = entry.caseStudy.body;
-        const images: Record<string, z.infer<typeof pageImageSchema>> = {};
-        for (const node of body.content) {
-          if (node.type !== "image" || images[node.attrs.assetId]) continue;
-          const resolved = resolveImage(
-            { assetId: node.attrs.assetId },
-            "case_study",
-            options,
-          );
-          images[node.attrs.assetId] =
-            resolved.state === "ready"
-              ? { state: "ready", url: resolved.url }
-              : { state: "unavailable" };
-        }
-        return normalizeDisplayStrings({
-          model: profile,
-          page: {
-            kind: "case-study",
-            index,
-            title: entry.title,
-            body,
-            images,
-          },
-        });
-      }
+      if (match(entry, component.id))
+        return { entry, index, componentId: component.id };
       index++;
     }
   }
   return undefined;
+}
+function caseStudyPage(
+  entry: ProjectEntry,
+  index: number,
+  options: ProjectionOptions,
+): z.infer<typeof caseStudyPageSchema> {
+  const body: CaseStudyDocument = entry.caseStudy?.body ?? {
+    type: "doc",
+    content: [],
+  };
+  const images: Record<string, z.infer<typeof pageImageSchema>> = {};
+  for (const node of body.content) {
+    if (node.type !== "image" || images[node.attrs.assetId]) continue;
+    const resolved = resolveImage(
+      { assetId: node.attrs.assetId },
+      "case_study",
+      options,
+    );
+    images[node.attrs.assetId] =
+      resolved.state === "ready"
+        ? { state: "ready", url: resolved.url }
+        : { state: "unavailable" };
+  }
+  return { kind: "case-study", index, title: entry.title, body, images };
+}
+
+// The editor's canvas shows one case study page from the live draft. The
+// parent projects only the page that is open, with the ids that address its
+// body. Published pages and the full-page preview never carry it.
+export const canvasPageSchema = z.strictObject({
+  path: pagePathSchema,
+  componentId: idSchema,
+  entryId: idSchema,
+  page: caseStudyPageSchema,
+});
+export type CanvasPage = z.infer<typeof canvasPageSchema>;
+export const canvasModelSchema = portfolioModelSchema.extend({
+  page: canvasPageSchema.optional(),
+});
+export type CanvasModel = z.infer<typeof canvasModelSchema>;
+export function parseCanvasModel(input: unknown): CanvasModel | undefined {
+  if (!withinBounds(input, PREVIEW_BOUNDS)) return undefined;
+  const result = canvasModelSchema.safeParse(input);
+  return result.success ? normalizeDisplayStrings(result.data) : undefined;
+}
+/** The open case study page for the canvas, or undefined when it is gone. */
+export function projectCanvasPage(
+  draft: DraftDoc,
+  open: { componentId: string; entryId: string },
+  options: ProjectionOptions,
+): CanvasPage | undefined {
+  const found = findCaseStudy(
+    draft,
+    (entry, componentId) =>
+      componentId === open.componentId && entry.id === open.entryId,
+  );
+  if (!found?.entry.caseStudy) return undefined;
+  return normalizeDisplayStrings({
+    path: caseStudyPath(found.entry.caseStudy.slug),
+    componentId: found.componentId,
+    entryId: found.entry.id,
+    page: caseStudyPage(found.entry, found.index, options),
+  });
 }

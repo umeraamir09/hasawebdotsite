@@ -8,12 +8,13 @@ import type {
   RichFieldEditor,
 } from "@hasaweb/components/browser";
 import {
-  type RichTextDocument,
+  caseStudyRichTextContentSchema,
   richTextContentSchema,
   safeLinkSchema,
 } from "@hasaweb/schema";
 import { Editor, Extension, type JSONContent } from "@tiptap/core";
 import { type ResolvedPos, Slice } from "@tiptap/pm/model";
+import { NodeSelection } from "@tiptap/pm/state";
 import { Marked } from "marked";
 import { richTextExtensions } from "../rich-text/extensions";
 import { type FormatIconName, formatIcon } from "./format-icons";
@@ -73,10 +74,43 @@ export function pasteInline(slice: Slice, $from: ResolvedPos): Slice {
   return new Slice(content, 1, 1);
 }
 
-/** A document in the schema's key order, for comparison, or null. */
-export function canonicalDocument(value: unknown): string | null {
-  const parsed = richTextContentSchema.safeParse(value);
+/**
+ * A document in the schema's key order, for comparison, or null. A case
+ * study body (`images`) can also hold images.
+ */
+export function canonicalDocument(
+  value: unknown,
+  images = false,
+): string | null {
+  const parsed = (
+    images ? caseStudyRichTextContentSchema : richTextContentSchema
+  ).safeParse(value);
   return parsed.success ? JSON.stringify(parsed.data) : null;
+}
+
+/**
+ * Where an image goes in the body: the top-level position after the block
+ * that holds `$pos`, never inside a list or a paragraph.
+ */
+export function imageIndex($pos: ResolvedPos): number {
+  return $pos.depth > 0 ? $pos.index(0) + 1 : $pos.index(0);
+}
+
+// What the format bar does with a case study body's images.
+type ImageTools = {
+  // Uploads each file and inserts it after the block at the caret.
+  insert(files: File[]): void;
+  // Uploads the file in place of the image at `pos`.
+  replace(file: File, pos: number): void;
+  uploading(): boolean;
+};
+// The image the selection holds, if any.
+function selectedImage(editor: Editor) {
+  const { selection } = editor.state;
+  return selection instanceof NodeSelection &&
+    selection.node.type.name === "image"
+    ? { node: selection.node, pos: selection.from }
+    : null;
 }
 
 // Each tool's hint names the shortcut or markdown that does the same, so the
@@ -89,6 +123,7 @@ const BLOCKS = [
 ] as const;
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? "");
 function hinted(label: string, hint: string) {
+  if (!hint) return label;
   const keys = MAC
     ? hint.replace("Mod+", "⌘").replace("Alt+", "⌥").replace("Shift+", "⇧")
     : hint.replace("Mod+", "Ctrl+");
@@ -102,6 +137,7 @@ let shared: Toolbar | null = null;
 // One toolbar serves whichever body has focus.
 function createToolbar(document: Document) {
   let editor: Editor | null = null;
+  let images: ImageTools | null = null;
   const bar = document.createElement("div");
   bar.className = "hw-format";
   bar.hidden = true;
@@ -166,6 +202,31 @@ function createToolbar(document: Document) {
   );
   divider();
   const link = button("Link", "link", "Mod+K", () => openLink());
+  // A case study body's images: one picker serves insert and replace.
+  const imageDivider = document.createElement("span");
+  imageDivider.className = "hw-format-divider";
+  imageDivider.setAttribute("aria-hidden", "true");
+  tools.appendChild(imageDivider);
+  const picker = document.createElement("input");
+  picker.type = "file";
+  picker.accept = "image/jpeg,image/png,image/webp";
+  picker.hidden = true;
+  picker.tabIndex = -1;
+  let picked: ((file: File) => void) | null = null;
+  picker.addEventListener("change", () => {
+    const file = picker.files?.[0];
+    picker.value = "";
+    if (file) picked?.(file);
+    picked = null;
+  });
+  function choose(then: (file: File) => void) {
+    picked = then;
+    picker.click();
+  }
+  const image = button("Image", "photo", "", () =>
+    choose((file) => images?.insert([file])),
+  );
+  bar.appendChild(picker);
 
   // The link form opens above the bar.
   const form = document.createElement("div");
@@ -197,7 +258,61 @@ function createToolbar(document: Document) {
   actions.replaceChildren(remove, apply);
   form.replaceChildren(field, error, actions);
   bar.appendChild(form);
+
+  // A selected image: its description, which is also its caption, and
+  // replace and remove.
+  const figure = document.createElement("div");
+  figure.className = "hw-format-link hw-format-image";
+  figure.hidden = true;
+  const altField = document.createElement("label");
+  altField.className = "hw-format-link-field";
+  const altCaption = document.createElement("span");
+  altCaption.textContent = "Image description";
+  const alt = document.createElement("input");
+  alt.type = "text";
+  alt.autocomplete = "off";
+  altField.replaceChildren(altCaption, alt);
+  const figureActions = document.createElement("div");
+  figureActions.className = "hw-format-link-actions";
+  const removeImage = document.createElement("button");
+  removeImage.type = "button";
+  removeImage.className = "hw-format-link-remove";
+  removeImage.textContent = "Remove image";
+  const replaceImage = document.createElement("button");
+  replaceImage.type = "button";
+  replaceImage.className = "hw-format-link-apply";
+  replaceImage.textContent = "Replace image";
+  figureActions.replaceChildren(removeImage, replaceImage);
+  figure.replaceChildren(altField, figureActions);
+  bar.appendChild(figure);
   document.body.appendChild(bar);
+  alt.addEventListener("input", () => {
+    const selected = editor && selectedImage(editor);
+    if (!editor || !selected) return;
+    // The editor keeps the image selected, so typing goes on here.
+    editor.view.dispatch(
+      editor.state.tr.setNodeMarkup(selected.pos, undefined, {
+        ...selected.node.attrs,
+        alt: alt.value,
+      }),
+    );
+  });
+  removeImage.addEventListener("click", () => {
+    const selected = editor && selectedImage(editor);
+    if (!editor || !selected) return;
+    editor.view.dispatch(
+      editor.state.tr.delete(
+        selected.pos,
+        selected.pos + selected.node.nodeSize,
+      ),
+    );
+    editor.commands.focus();
+  });
+  replaceImage.addEventListener("click", () => {
+    const selected = editor && selectedImage(editor);
+    if (!selected) return;
+    choose((file) => images?.replace(file, selected.pos));
+  });
 
   function fail(message: string) {
     error.textContent = message;
@@ -209,6 +324,20 @@ function createToolbar(document: Document) {
     error.hidden = true;
     input.removeAttribute("aria-invalid");
     input.removeAttribute("aria-describedby");
+  }
+  // The image panel follows the selection; the link form wins.
+  function showFigure() {
+    const selected = editor && images && selectedImage(editor);
+    figure.hidden = !selected || !form.hidden;
+    if (selected && document.activeElement !== alt)
+      alt.value =
+        typeof selected.node.attrs.alt === "string"
+          ? selected.node.attrs.alt
+          : "";
+    const off = !editor?.isEditable || Boolean(images?.uploading());
+    alt.disabled = off;
+    removeImage.disabled = off;
+    replaceImage.disabled = off;
   }
   function closeLink(refocus: boolean) {
     form.hidden = true;
@@ -251,6 +380,10 @@ function createToolbar(document: Document) {
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
+      if (event.target instanceof Node && figure.contains(event.target)) {
+        editor?.commands.focus();
+        return;
+      }
       closeLink(true);
     } else if (event.key === "Enter" && event.target === input) {
       event.preventDefault();
@@ -292,6 +425,11 @@ function createToolbar(document: Document) {
     if (!editor.isEditable)
       for (const item of tools.querySelectorAll("button")) item.disabled = true;
     else for (const item of [bold, italic, link]) item.disabled = false;
+    image.hidden = !images;
+    imageDivider.hidden = !images;
+    image.disabled = !editor.isEditable || Boolean(images?.uploading());
+    image.setAttribute("aria-busy", String(Boolean(images?.uploading())));
+    showFigure();
     place();
   }
   // Docked at the bottom centre of what the owner can see of the canvas, so
@@ -320,9 +458,10 @@ function createToolbar(document: Document) {
   window.parent.visualViewport?.addEventListener("scroll", place);
   return {
     element: bar,
-    show(next: Editor) {
+    show(next: Editor, tools: ImageTools | null) {
       if (editor !== next) closeLink(false);
       editor = next;
+      images = tools;
       bar.hidden = false;
       update();
     },
@@ -330,7 +469,9 @@ function createToolbar(document: Document) {
       if (editor !== from) return;
       closeLink(false);
       bar.hidden = true;
+      figure.hidden = true;
       editor = null;
+      images = null;
     },
     update,
     openLink,
@@ -350,6 +491,8 @@ export const mountRichField: MountRichField = (options) => {
   if (!shared.element.isConnected) page.body.appendChild(shared.element);
   const toolbar = shared;
   let model = options.document;
+  const canonical = (value: unknown) =>
+    canonicalDocument(value, options.images);
   // A change from inside the editor is waiting for the draft history's
   // version: the next model document replaces the editor's.
   let resync = false;
@@ -394,7 +537,10 @@ export const mountRichField: MountRichField = (options) => {
   const editor = new Editor({
     element: options.host,
     injectCSS: false,
-    extensions: [...richTextExtensions({ canvas: true }), CanvasKeys],
+    extensions: [
+      ...richTextExtensions({ canvas: true, images: options.images }),
+      CanvasKeys,
+    ],
     // The model document passed the schema. TipTap's types do not allow the
     // schema's explicit optional attributes.
     content: options.document as JSONContent,
@@ -422,13 +568,32 @@ export const mountRichField: MountRichField = (options) => {
           return true;
         },
       },
-      // Files never upload from a text section's body.
-      handleDrop: (_view, event) => Boolean(event.dataTransfer?.files.length),
+      // Image files dropped on a case study body upload and go in where
+      // they land. A text section's body takes no files.
+      handleDrop: (view, event) => {
+        const files = [...(event.dataTransfer?.files ?? [])];
+        if (!files.length) return false;
+        event.preventDefault();
+        if (!options.images || !editor.isEditable) return true;
+        const at = view.posAtCoords({
+          left: event.clientX,
+          top: event.clientY,
+        });
+        void upload(
+          files,
+          at ? imageIndex(view.state.doc.resolve(at.pos)) : undefined,
+        );
+        return true;
+      },
       transformPasted: (slice, view) =>
         pasteInline(slice, view.state.selection.$from),
       handlePaste: (view, event) => {
         const data = event.clipboardData;
-        if (!data || data.files.length) return true;
+        if (!data) return true;
+        if (data.files.length) {
+          if (options.images && editor.isEditable) void upload([...data.files]);
+          return true;
+        }
         // A link pasted over selected words links them.
         const { from, to, empty } = view.state.selection;
         const href = safeLinkSchema.safeParse(
@@ -464,14 +629,86 @@ export const mountRichField: MountRichField = (options) => {
     const proposed = editor.getJSON();
     unechoed = [
       ...unechoed.slice(-49),
-      canonicalDocument(proposed) ?? JSON.stringify(proposed),
+      canonical(proposed) ?? JSON.stringify(proposed),
     ];
     options.change(proposed);
   });
   editor.on("transaction", () => {
     if (editor.isFocused) toolbar.update();
   });
-  editor.on("focus", () => toolbar.show(editor));
+  // Images upload one at a time, through the editor. Each goes in at its
+  // place in the body when its upload is done.
+  let uploading = 0;
+  const refreshBar = () => {
+    if (!editor.isDestroyed && editor.isFocused) toolbar.update();
+  };
+  // The position before the top-level block at `index`.
+  const blockStart = (index: number) => {
+    const { doc } = editor.state;
+    let pos = 0;
+    for (let child = 0; child < Math.min(index, doc.childCount); child++)
+      pos += doc.child(child).nodeSize;
+    return pos;
+  };
+  async function upload(files: File[], index?: number) {
+    let at = index ?? imageIndex(editor.state.selection.$from);
+    for (const file of files) {
+      uploading++;
+      refreshBar();
+      try {
+        const assetId = await options.upload(file);
+        if (editor.isDestroyed) return;
+        at = Math.min(at, editor.state.doc.childCount);
+        const node = editor.schema.nodes.image?.create({ assetId, alt: "" });
+        if (node)
+          editor.view.dispatch(editor.state.tr.insert(blockStart(at), node));
+        at++;
+      } catch {
+        // The editor shows why the upload failed.
+      } finally {
+        uploading--;
+        refreshBar();
+      }
+    }
+  }
+  async function replaceImage(file: File, pos: number) {
+    const before = editor.state.doc.nodeAt(pos);
+    if (before?.type.name !== "image") return;
+    const index = editor.state.doc.resolve(pos).index(0);
+    uploading++;
+    refreshBar();
+    try {
+      const assetId = await options.upload(file);
+      if (editor.isDestroyed) return;
+      // Text may have moved the image while it uploaded. It is replaced
+      // only if it is still the same image at the same block.
+      const at = blockStart(index);
+      const node = editor.state.doc.nodeAt(at);
+      if (
+        node?.type.name === "image" &&
+        node.attrs.assetId === before.attrs.assetId
+      )
+        editor.view.dispatch(
+          editor.state.tr.setNodeMarkup(at, undefined, {
+            ...node.attrs,
+            assetId,
+          }),
+        );
+    } catch {
+      // The editor shows why the upload failed.
+    } finally {
+      uploading--;
+      refreshBar();
+    }
+  }
+  const imageTools: ImageTools | null = options.images
+    ? {
+        insert: (files) => void upload(files),
+        replace: (file, pos) => void replaceImage(file, pos),
+        uploading: () => uploading > 0,
+      }
+    : null;
+  editor.on("focus", () => toolbar.show(editor, imageTools));
   editor.on("blur", ({ event }) => {
     if (toolbar.contains(event.relatedTarget)) return;
     toolbar.hide(editor);
@@ -492,10 +729,9 @@ export const mountRichField: MountRichField = (options) => {
   };
   toolbar.element.addEventListener("focusout", leaveToolbar);
 
-  function replace(next: RichTextDocument) {
-    const canonical = canonicalDocument(next);
-    if (canonical === null || canonical === canonicalDocument(editor.getJSON()))
-      return;
+  function replace(next: Parameters<RichFieldEditor["sync"]>[0]) {
+    const wanted = canonical(next);
+    if (wanted === null || wanted === canonical(editor.getJSON())) return;
     const { from, to } = editor.state.selection;
     editor.commands.setContent(next as JSONContent, { emitUpdate: false });
     empty();
@@ -511,16 +747,15 @@ export const mountRichField: MountRichField = (options) => {
     dom: editor.view.dom,
     sync(next) {
       model = next;
-      const canonical = canonicalDocument(next);
-      const echo = canonical === null ? -1 : unechoed.indexOf(canonical);
+      const wanted = canonical(next);
+      const echo = wanted === null ? -1 : unechoed.indexOf(wanted);
       if (echo >= 0) unechoed = unechoed.slice(echo + 1);
       const typing = editor.isFocused || toolbar.contains(page.activeElement);
       if (typing && !resync) return;
       if (resync) {
         // An echo of the owner's own typing, even an older one that was
         // still on its way, is not the history's document yet.
-        if (echo >= 0 || canonical === canonicalDocument(editor.getJSON()))
-          return;
+        if (echo >= 0 || wanted === canonical(editor.getJSON())) return;
         resync = false;
         unechoed = [];
       } else if (unechoed.length) return;

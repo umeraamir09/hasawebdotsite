@@ -10,6 +10,8 @@ import { AssetImage } from "./asset";
 import { PortfolioAvatar } from "./avatar";
 import { CONTACT_SOURCE_PATH } from "./contact";
 import {
+  type CanvasField,
+  caseStudyBodyField,
   Editable,
   EditingContext,
   type EntryFieldKey,
@@ -337,25 +339,31 @@ export function RichText({
     </div>
   );
 }
-const hasRichContent = (document: RichTextDocument) =>
+const hasRichContent = (document: RichTextDocument | CaseStudyDocument) =>
   document.content.some(
     (node) =>
+      node.type === "image" ||
       node.type === "bulletList" ||
       node.type === "orderedList" ||
       node.content?.some((text) => text.text.trim()),
   );
 
-// A text section's body in the editor's canvas. React owns only the static
-// view. The canvas mounts its editor in a host it adds after that view, so a
-// model update never re-renders the text under the caret.
+// A rich text body in the editor's canvas: a text section's or a case
+// study's. React owns only the static view. The canvas mounts its editor in a
+// host it adds after that view, so a model update never re-renders the text
+// under the caret. A case study body also takes images.
 function EditableRichText({
   editing,
-  componentId,
+  field,
+  label,
   document,
+  images,
 }: {
   editing: FieldEditing;
-  componentId: string;
-  document: RichTextDocument;
+  field: CanvasField;
+  label: string;
+  document: RichTextDocument | CaseStudyDocument;
+  images?: ((id: string, alt: string) => DisplayAsset) | undefined;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -365,21 +373,22 @@ function EditableRichText({
     <div
       ref={ref}
       className="pf-rich-field"
-      data-rich-field={sectionBodyField(componentId)}
+      data-rich-field={field}
+      data-rich-images={images ? "" : undefined}
     >
       {/* biome-ignore lint/a11y/useSemanticElements: the body is the portfolio's own markup, edited in place. */}
       <div
         className="pf-rich-text"
         role="textbox"
         tabIndex={0}
-        aria-label="Section body"
+        aria-label={label}
         aria-multiline="true"
         data-rich-view=""
-        data-placeholder="Section body"
+        data-placeholder={label}
         data-empty={hasRichContent(document) ? undefined : ""}
       >
         {document.content.map((node, index) => (
-          <RichNodeView key={index} node={node} />
+          <RichNodeView key={index} node={node} images={images} />
         ))}
       </div>
     </div>
@@ -837,7 +846,8 @@ function SectionContent({
           {editing ? (
             <EditableRichText
               editing={editing}
-              componentId={component.id}
+              field={sectionBodyField(component.id)}
+              label="Section body"
               document={component.data.body}
             />
           ) : hasRichContent(component.data.body) ? (
@@ -911,12 +921,16 @@ export function PortfolioCaseStudy({
   document,
   images,
   index,
+  body,
 }: {
   title: string;
   document: CaseStudyDocument;
   images?: ((id: string, alt: string) => DisplayAsset) | undefined;
   index: number;
+  // The editor's canvas: the body's draft address, so it is edited in place.
+  body?: { componentId: string; entryId: string } | undefined;
 }) {
+  const editing = useContext(EditingContext);
   return (
     <>
       <BackLink />
@@ -924,7 +938,17 @@ export function PortfolioCaseStudy({
         frame={{ name: "section", component: "text", id: `case-${index}` }}
       >
         <h2>{title || "Untitled project"}</h2>
-        <RichText document={document} images={images} />
+        {editing && body ? (
+          <EditableRichText
+            editing={editing}
+            field={caseStudyBodyField(body.componentId, body.entryId)}
+            label="Case study"
+            document={document}
+            images={images ?? (() => ({ state: "unavailable" }))}
+          />
+        ) : (
+          <RichText document={document} images={images} />
+        )}
       </PortfolioFrame>
     </>
   );

@@ -1,5 +1,12 @@
-import type { RichTextDocument } from "@hasaweb/schema";
-import { type CanvasField, type FieldEditing, isRichField } from "./editable";
+import type { CaseStudyDocument, RichTextDocument } from "@hasaweb/schema";
+import {
+  type CanvasField,
+  type FieldEditing,
+  isCaseStudyField,
+  isRichField,
+} from "./editable";
+
+type RichDocument = RichTextDocument | CaseStudyDocument;
 
 /** The canvas editor for a rich text slot, loaded on first focus. */
 export type RichFieldEditor = {
@@ -7,7 +14,7 @@ export type RichFieldEditor = {
   readonly dom: HTMLElement;
   // A new model document, or the owner's unfinished one after a reload. The
   // editor takes it unless the owner is typing in it.
-  sync(document: RichTextDocument): void;
+  sync(document: RichDocument): void;
   setEditable(editable: boolean): void;
   // Puts the caret at a viewport point, such as the click that opened the
   // editor, or at the end.
@@ -16,9 +23,14 @@ export type RichFieldEditor = {
 };
 export type MountRichField = (options: {
   host: HTMLElement;
-  document: RichTextDocument;
+  document: RichDocument;
   label: string;
   editable: boolean;
+  // A case study body: it takes images, which `upload` sends to the editor.
+  // It resolves with the uploaded asset's id, or rejects with the message to
+  // show.
+  images: boolean;
+  upload(file: File): Promise<string>;
   // The owner changed the body. The value is the editor's JSON, unchecked.
   change(document: unknown): void;
   history(direction: "undo" | "redo"): void;
@@ -78,7 +90,7 @@ export function fieldText(element: HTMLElement, multiline: boolean): string {
   return multiline ? text : text.replace(/\n+/g, " ");
 }
 // The model document each rich slot last rendered, and its mounted editor.
-const richRendered = new WeakMap<Element, RichTextDocument>();
+const richRendered = new WeakMap<Element, RichDocument>();
 const richEditors = new WeakMap<Element, RichFieldEditor>();
 
 // A field being edited keeps its DOM: an update writes the text only while
@@ -127,6 +139,8 @@ export function attachCanvasFields(options: {
   loadRich?: RichFieldLoader | undefined;
   // A field took focus. Its section becomes the selection.
   enter(section: HTMLElement): void;
+  // An image for a case study body, uploaded by the editor.
+  upload(path: CanvasField, file: File): Promise<string>;
   history(direction: "undo" | "redo"): void;
 }) {
   const { root } = options;
@@ -155,11 +169,11 @@ export function attachCanvasFields(options: {
     target instanceof Element ? target.closest<HTMLElement>(RICH) : null;
   const richPath = (slot: HTMLElement) => slot.dataset.richField as CanvasField;
   // The owner's unfinished body, kept in this browser, replaces the model's.
-  const richIssue = (slot: HTMLElement): RichTextDocument | undefined => {
+  const richIssue = (slot: HTMLElement): RichDocument | undefined => {
     const value = issues.get(richPath(slot))?.value;
     if (value === undefined) return undefined;
     try {
-      return JSON.parse(value) as RichTextDocument;
+      return JSON.parse(value) as RichDocument;
     } catch {
       return undefined;
     }
@@ -189,6 +203,8 @@ export function attachCanvasFields(options: {
         document,
         label: view?.getAttribute("aria-label") ?? "Section body",
         editable,
+        images: isCaseStudyField(path) && slot.hasAttribute("data-rich-images"),
+        upload: (file) => options.upload(path, file),
         change(value) {
           options.edit(path, JSON.stringify(value));
         },

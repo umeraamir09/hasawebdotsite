@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import type { RichFieldEditor } from "@hasaweb/components/browser";
-import { type RichTextDocument, richTextContentSchema } from "@hasaweb/schema";
+import {
+  type CaseStudyDocument,
+  type RichTextDocument,
+  richTextContentSchema,
+} from "@hasaweb/schema";
 import type { Editor } from "@tiptap/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -23,7 +27,10 @@ let field: RichFieldEditor;
 let changes: unknown[];
 let history: ReturnType<typeof vi.fn<(direction: "undo" | "redo") => void>>;
 
-function mount(document: RichTextDocument = empty) {
+function mount(
+  document: RichTextDocument | CaseStudyDocument = empty,
+  images?: { upload(file: File): Promise<string> },
+) {
   changes = [];
   history = vi.fn<(direction: "undo" | "redo") => void>();
   field = mountRichField({
@@ -31,6 +38,8 @@ function mount(document: RichTextDocument = empty) {
     document,
     label: "Section body",
     editable: true,
+    images: Boolean(images),
+    upload: images?.upload ?? (() => Promise.reject(new Error("No images"))),
     change: (value) => changes.push(value),
     history,
     leave: () => {},

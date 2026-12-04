@@ -3,18 +3,26 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { applyAppearance, clearAppearance } from "./appearance";
 import { withAppearanceTransition } from "./appearance-motion";
-import type { FieldEditing } from "./editable";
+import { EditingContext, type FieldEditing } from "./editable";
 import { pagePathSchema } from "./frames";
 import {
+  type CanvasModel,
   modelAssetUrls,
   type PortfolioModel,
   type PreviewPageModel,
-  parsePortfolioModel,
+  parseCanvasModel,
   parsePreviewPageModel,
   previewPageAssetUrls,
   profileAssetUrls,
 } from "./model";
-import { Portfolio, PortfolioPage } from "./portfolio";
+import {
+  layoutModel,
+  Portfolio,
+  PortfolioCaseStudy,
+  PortfolioLayout,
+  PortfolioPage,
+  PortfolioProfile,
+} from "./portfolio";
 import { fieldEditing } from "./preview-fields";
 import { installSite, type ModeStore, type VisitorMode } from "./site";
 
@@ -22,12 +30,13 @@ export type PreviewOptions = { assetOrigins: readonly string[] };
 function trustedModel(
   input: unknown,
   options: PreviewOptions,
-): PortfolioModel | undefined {
-  const model = parsePortfolioModel(input);
+): CanvasModel | undefined {
+  const model = parseCanvasModel(input);
   if (!model) return undefined;
   const urls = [
     ...profileAssetUrls(model.profile),
     ...modelAssetUrls(model.components),
+    ...(model.page ? previewPageAssetUrls(model.page.page) : []),
   ];
   if (urls.some((url) => !options.assetOrigins.includes(new URL(url).origin)))
     return undefined;
@@ -120,12 +129,14 @@ function memoryStore(): ModeStore & { reset(): void } {
 }
 // The editor iframe must not follow a page link out to the application. `/`
 // stays on the portfolio and `/resume` shows that page, including after a
-// later draft update. Other links, and modified clicks, keep their own action.
+// later draft update. A case study page shows once the editor sends its
+// content with the model. Other links, and modified clicks, keep their own
+// action.
 function previewPage(
-  model: PortfolioModel,
-  path: "/" | "/resume",
+  model: CanvasModel,
+  path: string,
   editing: FieldEditing | undefined,
-): { path: "/" | "/resume"; node: ReactNode } {
+): { path: string; node: ReactNode } {
   const file = model.profile.resume;
   if (path === "/resume" && file?.state === "ready")
     return {
@@ -137,8 +148,35 @@ function previewPage(
         />
       ),
     };
+  const open = model.page;
+  if (open && open.path === path) {
+    const { page } = open;
+    return {
+      path,
+      node: (
+        <EditingContext value={editing ?? null}>
+          <PortfolioLayout layout={layoutModel(model, path)}>
+            <PortfolioProfile profile={model.profile} />
+            <PortfolioCaseStudy
+              title={page.title}
+              document={page.body}
+              index={page.index}
+              body={{ componentId: open.componentId, entryId: open.entryId }}
+              images={(id, alt) => {
+                const image = page.images[id];
+                return image?.state === "ready"
+                  ? { state: "ready", url: image.url, alt }
+                  : { state: "unavailable" };
+              }}
+            />
+          </PortfolioLayout>
+        </EditingContext>
+      ),
+    };
+  }
   return { path: "/", node: <Portfolio model={model} editing={editing} /> };
 }
+const CASE_STUDY_PATH = /^\/projects\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export function mountPreview(
   element: HTMLElement,
   model: PortfolioModel,
@@ -147,8 +185,12 @@ export function mountPreview(
     editing?: boolean | undefined;
   },
 ) {
-  let path: "/" | "/resume" = "/";
-  let current = model;
+  // The page the preview should show, and the one it shows. A case study
+  // waits for the editor to send its content.
+  let wanted = "/";
+  let shown = "/";
+  let current: CanvasModel = model;
+  const listeners = new Set<(path: string) => void>();
   const mounted = mountDocument(
     element,
     model,
@@ -158,19 +200,22 @@ export function mountPreview(
       current = next;
       const page = previewPage(
         next,
-        path,
+        wanted,
         options.editing ? fieldEditing : undefined,
       );
-      path = page.path;
+      if (!CASE_STUDY_PATH.test(wanted)) wanted = page.path;
+      if (page.path !== shown) {
+        shown = page.path;
+        element.ownerDocument.documentElement.scrollTop = 0;
+      }
       return { model: next, node: page.node };
     },
     () => memoryStore(),
   );
-  const show = (next: "/" | "/resume") => {
-    if (path === next) return;
-    path = next;
+  const show = (next: string) => {
+    if (wanted === next) return;
+    wanted = next;
     mounted.update(current);
-    element.ownerDocument.documentElement.scrollTop = 0;
   };
   const onClick = (event: MouseEvent) => {
     if (
@@ -185,15 +230,26 @@ export function mountPreview(
     if (!(event.target instanceof Element)) return;
     const anchor = event.target.closest("a");
     if (!anchor || anchor.target) return;
-    const href = anchor.getAttribute("href");
-    if (href !== "/" && href !== "/resume") return;
+    const href = anchor.getAttribute("href") ?? "";
+    const page = href === "/" || href === "/resume";
+    if (!page && !CASE_STUDY_PATH.test(href)) return;
     event.preventDefault();
-    show(href === "/resume" ? "/resume" : "/");
+    // The editor opens a case study: it owns which one is open.
+    if (page) show(href);
+    for (const listener of listeners) listener(href);
   };
   element.addEventListener("click", onClick);
   return {
     update: mounted.update,
+    // The editor opens a page, such as a case study or the portfolio.
+    show,
+    // A page link the owner followed in the preview.
+    listen(listener: (path: string) => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
     dispose() {
+      listeners.clear();
       element.removeEventListener("click", onClick);
       mounted.dispose();
     },

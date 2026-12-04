@@ -156,6 +156,35 @@ export const CaseStudyImage = Node.create({
   },
 });
 
+// The canvas draws a case study image as the published page does: the
+// picture with its description as the caption.
+const CanvasCaseStudyImage = CaseStudyImage.extend({
+  renderHTML({ node }) {
+    const assetId = idSchema.safeParse(node.attrs.assetId);
+    const alt = typeof node.attrs.alt === "string" ? node.attrs.alt : "";
+    return [
+      "figure",
+      { class: "pf-figure" },
+      [
+        "div",
+        {
+          class: "pf-image pf-image-image",
+          "data-asset-state": assetId.success ? "ready" : "unavailable",
+        },
+        ...(assetId.success
+          ? [
+              [
+                "img",
+                { src: privateImageUrl(assetId.data, "case_study"), alt: "" },
+              ],
+            ]
+          : []),
+      ],
+      ...(alt.trim() ? [["figcaption", {}, alt]] : []),
+    ];
+  },
+});
+
 /**
  * The extension set for a rich text body. `canvas` draws headings with the
  * published page's tags and leaves undo to the draft history, so the canvas
@@ -188,6 +217,6 @@ export function richTextExtensions({
     SafeLink,
     SafeOrderedList,
     SafeListItem,
-    ...(images ? [CaseStudyImage] : []),
+    ...(images ? [canvas ? CanvasCaseStudyImage : CaseStudyImage] : []),
   ];
 }
