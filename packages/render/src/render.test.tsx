@@ -15,6 +15,7 @@ import {
   projectPortfolio,
   THEME_IDS,
 } from "@hasaweb/components";
+import { EditingContext } from "@hasaweb/components/editable";
 import { parsePortfolioModel, withinBounds } from "@hasaweb/components/model";
 import { createComponent, createEmptyDraft, richText } from "@hasaweb/schema";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -48,6 +49,16 @@ const assets = {
   cssUrl: "/platform/0123456789abcdef.css",
   scriptUrl: "/platform/0123456789abcdef.js",
 };
+const caseProject = {
+  title: "Case",
+  summary: "What it does",
+  technologies: ["TypeScript"],
+  contribution: "Built it",
+  codeUrl: "https://github.com/example/case",
+  demoUrl: "https://case.example",
+  image: { state: "missing" as const },
+};
+
 describe("display projection", () => {
   it("normalizes HTML parser text differences without altering the saved draft", () => {
     const source = draft();
@@ -720,6 +731,62 @@ describe("safe output and bounded serialization", () => {
     expect(editing).toContain('data-rich-field="components.sample-notes.body"');
     expect(editing).not.toContain("Sample secret title");
   });
+  it("publishes a case study page without editing markup", () => {
+    const document = {
+      type: "doc" as const,
+      content: [
+        {
+          type: "heading" as const,
+          attrs: { level: 2 as const },
+          content: [{ type: "text" as const, text: "Problem" }],
+        },
+        {
+          type: "image" as const,
+          attrs: { assetId: "figure-secret-id", alt: "The scheduler" },
+        },
+      ],
+    };
+    const images = () => ({
+      state: "ready" as const,
+      url: "https://assets.example/figure.png",
+      alt: "",
+    });
+    const body = { componentId: "work", entryId: "project-secret-id" };
+    const page = (
+      <PortfolioCaseStudy
+        project={caseProject}
+        document={document}
+        images={images}
+        index={0}
+        body={body}
+      />
+    );
+    // Without the editor's context the body address is ignored.
+    const published = renderToStaticMarkup(page);
+    for (const marker of [
+      "data-rich",
+      "data-placeholder",
+      'role="textbox"',
+      "project-secret-id",
+      "caseStudy",
+    ])
+      expect(published).not.toContain(marker);
+    // The description is the caption; the picture has no alt text.
+    expect(published).toContain(
+      "<figcaption>The scheduler</figcaption></figure>",
+    );
+    expect(published).toContain('alt=""');
+    expect(published).toContain("<h1>Case</h1>");
+    const editing = renderToStaticMarkup(
+      <EditingContext value={{ sync: () => {}, rich: () => {} }}>
+        {page}
+      </EditingContext>,
+    );
+    expect(editing).toContain(
+      'data-rich-field="components.work.entries.project-secret-id.caseStudy.body"',
+    );
+    expect(editing).toContain("data-rich-images");
+  });
   it("rejects untrusted fragment asset origins before markup and reserves output space", () => {
     const source = draft();
     source.profile.avatar = { assetId: "owned", accepted: true };
@@ -852,16 +919,17 @@ describe("case-study pages", () => {
     );
     const page = renderToStaticMarkup(
       <PortfolioCaseStudy
-        title="Case"
+        project={caseProject}
         document={{ type: "doc", content: [] }}
         index={0}
       />,
     );
     expect(
       page.startsWith(
-        '<nav class="pf-page-nav" aria-label="Portfolio"><a class="pf-page-link" href="/">Back to portfolio</a></nav>',
+        '<nav class="pf-page-nav" aria-label="Portfolio"><a class="pf-page-link" href="/"><span class="pf-icon" aria-hidden="true">',
       ),
     ).toBe(true);
+    expect(page).toContain("Back to portfolio</a></nav>");
   });
 
   it.each([

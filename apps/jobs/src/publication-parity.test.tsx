@@ -1,5 +1,6 @@
 import { Buffer } from "node:buffer";
 import {
+  PortfolioCaseStudy,
   PortfolioProfile,
   PortfolioSection,
   projectPortfolio,
@@ -27,6 +28,7 @@ import {
 function memorySource(
   draft: DraftDoc,
   logos: ReadonlyMap<string, string> = new Map(),
+  cases: readonly { path: string; slug: string }[] = [],
 ): PreparationSource {
   const profileLinks = draft.links
     .filter((link) => link.showInProfile)
@@ -95,7 +97,7 @@ function memorySource(
       return node(at(path), offset);
     },
     discover: async () => false,
-    caseAt: async () => null,
+    caseAt: async (index) => cases[index] ?? null,
     resumeAt: async () => null,
     resume: async () => "",
     project: async () => null,
@@ -144,6 +146,22 @@ function memorySource(
         if (result.status !== "ready") throw new Error("logo envelope");
         return result.html.replace(/<link rel="preload"[^>]*\/>/g, "");
       }
+      if (purpose === "case_study") {
+        const result = renderFragment(
+          {
+            kind: "asset",
+            usage: "image",
+            asset: {
+              state: "ready",
+              url: `${ASSET_ORIGIN}/assets/${at(`${path}.assetId`)}`,
+              alt: "",
+            },
+          },
+          { assetOrigins: [ASSET_ORIGIN] },
+        );
+        if (result.status !== "ready") throw new Error("figure envelope");
+        return result.html.replace(/<link rel="preload"[^>]*\/>/g, "");
+      }
       const result = renderFragment({
         kind: "asset",
         asset: { state: "missing" },
@@ -159,7 +177,12 @@ const ASSET_ORIGIN = "https://assets.example";
 async function prepare(stack: Command[], source: PreparationSource) {
   let html = "";
   while (stack.length) {
-    if (stack.at(-1)?.kind === "profile-end") {
+    const kind = stack.at(-1)?.kind;
+    if (
+      kind === "profile-end" ||
+      kind === "page-start" ||
+      kind === "page-end"
+    ) {
       stack.pop();
       continue;
     }
@@ -565,6 +588,61 @@ describe("bounded publication markup", () => {
       await prepare(
         [{ kind: "view", view: "component", path: `$.components[${index}]` }],
         source,
+      ),
+    ).toBe(expected);
+  });
+
+  it("matches the React case study page, with figures and captions", async () => {
+    const draft = sampleDraft();
+    const projects = draft.components[0];
+    const entry =
+      projects?.type === "projects" ? projects.data.entries[0] : undefined;
+    if (!entry?.caseStudy) throw new Error("Case study missing");
+    const figure = "11111111-1111-4111-8111-111111111111";
+    const bare = "22222222-2222-4222-8222-222222222222";
+    entry.caseStudy.body = {
+      type: "doc",
+      content: [
+        {
+          type: "heading",
+          attrs: { level: 2 },
+          content: [{ type: "text", text: "Why" }],
+        },
+        ...richText("It <works>.").content,
+        { type: "image", attrs: { assetId: figure, alt: "The mixer & me" } },
+        { type: "image", attrs: { assetId: bare, alt: " " } },
+      ],
+    };
+    const {
+      id: _id,
+      caseStudyPath: _path,
+      ...project
+    } = projectPortfolio(draft, {
+      assetOrigins: [],
+      resolveAsset: () => ({ state: "unavailable" }),
+    }).components.flatMap((component) =>
+      component.type === "projects" ? component.data.entries : [],
+    )[0] ?? { id: "", caseStudyPath: "" };
+    const expected = renderToStaticMarkup(
+      <PortfolioCaseStudy
+        project={project as Parameters<typeof PortfolioCaseStudy>[0]["project"]}
+        document={entry.caseStudy.body}
+        images={(id) => ({
+          state: "ready",
+          url: `${ASSET_ORIGIN}/assets/${id}`,
+          alt: "",
+        })}
+        index={0}
+      />,
+    ).replace(/<link rel="preload"[^>]*\/>/g, "");
+    expect(expected.match(/<figcaption>/g)).toHaveLength(1);
+    expect(expected).toContain("The mixer &amp; me</figcaption>");
+    expect(
+      await prepare(
+        [{ kind: "case-pages", index: 0 }],
+        memorySource(draft, new Map(), [
+          { path: "$.components[0].data.entries[0]", slug: "mixer" },
+        ]),
       ),
     ).toBe(expected);
   });

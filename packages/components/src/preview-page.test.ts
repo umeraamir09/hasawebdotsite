@@ -32,7 +32,7 @@ describe("full-page preview pages", () => {
     );
     expect(page?.model.profile.resume?.state).toBe("ready");
   });
-  it("projects a case study with its title, position and ready images", () => {
+  it("projects a case study with its project, position and ready images", () => {
     const page = projectPreviewPage(draft(), "/projects/my-project", options);
     expect(page?.page.kind).toBe("case-study");
     if (page?.page.kind !== "case-study") return;
@@ -46,7 +46,9 @@ describe("full-page preview pages", () => {
     });
     // Sections belong to the portfolio page; subpages carry the profile only.
     expect(page.model.components).toEqual([]);
+    // The project's image is the page's cover.
     expect(previewPageAssetUrls(page.page)).toEqual([
+      `${ORIGIN}/api/assets/project-image?purpose=project`,
       `${ORIGIN}/api/assets/case-image?purpose=case_study`,
     ]);
     expect(parsePreviewPageModel(page)).toEqual(page);
