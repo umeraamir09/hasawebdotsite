@@ -516,7 +516,7 @@ export async function checkCaseStudyJourney({
         assert.equal((await publicRead(url, "HEAD")).status, 404);
       }
       // Only after the removal is live may another project reuse the slug.
-      const reuse = await addProject("Build pipeline", "Reuse");
+      await addProject("Build pipeline", "Reuse");
       assert.equal(await casePath(2), "/projects/build-pipeline");
       // Unknown hosts and unpublished portfolios stay generic.
       const unknown = await publicRead(
