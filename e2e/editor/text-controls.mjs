@@ -1,41 +1,49 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { emptyCanvasField } from "../support/canvas.mjs";
-import { addSection, openSection, outline, resize } from "./shell.mjs";
+import {
+  canvasBody,
+  canvasFrame,
+  canvasToolbar,
+  emptyCanvasField,
+  pasteIntoCanvas,
+} from "../support/canvas.mjs";
+import {
+  addSection,
+  openSection,
+  outline,
+  outlineOrder,
+  resize,
+} from "./shell.mjs";
 
 const markup =
   '<h2>How I work</h2><p>A careful process <a href="https://example.com/process">Read more</a>.</p><ul><li><p>Listen first</p></li></ul><ol start="3"><li><p>Ship carefully</p></li></ol>';
 const hostile =
   '<script>window.richTextExecuted=true</script><img src="/missing" onerror="window.richTextExecuted=true"><iframe srcdoc="<script>parent.richTextExecuted=true</script>"></iframe><p style="color:red" onclick="window.richTextExecuted=true"><a href="javascript:alert(1)">Unsafe destination</a></p>';
 
-async function paste(page, html) {
-  await page
-    .getByRole("textbox", { name: "Section body", exact: true })
-    .evaluate((node, html) => {
-      node.focus();
-      const clipboardData = new DataTransfer();
-      clipboardData.setData("text/html", html);
-      clipboardData.setData("text/plain", "Pasted content");
-      node.dispatchEvent(
-        new ClipboardEvent("paste", {
-          clipboardData,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
-    }, html);
-}
+const flush = (page) =>
+  page.evaluate(() =>
+    window.editorFixture.recovery.store.getState().controller.flushValid(),
+  );
+const workingBody = (page, id) =>
+  page.evaluate(
+    (id) =>
+      window.editorFixture.recovery.store
+        .getState()
+        .controller.store.getState()
+        .working.components.find((item) => item.id === id)?.data.body,
+    id,
+  );
 
 export async function preparePublishedText(page) {
   await addSection(page, "Text section");
   await emptyCanvasField(page, "Section title").fill("My approach");
-  await page
-    .getByRole("textbox", { name: "Section body", exact: true })
-    .click();
-  await paste(page, markup + hostile);
-  await page.evaluate(() =>
-    window.editorFixture.recovery.store.getState().controller.flushValid(),
-  );
+  const [id] = (await outlineOrder(page)).slice(-1);
+  const body = await canvasBody(page, { section: id });
+  await pasteIntoCanvas(body, {
+    "text/html": markup + hostile,
+    "text/plain": "Pasted content",
+  });
+  await flush(page);
   await openSection(page, "Profile");
 }
 
@@ -53,6 +61,9 @@ export async function assertPublishedText(page, html) {
       unsafe: section?.querySelectorAll(
         'script,iframe,img,[onclick],[style],a[href^="javascript:"]',
       ).length,
+      editing: section?.querySelectorAll(
+        "[data-rich-field],[data-rich-view],[data-field],[contenteditable]",
+      ).length,
     };
   }, html);
   assert.match(content.text, /My approach/);
@@ -62,19 +73,12 @@ export async function assertPublishedText(page, html) {
   assert.equal(content.start, "3");
   assert.equal(content.href, "https://example.com/process");
   assert.equal(content.unsafe, 0);
+  assert.equal(content.editing, 0);
 }
 
-export async function checkTextControls({
-  getPage,
-  boot,
-  displayed,
-  frame,
-  sql,
-  run,
-  evidence,
-}) {
+export async function checkTextControls({ getPage, boot, sql, run, evidence }) {
   await run(
-    "rich text formatting, hostile paste, safe links and saved reload",
+    "canvas body: hostile paste, shortcuts, toolbar, undo, recovery and saved reload",
     async () => {
       await boot();
       const draft = await getPage().evaluate(() =>
@@ -88,7 +92,27 @@ export async function checkTextControls({
       draft.samples = {};
       await boot(draft);
       const page = getPage();
-      await preparePublishedText(page);
+      // The canvas editor mounts only when a body first takes focus.
+      const loaded = () =>
+        canvasFrame(page).locator("[data-rich-editor]").count();
+      await addSection(page, "Text section");
+      assert.equal(await loaded(), 0);
+      await emptyCanvasField(page, "Section title").fill("My approach");
+      const [id] = await outlineOrder(page);
+      let input = await canvasBody(page, { section: id });
+      assert.equal(await loaded(), 1);
+      // The panel has no body editor; the body is the canvas.
+      assert.equal(
+        await page
+          .getByRole("textbox", { name: "Section body", exact: true })
+          .count(),
+        0,
+      );
+      await pasteIntoCanvas(input, {
+        "text/html": markup + hostile,
+        "text/plain": "Pasted content",
+      });
+      await flush(page);
       const saved = JSON.parse(
         (
           await sql("SELECT draft FROM portfolio WHERE user_id='draft-alice'")
@@ -105,21 +129,86 @@ export async function checkTextControls({
         JSON.stringify(body),
         /javascript:|onclick|srcdoc|"type":"script"/,
       );
+      assert.equal(
+        await canvasFrame(page)
+          .locator("body")
+          .evaluate(() => window.richTextExecuted),
+        undefined,
+      );
+
+      // Markdown typed as you go, with the caret kept through every
+      // model update.
+      await input.press("Control+End");
+      await input.press("Enter");
+      await input.pressSequentially("## Plan", { delay: 20 });
+      await input.press("Enter");
+      await input.pressSequentially("- first **bold** and *soft* words", {
+        delay: 20,
+      });
+      await input.press("Enter");
+      await input.press("Enter");
+      await input.pressSequentially("[docs](https://example.com/docs) end", {
+        delay: 20,
+      });
+      await input.locator("h4", { hasText: "Plan" }).waitFor();
+      await input.locator("ul li strong", { hasText: "bold" }).waitFor();
+      await input.locator("ul li em", { hasText: "soft" }).waitFor();
+      await input.locator('a[href="https://example.com/docs"]').waitFor();
+      await flush(page);
+      const typed = await workingBody(page, id);
+      assert.ok(
+        typed.content.some(
+          (node) =>
+            node.type === "heading" &&
+            node.attrs.level === 3 &&
+            node.content?.[0]?.text === "Plan",
+        ),
+      );
+      assert.match(
+        JSON.stringify(typed),
+        /"text":"bold","marks":\[\{"type":"bold"\}\]/,
+      );
+
+      // Undo goes to the draft history: one stack for the canvas.
+      await input.pressSequentially(" more", { delay: 20 });
+      await page.waitForFunction(
+        (id) =>
+          JSON.stringify(
+            window.editorFixture.recovery.store
+              .getState()
+              .controller.store.getState()
+              .working.components.find((item) => item.id === id)?.data.body,
+          ).includes(" end more"),
+        id,
+      );
+      await input.press("Control+z");
+      await page.waitForFunction(
+        (id) =>
+          !JSON.stringify(
+            window.editorFixture.recovery.store
+              .getState()
+              .controller.store.getState()
+              .working.components.find((item) => item.id === id)?.data.body,
+          ).includes(" more"),
+        id,
+      );
+      await input.press("Control+Shift+z");
+      await input.locator("p", { hasText: /end more$/ }).waitFor();
+
+      // Reload shows the saved body, with the published page's tags.
+      await flush(page);
       await page.reload();
       await page.waitForFunction(() => window.editorFixture?.ready);
-      await (await outline(page))
-        .getByRole("button", { name: "My approach", exact: true })
-        .click();
-      const input = page.getByRole("textbox", {
-        name: "Section body",
-        exact: true,
-      });
-      await input.locator("h2").waitFor();
-      assert.equal(await input.locator("ol").getAttribute("start"), "3");
-      await input.fill("x".repeat(1_048_576));
-      const oversized = await page.evaluate(() =>
-        window.editorFixture.recovery.store.getState().controller.flushValid(),
+      input = await canvasBody(page, { section: id });
+      await input.locator("h3", { hasText: "How I work" }).waitFor();
+      assert.equal(
+        await input.locator("ol").first().getAttribute("start"),
+        "3",
       );
+
+      // A body too long for the draft stays in this browser, whole.
+      await input.fill("x".repeat(1_048_576));
+      const oversized = await flush(page);
       assert.equal(oversized.hasLocalOnlyInput, true);
       assert.equal((await input.innerText()).trim().length, 1_048_576);
       await page.reload();
@@ -127,104 +216,134 @@ export async function checkTextControls({
       await page
         .getByRole("button", { name: "Continue preserved edits", exact: true })
         .click();
-      await (await outline(page))
-        .getByRole("button", { name: "My approach", exact: true })
-        .click();
+      const frame = canvasFrame(page);
+      await frame
+        .locator(
+          `[data-component-id="${id}"] [data-rich-editor][aria-invalid="true"]`,
+        )
+        .waitFor();
+      input = await canvasBody(page, { section: id });
       await page.waitForFunction(
-        () =>
-          document.querySelector(".rich-text-input")?.textContent.length ===
-          1_048_576,
+        async () =>
+          document
+            .querySelector("iframe.editor-canvas-frame")
+            ?.contentDocument?.querySelector("[data-rich-editor]")?.textContent
+            .length === 1_048_576,
       );
-      // Restored content appears while Continue still holds the recovery
-      // lock. Playwright does not retry fill on contenteditable="false".
-      await page.locator('.rich-text-input[contenteditable="true"]').waitFor();
+
+      // The format toolbar gives the same stored document as the old one.
       await input.fill("Linked words");
       await input.press("Control+a");
-      const tools = page.getByRole("toolbar", { name: "Text formatting" });
-      const block = async (name) => {
-        await tools.getByRole("button", { name: /^Block type/ }).click();
-        await tools.getByRole("menuitem", { name, exact: true }).click();
-      };
-      const link = () =>
-        tools.getByRole("button", { name: "Link", exact: true }).click();
-      const destination = page.getByLabel("Link destination", { exact: true });
-      await block("Heading 3");
-      await link();
+      const tools = canvasToolbar(page);
+      await tools.waitFor();
+      await tools
+        .getByRole("button", { name: "Subheading", exact: true })
+        .click();
+      await input.locator("h4", { hasText: "Linked words" }).waitFor();
+      assert.equal(
+        await tools
+          .getByRole("button", { name: "Subheading", exact: true })
+          .getAttribute("aria-pressed"),
+        "true",
+      );
+      await input.press("Control+a");
+      await input.press("Control+k");
+      const destination = frame.getByLabel("Link destination", { exact: true });
       await destination.fill("javascript:alert(1)");
-      await page
+      await frame
         .getByRole("button", { name: "Apply link", exact: true })
         .click();
       assert.equal(await destination.getAttribute("aria-invalid"), "true");
-      // Selecting text moves focus to the editor and closes the popover.
-      await input.evaluate((node) => {
-        const selection = window.getSelection();
-        if (!selection) return;
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        selection.removeAllRanges();
-        selection.addRange(range);
-      });
-      await destination.waitFor({ state: "detached" });
-      await link();
       await destination.fill("mailto:owner@example.com");
-      await page
-        .getByRole("button", { name: "Apply link", exact: true })
-        .click();
-      // Applying a link closes the link popover.
-      await destination.waitFor({ state: "detached" });
+      await destination.press("Enter");
       await input.locator('a[href="mailto:owner@example.com"]').waitFor();
-      await link();
-      await page
+      await destination.waitFor({ state: "hidden" });
+      await input.press("Control+a");
+      await tools.getByRole("button", { name: "Link", exact: true }).click();
+      await frame
         .getByRole("button", { name: "Remove link", exact: true })
         .click();
-      await input.fill("Linked words");
-      await block("Paragraph");
-      await page
-        .getByRole("button", { name: "Bullet list", exact: true })
+      await input.locator("a").waitFor({ state: "detached" });
+      await input.press("Control+a");
+      await tools
+        .getByRole("button", { name: "Paragraph", exact: true })
+        .click();
+      await input.press("Control+b");
+      await input.locator("p strong", { hasText: "Linked words" }).waitFor();
+      await input.press("Control+b");
+      await tools
+        .getByRole("button", { name: "Bulleted list", exact: true })
         .click();
       await input.locator("ul li").waitFor();
-      await page
-        .getByRole("button", { name: "Bullet list", exact: true })
+      await tools
+        .getByRole("button", { name: "Bulleted list", exact: true })
         .click();
-      await page
+      await tools
         .getByRole("button", { name: "Numbered list", exact: true })
         .click();
       await input.locator("ol li").waitFor();
-      await page.evaluate(() =>
-        window.editorFixture.recovery.store.getState().controller.flushValid(),
-      );
-      await displayed();
-      assert.match(
-        await frame().locator("[data-component-id]").innerText(),
-        /Linked words/,
-      );
+      await flush(page);
+      assert.deepEqual(await workingBody(page, id), {
+        type: "doc",
+        content: [
+          {
+            type: "orderedList",
+            attrs: { start: 1 },
+            content: [
+              {
+                type: "listItem",
+                content: [
+                  {
+                    type: "paragraph",
+                    content: [{ type: "text", text: "Linked words" }],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      });
       assert.equal(
         await page.evaluate(() => window.richTextExecuted),
         undefined,
       );
+
+      // On a phone the toolbar docks at the bottom of the canvas.
       await resize(page, { width: 390, height: 844 });
+      input = await canvasBody(page, { section: id });
+      await input.press("End");
+      await tools.waitFor();
       await page.screenshot({
         path: join(evidence, "text-controls-mobile.png"),
         fullPage: true,
       });
       await resize(page, { width: 1500, height: 1000 });
+
+      // A second section's body is its own.
       await addSection(page, "Text section");
       await emptyCanvasField(page, "Section title").fill("Second note");
-      await input.fill("An independent body");
+      const [, second] = await outlineOrder(page);
+      await (await canvasBody(page, { section: second })).fill(
+        "An independent body",
+      );
+      await page.waitForFunction(
+        (second) =>
+          JSON.stringify(
+            window.editorFixture.recovery.store
+              .getState()
+              .controller.store.getState()
+              .working.components.find((item) => item.id === second)?.data.body,
+          ).includes("An independent body"),
+        second,
+      );
       await (await outline(page))
         .getByRole("button", { name: "Second note", exact: true })
         .press("Alt+ArrowUp");
       await openSection(page, "My approach");
-      assert.match(await input.innerText(), /Linked words/);
-      await (await outline(page))
-        .getByRole("button", { name: "My approach", exact: true })
-        .press("Delete");
-      await page
-        .getByRole("dialog")
-        .getByRole("button", { name: "Cancel", exact: true })
-        .click();
-      await openSection(page, "My approach");
-      assert.match(await input.innerText(), /Linked words/);
+      assert.match(
+        await (await canvasBody(page, { section: id })).innerText(),
+        /Linked words/,
+      );
       await (await outline(page))
         .getByRole("button", { name: "My approach", exact: true })
         .press("Delete");
@@ -232,9 +351,7 @@ export async function checkTextControls({
         .getByRole("dialog")
         .getByRole("button", { name: "Remove section", exact: true })
         .click();
-      await page.evaluate(() =>
-        window.editorFixture.recovery.store.getState().controller.flushValid(),
-      );
+      await flush(page);
       const final = JSON.parse(
         (
           await sql("SELECT draft FROM portfolio WHERE user_id='draft-alice'")

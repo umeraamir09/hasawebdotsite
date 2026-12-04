@@ -1,17 +1,12 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import {
+  canvasBody,
   canvasField,
   canvasFrame,
   waitForCanvasFocus,
 } from "../support/canvas.mjs";
-import {
-  itemAction,
-  openChecklist,
-  openPanel,
-  openSection,
-  resize,
-} from "./shell.mjs";
+import { itemAction, openChecklist, openPanel, resize } from "./shell.mjs";
 
 export async function checkPublicationControls({
   getPage,
@@ -296,13 +291,17 @@ export async function checkPublicationControls({
           .count(),
         0,
       );
-      await openSection(getPage(), "Example");
-      // An edit that leaves the body empty still accepts the sample, which
-      // brings it into the canvas with normal requirements.
-      const body = getPage().getByRole("textbox", {
-        name: "Section body",
-        exact: true,
-      });
+      // The canvas shows the untouched sample as an empty title and body.
+      // An edit that leaves the body empty still accepts it, which brings
+      // normal requirements.
+      const body = await canvasBody(getPage(), { section: "optional-sample" });
+      assert.equal((await body.innerText()).trim(), "");
+      assert.doesNotMatch(
+        await canvasFrame(getPage())
+          .locator(`[data-component-id="optional-sample"]`)
+          .innerText(),
+        /Example/,
+      );
       await body.pressSequentially("x");
       await body.press("Backspace");
       await canvasField(getPage(), "Section title").fill("My section");
@@ -314,9 +313,15 @@ export async function checkPublicationControls({
           exact: true,
         })
         .click();
-      await getPage()
-        .getByLabel("Section text", { exact: true })
-        .fill("My own text");
+      // The issue lands on the body in the canvas.
+      await getPage().waitForFunction(() =>
+        document
+          .querySelector("iframe.editor-canvas-frame")
+          ?.contentDocument?.activeElement?.matches("[data-rich-editor]"),
+      );
+      await (
+        await canvasBody(getPage(), { section: "optional-sample" })
+      ).pressSequentially("My own text");
       // Opening the popover checks the saved draft.
       await checklist();
       await (await checklist())

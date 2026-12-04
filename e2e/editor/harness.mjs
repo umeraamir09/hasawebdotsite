@@ -794,11 +794,12 @@ export async function createEditorHarness({
             '.page-outline-sections [data-order-id="text-1"] .wb-section-row',
           )
           .click();
-        // A sample section stays out of the preview until an edit accepts
-        // it; then its title is edited in the canvas.
-        await page
-          .getByRole("textbox", { name: "Section body", exact: true })
-          .pressSequentially(" Accepted.");
+        // The canvas shows a sample text section as an empty title and
+        // body. Typing the title accepts it, with the body empty too.
+        assert.equal(
+          await canvasText(canvasField(page, "Section title", "text-1")),
+          "",
+        );
         await canvasField(page, "Section title", "text-1").fill(
           "Accepted section",
         );
@@ -806,6 +807,22 @@ export async function createEditorHarness({
           () =>
             document.querySelector('[data-component-id="text-1"] h2')
               ?.textContent === "Accepted section",
+        );
+        assert.deepEqual(
+          await page.evaluate(() => {
+            const working = window.editorFixture.recovery.store
+              .getState()
+              .controller.store.getState().working;
+            return {
+              sample: working.samples["components.text-1"],
+              body: working.components.find((item) => item.id === "text-1")
+                ?.data.body,
+            };
+          }),
+          {
+            sample: undefined,
+            body: { type: "doc", content: [] },
+          },
         );
         await page.evaluate(() => {
           const delayed = new WeakSet();

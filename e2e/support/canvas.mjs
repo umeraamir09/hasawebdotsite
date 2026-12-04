@@ -77,3 +77,44 @@ export async function waitForCanvasField(
     timeout === undefined ? undefined : { timeout },
   );
 }
+
+// A text section's body in the canvas, as the editor the owner types in. The
+// canvas loads its rich text editor when a body first takes focus, so this
+// clicks the body's static view first when the editor is not there yet.
+// `section` is a component id; `nth` picks among bodies without one.
+export async function canvasBody(page, { section, nth = 0 } = {}) {
+  const frame = canvasFrame(page);
+  const slot = (
+    section
+      ? frame.locator(`[data-component-id="${section}"] [data-rich-field]`)
+      : frame.locator("[data-rich-field]")
+  ).nth(nth);
+  const editor = slot.locator('[data-rich-editor][contenteditable="true"]');
+  const view = slot.locator("[data-rich-view]");
+  await slot.waitFor();
+  if (await view.isVisible()) await view.click();
+  await editor.waitFor();
+  return editor;
+}
+
+// The canvas format toolbar, shown while a body has focus.
+export function canvasToolbar(page) {
+  return canvasFrame(page).getByRole("toolbar", { name: "Text formatting" });
+}
+
+// Pastes clipboard data into the focused canvas body.
+export async function pasteIntoCanvas(editor, data) {
+  await editor.evaluate((node, data) => {
+    node.focus();
+    const clipboardData = new DataTransfer();
+    for (const [type, value] of Object.entries(data))
+      clipboardData.setData(type, value);
+    node.dispatchEvent(
+      new ClipboardEvent("paste", {
+        clipboardData,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  }, data);
+}
