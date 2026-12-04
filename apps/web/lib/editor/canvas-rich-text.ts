@@ -303,8 +303,15 @@ function createToolbar(document: Document) {
     let bottom = window.innerHeight;
     const frame = window.frameElement?.getBoundingClientRect();
     const outer = window.parent.visualViewport;
-    if (frame && outer)
-      bottom = Math.min(bottom, outer.offsetTop + outer.height - frame.top);
+    // The canvas scales the frame to fit, so the parent's pixels convert
+    // by the frame's scale.
+    if (frame?.height && outer) {
+      const scale = frame.height / window.innerHeight;
+      bottom = Math.min(
+        bottom,
+        (outer.offsetTop + outer.height - frame.top) / scale,
+      );
+    }
     bar.style.bottom = `${Math.max(0, window.innerHeight - bottom) + 16}px`;
   }
   addEventListener("resize", place);
