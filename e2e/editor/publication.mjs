@@ -297,6 +297,14 @@ export async function checkPublicationControls({
         0,
       );
       await openSection(getPage(), "Example");
+      // An edit that leaves the body empty still accepts the sample, which
+      // brings it into the canvas with normal requirements.
+      const body = getPage().getByRole("textbox", {
+        name: "Section body",
+        exact: true,
+      });
+      await body.pressSequentially("x");
+      await body.press("Backspace");
       await canvasField(getPage(), "Section title").fill("My section");
       // Opening the popover checks the saved draft.
       await checklist();

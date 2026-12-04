@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { canvasField } from "../support/canvas.mjs";
 import {
   closeSheet,
+  editSelected,
   openChecklist,
   openPanel,
   openSection,
@@ -188,7 +189,7 @@ export async function checkRoleClockJourney({
         "Lahore, Pakistan",
         "Lahore",
       ]);
-      await openSection(page(), "Profile");
+      await editSelected(page());
       assert.equal(await clockSwitch().getAttribute("aria-checked"), "false");
       await clockSwitch().click();
       assert.deepEqual(

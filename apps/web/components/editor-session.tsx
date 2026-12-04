@@ -347,6 +347,8 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
   } | null>(null);
   function editCanvas(path: CanvasField, value: string) {
     if (disabled) return;
+    // On a phone the dock offers Edit for the section being typed in.
+    if (compact) setDocked(true);
     const field = applyCanvasEdit(controller, path, value);
     const [, component, , collection, entry, key] = field ?? [];
     if (

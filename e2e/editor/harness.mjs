@@ -794,6 +794,11 @@ export async function createEditorHarness({
             '.page-outline-sections [data-order-id="text-1"] .wb-section-row',
           )
           .click();
+        // A sample section stays out of the preview until an edit accepts
+        // it; then its title is edited in the canvas.
+        await page
+          .getByRole("textbox", { name: "Section body", exact: true })
+          .pressSequentially(" Accepted.");
         await canvasField(page, "Section title", "text-1").fill(
           "Accepted section",
         );

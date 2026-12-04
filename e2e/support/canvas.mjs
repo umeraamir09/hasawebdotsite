@@ -8,8 +8,11 @@ export function canvasFrame(page) {
 }
 
 // A canvas field by its label, such as "Name", "Project title" or "Role",
-// optionally inside one section. The contact form's own inputs are not canvas
-// fields. Entries repeat labels, so pick one with `nth` or `filter`.
+// optionally inside one section. It matches only once the editor has made the
+// canvas editable, so `fill` waits through a reload instead of failing. The
+// contact form's own inputs are not canvas fields. Entries repeat labels, so
+// pick one with `nth` or `filter`. Use `waitForCanvasField` for a read-only
+// field.
 export function canvasField(page, label, section) {
   const frame = canvasFrame(page);
   const scope = section
@@ -17,7 +20,7 @@ export function canvasField(page, label, section) {
     : frame.locator("body");
   return scope
     .getByRole("textbox", { name: label, exact: true })
-    .and(frame.locator("[data-field]"));
+    .and(frame.locator("[data-field][contenteditable]"));
 }
 
 // The first empty canvas field with this label, such as the title of a text
