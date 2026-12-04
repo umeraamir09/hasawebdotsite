@@ -102,9 +102,12 @@ function createToolbar(document: Document) {
     tools.appendChild(item);
     return item;
   };
+  // Focuses the editor now. TipTap's focus() waits a frame, and hiding the
+  // link form in that frame would leave the field.
   const chain = () => {
     if (!editor) throw new Error("No body is being edited");
-    return editor.chain().focus();
+    editor.view.focus();
+    return editor.chain();
   };
   const blocks = BLOCKS.map((block) => ({
     block,
@@ -314,6 +317,10 @@ export const mountRichField: MountRichField = (options) => {
   // version: the next model document replaces the editor's.
   let resync = false;
   let converting = false;
+  // The last body the editor proposed, until a model document matches it.
+  // Until then a model document is older than what the owner sees, so
+  // leaving the field does not put it back.
+  let pending: string | null = null;
   const history = (direction: "undo" | "redo") => {
     resync = true;
     options.history(direction);
@@ -398,7 +405,9 @@ export const mountRichField: MountRichField = (options) => {
   empty();
   editor.on("update", () => {
     empty();
-    options.change(editor.getJSON());
+    const proposed = editor.getJSON();
+    pending = canonicalDocument(proposed) ?? JSON.stringify(proposed);
+    options.change(proposed);
   });
   editor.on("transaction", () => {
     if (editor.isFocused) toolbar.update();
@@ -408,7 +417,7 @@ export const mountRichField: MountRichField = (options) => {
     if (toolbar.contains(event.relatedTarget)) return;
     toolbar.hide(editor);
     resync = false;
-    replace(model);
+    if (pending === null) replace(model);
   });
   // The toolbar's own buttons take focus only from the keyboard; leaving the
   // toolbar for elsewhere also leaves the field.
@@ -419,7 +428,7 @@ export const mountRichField: MountRichField = (options) => {
       event.relatedTarget !== editor.view.dom
     ) {
       toolbar.hide(editor);
-      replace(model);
+      if (pending === null) replace(model);
     }
   };
   toolbar.element.addEventListener("focusout", leaveToolbar);
@@ -443,15 +452,16 @@ export const mountRichField: MountRichField = (options) => {
     dom: editor.view.dom,
     sync(next) {
       model = next;
+      const canonical = canonicalDocument(next);
+      if (canonical === pending) pending = null;
       const typing = editor.isFocused || toolbar.contains(page.activeElement);
       if (typing && !resync) return;
-      // The history's echo of the editor's own text is not the undo yet.
-      if (
-        resync &&
-        canonicalDocument(next) === canonicalDocument(editor.getJSON())
-      )
-        return;
-      resync = false;
+      if (resync) {
+        // The history's echo of the editor's own text is not the undo yet.
+        if (canonical === canonicalDocument(editor.getJSON())) return;
+        resync = false;
+        pending = null;
+      } else if (pending !== null) return;
       replace(next);
     },
     setEditable(editable) {

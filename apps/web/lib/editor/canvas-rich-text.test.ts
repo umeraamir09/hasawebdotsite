@@ -245,6 +245,24 @@ describe("canvas rich text", () => {
     expect(field.dom.textContent).toBe("Remote");
   });
 
+  it("keeps typed text when an older model arrives after leaving the field", () => {
+    mount(paragraph("A"));
+    const { view } = editorOf();
+    view.focus();
+    type("!");
+    const typed = field.dom.textContent ?? "";
+    expect(typed).not.toBe("A");
+    view.dom.blur();
+    // The model for the text before the typing arrives late.
+    field.sync(paragraph("A"));
+    expect(field.dom.textContent).toBe(typed);
+    field.sync(paragraph(typed));
+    // Caught up: a later change from elsewhere, such as an undo from the
+    // page, replaces it.
+    field.sync(paragraph("Elsewhere"));
+    expect(field.dom.textContent).toBe("Elsewhere");
+  });
+
   it("compares documents in the schema's key order", () => {
     expect(
       canonicalDocument({
