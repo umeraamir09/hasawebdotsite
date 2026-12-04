@@ -59,16 +59,54 @@ export function addSkill(
   controller: DraftController,
   componentId: string,
   categoryId?: string,
+  name = "",
 ): string | null {
   const id = crypto.randomUUID();
   const added = commit(controller, componentId, (data) => ({
     ...data,
     entries: [
       ...data.entries,
-      { id, name: "", ...(categoryId ? { categoryId } : {}) },
+      { id, name, ...(categoryId ? { categoryId } : {}) },
     ],
   }));
   return added ? id : null;
+}
+
+/**
+ * Adds a skill by name for the quick-add input. A name already in the list
+ * (ignoring case) is not added twice; its id is returned instead. Returns
+ * null for an empty name or when the draft cannot fit the skill.
+ */
+export function addNamedSkill(
+  controller: DraftController,
+  componentId: string,
+  name: string,
+  categoryId?: string,
+): string | null {
+  const trimmed = name.trim();
+  const found = current(controller, componentId);
+  if (!trimmed || !found) return null;
+  const existing = found.component.data.entries.find(
+    (entry) => entry.name.trim().toLowerCase() === trimmed.toLowerCase(),
+  );
+  if (existing) return existing.id;
+  return addSkill(controller, componentId, categoryId, trimmed);
+}
+
+/** Adds a category by name, or returns the id of one with the same name. */
+export function addNamedCategory(
+  controller: DraftController,
+  componentId: string,
+  name: string,
+): string | null {
+  const trimmed = name.trim();
+  const found = current(controller, componentId);
+  if (!trimmed || !found) return null;
+  const existing = found.component.data.categories.find(
+    (category) => category.name.trim().toLowerCase() === trimmed.toLowerCase(),
+  );
+  if (existing) return existing.id;
+  return addSkillCategory(controller, componentId, trimmed);
 }
 
 export function removeSkill(
@@ -86,11 +124,12 @@ export function removeSkill(
 export function addSkillCategory(
   controller: DraftController,
   componentId: string,
+  name = "",
 ): string | null {
   const id = crypto.randomUUID();
   const added = commit(controller, componentId, (data) => ({
     ...data,
-    categories: [...data.categories, { id, name: "" }],
+    categories: [...data.categories, { id, name }],
   }));
   return added ? id : null;
 }

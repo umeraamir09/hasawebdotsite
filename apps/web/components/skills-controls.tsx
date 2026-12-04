@@ -7,8 +7,8 @@ import { moveEditorItem } from "../lib/editor/components";
 import { readEditorField } from "../lib/editor/fields";
 import { sectionSpriteUrl } from "../lib/editor/sections";
 import {
-  addSkill,
-  addSkillCategory,
+  addNamedCategory,
+  addNamedSkill,
   removeSkill,
   removeSkillCategory,
   setSkillCategory,
@@ -17,8 +17,8 @@ import { ConfirmRemoval } from "./confirm-removal";
 import { DraftTextField } from "./draft-text-field";
 import { ItemList } from "./item-list";
 import { SkillLogoPicker } from "./skill-logo-picker";
+import { QuickAdd } from "./skill-quick-add";
 import { useRemovalToast } from "./use-removal-toast";
-import { Button } from "./workbench";
 
 export function SkillsControls(props: {
   controller: DraftController;
@@ -51,6 +51,7 @@ function Controls({
   const [removing, setRemoving] = useState<string | null>(null);
   const removed = useRemovalToast(controller);
   const [message, setMessage] = useState("");
+  const [target, setTarget] = useState<string | null>(null);
   const component = state.working?.components.find(
     (item) => item.id === componentId,
   );
@@ -65,6 +66,7 @@ function Controls({
     );
   const full =
     "This draft cannot fit more skills. Shorten text or remove unused content and try again.";
+  const targetCategory = categories.find((category) => category.id === target);
   const sprite = <img src={sectionSpriteUrl("skills")} alt="" />;
   return (
     <section
@@ -72,6 +74,50 @@ function Controls({
       aria-label="Skills and technologies controls"
       className="section-editor skills-controls"
     >
+      <QuickAdd
+        label="Add a skill"
+        placeholder="Type a skill, press Enter"
+        disabled={inactive}
+        entered={entries.map((entry) => entry.name)}
+        suggest
+        data-add-skill
+        onAdd={(name) => {
+          const id = addNamedSkill(
+            controller,
+            componentId,
+            name,
+            targetCategory?.id,
+          );
+          setMessage(id ? `${name.trim()} added.` : full);
+          return id !== null;
+        }}
+      />
+      {categories.length > 0 && (
+        <fieldset className="quick-add-target">
+          <legend className="wb-visually-hidden">
+            Category for new skills
+          </legend>
+          <span className="quick-add-target-label" aria-hidden="true">
+            Add to
+          </span>
+          {[{ id: null, name: "No category" }, ...categories].map(
+            (category, index) => (
+              <label key={category.id ?? "none"} className="quick-add-chip">
+                <input
+                  type="radio"
+                  name={`${prefix}-target`}
+                  checked={
+                    (category.id ?? null) === (targetCategory?.id ?? null)
+                  }
+                  disabled={inactive}
+                  onChange={() => setTarget(category.id)}
+                />
+                <span>{category.name || `Category ${index}`}</span>
+              </label>
+            ),
+          )}
+        </fieldset>
+      )}
       {entries.length > 0 && (
         <ItemList
           label="Skill order"
@@ -164,19 +210,21 @@ function Controls({
           })}
         />
       )}
-      <Button
-        icon="plus"
-        data-add-skill
-        disabled={inactive}
-        onClick={() => {
-          const id = addSkill(controller, componentId);
-          setMessage(id ? "Skill ready to edit." : full);
-          if (id) focus(`[data-skill-id="${id}"] input`);
-        }}
-      >
-        Add skill
-      </Button>
       <h3 className="section-editor-kicker">Categories</h3>
+      <QuickAdd
+        label="Add a category"
+        placeholder="Group skills, e.g. Frontend"
+        disabled={inactive}
+        entered={[]}
+        suggest={false}
+        data-add-category
+        onAdd={(name) => {
+          const id = addNamedCategory(controller, componentId, name);
+          setMessage(id ? `${name.trim()} category added.` : full);
+          if (id) setTarget(id);
+          return id !== null;
+        }}
+      />
       {categories.length > 0 && (
         <ItemList
           label="Category order"
@@ -194,7 +242,7 @@ function Controls({
             ).length;
             return {
               id: category.id,
-              label: category.name || `Category ${index + 1}`,
+              label: `${category.name || `Category ${index + 1}`} (${members})`,
               attributes: { "data-category-id": category.id },
               removeLabel: "Remove category",
               onRemove: () => setRemoving(`category:${category.id}`),
@@ -239,18 +287,6 @@ function Controls({
           })}
         />
       )}
-      <Button
-        icon="plus"
-        data-add-category
-        disabled={inactive}
-        onClick={() => {
-          const id = addSkillCategory(controller, componentId);
-          setMessage(id ? "Category ready to edit." : full);
-          if (id) focus(`[data-category-id="${id}"] input`);
-        }}
-      >
-        Add category
-      </Button>
       <p role="status" className="section-editor-status">
         {message}
       </p>

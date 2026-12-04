@@ -5,6 +5,8 @@ import { fixtureTransport, memoryStorage } from "../draft/test-fixtures";
 import { addEditorComponent, moveEditorItem } from "./components";
 import { editEditorField } from "./fields";
 import {
+  addNamedCategory,
+  addNamedSkill,
   addSkill,
   addSkillCategory,
   removeSkill,
@@ -107,4 +109,19 @@ it("picks a logo, turns it off and goes back to automatic matching", async () =>
   // An ID outside the four sets fails the draft schema and changes nothing.
   expect(setSkillIcon(controller, componentId, id, "mdi:react")).toBe(false);
   expect(skills(controller).entries[0]).not.toHaveProperty("iconId");
+});
+
+it("adds skills and categories by name without duplicates", async () => {
+  const { controller, componentId } = await setup();
+  const frontend = addNamedCategory(controller, componentId, "  Frontend ");
+  if (!frontend) throw new Error("Missing category");
+  expect(addNamedCategory(controller, componentId, "frontend")).toBe(frontend);
+  expect(addNamedCategory(controller, componentId, "   ")).toBeNull();
+  const react = addNamedSkill(controller, componentId, " React ", frontend);
+  expect(addNamedSkill(controller, componentId, "react")).toBe(react);
+  expect(addNamedSkill(controller, componentId, "")).toBeNull();
+  expect(skills(controller)).toEqual({
+    categories: [{ id: frontend, name: "Frontend" }],
+    entries: [{ id: react, name: "React", categoryId: frontend }],
+  });
 });
