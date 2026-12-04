@@ -28,6 +28,7 @@ import {
 } from "../lib/editor/components";
 import { withdrawGraphAccess } from "../lib/editor/github-graph";
 import { historyKey } from "../lib/editor/history-keys";
+import { leaveEditor } from "../lib/editor/leave";
 import {
   activeSelection,
   moveTarget,
@@ -45,7 +46,7 @@ import {
   GRAPH_LINK,
   linkReturnNotice,
 } from "../lib/sign-in-methods";
-import { AccountDeleted, AccountDeletionDialog } from "./account-deletion";
+import { AccountDeleted } from "./account-deletion";
 import { AccountOpening } from "./account-opening";
 import { AppearanceControls } from "./appearance-controls";
 import { DraftRecovery } from "./draft-recovery";
@@ -62,7 +63,6 @@ import { ReadinessMeter } from "./readiness-meter";
 import { ComponentRemovalDialog } from "./section-removal-dialog";
 import { SharingControls } from "./sharing-controls";
 import { ShortcutsDialog } from "./shortcuts-dialog";
-import { SignInMethods } from "./sign-in-methods";
 import { useRemovalToast } from "./use-removal-toast";
 import {
   Button,
@@ -98,7 +98,7 @@ function Session({
   readyCallback.current = onReady;
   const [scope] = useState(owner);
   const [recovery, setRecovery] = useState<RecoveryCoordinator | null>(null);
-  const [deleted, setDeleted] = useState<"here" | "elsewhere" | null>(null);
+  const [deleted, setDeleted] = useState(false);
   useEffect(() => {
     let active = true;
     const options = { ...scope, context: "content" as const };
@@ -115,7 +115,7 @@ function Session({
     // owner tombstone refuses anything still in flight.
     const stopWatching = watchAccountDeletion(scope.ownerId, () => {
       void coordinator.dispose();
-      setDeleted((current) => current ?? "elsewhere");
+      setDeleted(true);
     });
     return () => {
       active = false;
@@ -123,7 +123,7 @@ function Session({
       void coordinator.dispose();
     };
   }, [scope]);
-  if (deleted) return <AccountDeleted elsewhere={deleted === "elsewhere"} />;
+  if (deleted) return <AccountDeleted elsewhere />;
   if (!recovery) return <AccountOpening label="Opening your editor..." />;
   return (
     <ToastProvider>
@@ -132,7 +132,6 @@ function Session({
         owner={scope}
         previewDocument={previewDocument}
         onSignOut={onSignOut}
-        onDeleted={() => setDeleted("here")}
       />
     </ToastProvider>
   );
@@ -142,19 +141,12 @@ type ScopeProps = {
   owner: PreviewIdentity;
   previewDocument: string;
   onSignOut?: (() => Promise<void>) | undefined;
-  onDeleted(): void;
 };
 function Workspace(props: ScopeProps) {
   const recoveryState = useStore(props.recovery.store);
   return <Scope key={recoveryState.controller.scopeKey} {...props} />;
 }
-function Scope({
-  recovery,
-  owner,
-  previewDocument,
-  onSignOut,
-  onDeleted,
-}: ScopeProps) {
+function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
   const recoveryState = useStore(recovery.store);
   const controller = recoveryState.controller;
   const state = useStore(controller.store);
@@ -164,29 +156,21 @@ function Scope({
   const [selection, setSelection] = useState<PreviewSelection>({
     kind: "profile",
   });
-  // Connecting a sign-in method returns to `/editor?account=…`. Show its
-  // outcome in the account menu and drop the parameters from the URL. A
-  // link started from the graph section returns there instead: success
-  // shows as the connected graph, and a failure as the section's alert.
-  const [linkReturn] = useState(() => {
-    if (typeof location === "undefined") return null;
-    const graph =
-      new URLSearchParams(location.search).get(GRAPH_LINK.param) ===
-      GRAPH_LINK.value;
-    const notice = linkReturnNotice(
-      location.search,
-      graph ? "GitHub" : undefined,
-    );
-    return notice && { notice, graph };
-  });
+  // A GitHub link started from the graph section returns to
+  // `/editor?account=…&github=link`: success shows as the connected graph,
+  // and a failure as the section's alert. Other links return to Settings.
+  const [graphReturn] = useState(() =>
+    typeof location !== "undefined" &&
+    new URLSearchParams(location.search).get(GRAPH_LINK.param) ===
+      GRAPH_LINK.value
+      ? linkReturnNotice(location.search, "GitHub")
+      : null,
+  );
+  // Cleared after the graph section's own effects have read the return.
   useEffect(() => {
-    if (linkReturn) clearLinkReturn();
-  }, [linkReturn]);
-  const linkNotice = linkReturn && !linkReturn.graph ? linkReturn.notice : null;
-  const githubNotice =
-    linkReturn?.graph && linkReturn.notice.kind === "error"
-      ? linkReturn.notice.text
-      : "";
+    if (graphReturn) clearLinkReturn();
+  }, [graphReturn]);
+  const githubNotice = graphReturn?.kind === "error" ? graphReturn.text : "";
   // Reload can restore a scroll offset from the last visit. The shell is the
   // viewport, so that offset would slide it up over the page background.
   useEffect(() => {
@@ -678,10 +662,6 @@ function Scope({
           <Account
             draft={draft}
             controller={controller}
-            recovery={recovery}
-            disabled={disabled}
-            linkNotice={linkNotice}
-            onDeleted={onDeleted}
             onSignOut={onSignOut ? () => void signOut() : undefined}
             signingOut={signingOut}
             onShortcuts={() => setHelp(true)}
@@ -882,10 +862,6 @@ function Scope({
               <Account
                 draft={draft}
                 controller={controller}
-                recovery={recovery}
-                disabled={disabled}
-                linkNotice={linkNotice}
-                onDeleted={onDeleted}
                 onSignOut={onSignOut ? () => void signOut() : undefined}
                 signingOut={signingOut}
                 onShortcuts={() => setHelp(true)}
@@ -982,10 +958,6 @@ function RailItems({
 function Account({
   draft,
   controller,
-  recovery,
-  disabled,
-  linkNotice,
-  onDeleted,
   onSignOut,
   signingOut,
   onShortcuts,
@@ -993,10 +965,6 @@ function Account({
 }: {
   draft: DraftDoc | null | undefined;
   controller: DraftController;
-  recovery: RecoveryCoordinator;
-  disabled: boolean;
-  linkNotice: ReturnType<typeof linkReturnNotice>;
-  onDeleted(): void;
   onSignOut: (() => void) | undefined;
   signingOut: boolean;
   onShortcuts(): void;
@@ -1005,13 +973,7 @@ function Account({
   const avatar = draft?.profile.avatar;
   const src = avatar ? privateImageUrl(avatar.assetId, "avatar") : null;
   const [open, setOpen] = useState(false);
-  // A link return opens the menu with its outcome. Opening after mount lets
-  // the editor's initial focus land first, so the menu keeps focus and stays
-  // open.
-  useEffect(() => {
-    if (linkNotice) setOpen(true);
-  }, [linkNotice]);
-  const [deleting, setDeleting] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   // An image that fails to load leaves the empty square, not a broken icon.
   const [failed, setFailed] = useState<string | null>(null);
   const image = (
@@ -1053,12 +1015,31 @@ function Account({
               )}
             </span>
           </div>
-          <SignInMethods
-            controller={controller}
-            disabled={disabled}
-            initialNotice={linkNotice}
-          />
           <div className="account-actions">
+            <a
+              className="wb-menu-item"
+              href={SETTINGS_PATH}
+              aria-disabled={leaving || undefined}
+              onClick={(event) => {
+                // A plain click saves first, as a reload would keep the
+                // input in local recovery. Other clicks open a new tab.
+                if (
+                  event.button !== 0 ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                )
+                  return;
+                event.preventDefault();
+                if (leaving) return;
+                setLeaving(true);
+                void leaveEditor(controller, SETTINGS_PATH);
+              }}
+            >
+              <Glyph name="user" size={16} />
+              Settings
+            </a>
             <button
               type="button"
               className="wb-menu-item"
@@ -1081,33 +1062,13 @@ function Account({
                 {signingOut ? "Signing out..." : "Sign out"}
               </button>
             )}
-            <button
-              type="button"
-              className="wb-menu-item"
-              data-danger=""
-              disabled={disabled}
-              onClick={() => {
-                setOpen(false);
-                setDeleting(true);
-              }}
-            >
-              <Glyph name="trash" size={16} />
-              Delete account
-            </button>
           </div>
         </div>
       </Popover>
-      {deleting && (
-        <AccountDeletionDialog
-          controller={controller}
-          recovery={recovery}
-          onCancel={() => setDeleting(false)}
-          onDeleted={onDeleted}
-        />
-      )}
     </span>
   );
 }
+const SETTINGS_PATH = "/editor/settings";
 
 const saveLabels = {
   loading: "Loading draft...",

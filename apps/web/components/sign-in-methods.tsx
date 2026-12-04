@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { type Provider, providerNames } from "../lib/auth-client";
-import type { DraftController } from "../lib/draft/controller";
 import { bumpGraphRevision } from "../lib/editor/github-graph";
 import {
   connectSignInMethod,
@@ -29,13 +28,13 @@ const failures = {
   failed: "We couldn't disconnect it. Check your connection and try again.",
 } as const;
 
-// The account menu's sign-in list (Figma 414:9669).
+// The Settings page's sign-in list (Figma 414:9669).
 export function SignInMethods({
-  controller,
+  ownerId,
   disabled,
   initialNotice,
 }: {
-  controller: DraftController;
+  ownerId: string;
   disabled: boolean;
   initialNotice: Notice | null;
 }) {
@@ -74,10 +73,7 @@ export function SignInMethods({
   async function disconnect(provider: Provider) {
     setBusy(true);
     setNotice(null);
-    const result = await disconnectSignInMethod(
-      controller.identity.ownerId,
-      provider,
-    );
+    const result = await disconnectSignInMethod(ownerId, provider);
     if (result === "disconnected") {
       // The server already withdrew the graph's access. The graph asks to
       // authorize again.

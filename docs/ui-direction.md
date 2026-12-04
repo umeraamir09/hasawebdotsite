@@ -45,7 +45,9 @@ The editor shell (top bar, rail, panel, canvas outline, Add section gallery and 
 
 - **Publish** opens a popover under the top bar's button (Figma `414:8373`). Opening it, or a new saved revision while it is open, reads the saved draft's issues without pausing edits. Issues are listed by their label, with the section and icon underneath, and each opens its control: content issues the Build editor, address and sharing issues the Share panel, theme and font issues the Style panel. While issues are listed the button turns grey and the top bar's Publish button shows their count. Clicking Publish still checks the draft on the server and lists what blocks it. Before the first Publish the popover holds the address field, and Enter reserves it. The button reads Publish, Publish changes, Publishing (with stepped Progress), or Try again, and a finished Publish shows "You're live" with Copy and Open until the popover closes or the draft changes.
 - **Share** shows the address card (the field before the first Publish; the host, status, Copy and Open after it), the link preview with Title and Description, the sharing image and Unpublish.
-- **The account menu** opens from the avatar with the owner's name and address, the sign-in methods, Sign out and Delete account. Sign out and Delete account are Menu items.
+- **The account menu** opens from the avatar with the owner's name and address, then Settings, Keyboard shortcuts and Sign out as Menu items. Settings saves pending input (or keeps it in local recovery, as a reload does) before it leaves the editor.
+
+**Settings** (`/editor/settings`) has no Figma frame. It uses the pixel look of the editor without the rail or dock: a Back to editor link and the title, then one column of surface cards, at most 640 px wide, for Connections (the sign-in methods), Contact inbox (the recipient controls the contact section's panel also shows) and Danger zone (Delete account, which opens the deletion dialog). The same column fills the width at 1023 px and below.
 
 The shell's own parts:
 

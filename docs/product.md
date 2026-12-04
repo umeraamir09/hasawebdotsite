@@ -263,11 +263,11 @@ Animated decorations autoplay unless the visitor requests reduced motion. Portfo
 ### 18. Return, manage access, unpublish, and delete
 
 - Owners returning before first editor entry resume onboarding. After first entry, they reopen their saved editor draft directly, edit any included capability, preview the result, and explicitly publish or republish. Onboarding does not rerun when required publication content is removed later.
-- Account settings show connected GitHub and Google providers. Owners can connect or disconnect providers after proving ownership, but must retain at least one usable sign-in method.
+- Account settings are a Settings page, opened from the editor's account menu. It lists connected GitHub and Google providers, the contact form's recipient and Delete account. Owners can connect or disconnect providers after proving ownership, but must retain at least one usable sign-in method.
 - Disconnecting GitHub removes its authorization and private activity access as described in the GitHub component rules. Owners can reconnect when they want to restore authorized capabilities.
 - Owners can sign out. Authentication failures and expired sessions offer a route back into the same account and portfolio.
 - Owners can unpublish their portfolio. This removes public access to the portfolio, case studies, and resume while retaining the draft and its published address claim. Owners can later republish at the same address.
-- Permanent account deletion requires explicit confirmation. It removes the public portfolio, draft content, stored uploads, and connected-account access. It releases a never-published reservation; a previously published address remains permanently unavailable. The confirmation explains the loss before deletion proceeds.
+- Permanent account deletion starts from Settings and requires explicit confirmation. It removes the public portfolio, draft content, stored uploads, and connected-account access. It releases a never-published reservation; a previously published address remains permanently unavailable. The confirmation explains the loss before deletion proceeds.
 
 ## Features deferred beyond the MVP (Out of Scope)
 

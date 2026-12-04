@@ -15,6 +15,7 @@ import { checkProjectControls } from "./editor/project-controls.mjs";
 import { checkPublicationControls } from "./editor/publication.mjs";
 import { checkPublishJourney } from "./editor/publish-journey.mjs";
 import { checkResumeJourney } from "./editor/resume.mjs";
+import { checkSettingsJourney } from "./editor/settings.mjs";
 import { checkSetupGuide } from "./editor/setup-guide.mjs";
 import { checkSharingJourney } from "./editor/sharing.mjs";
 import { checkSkillsControls } from "./editor/skills-controls.mjs";
@@ -61,6 +62,7 @@ const journeys = {
     checkContactRecipientJourney(editor.controls),
   "contact form": (editor) => checkContactFormJourney(editor.controls),
   "search and sharing": (editor) => checkSharingJourney(editor.controls),
+  settings: (editor) => checkSettingsJourney(editor.controls),
   "account deletion": (editor) => checkAccountDeletionJourney(editor.controls),
   "example portfolio": (editor) =>
     checkExamplePortfolioJourney(editor.controls),

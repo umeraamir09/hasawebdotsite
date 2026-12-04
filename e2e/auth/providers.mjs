@@ -13,8 +13,13 @@ export async function checkConnectedProviders({
   origin,
 }) {
   const returns = {
-    callbackURL: `${origin}/editor?account=connected`,
-    errorCallbackURL: `${origin}/editor?account=not-connected`,
+    callbackURL: `${origin}/editor/settings?account=connected`,
+    errorCallbackURL: `${origin}/editor/settings?account=not-connected`,
+  };
+  // A link from the editor's graph section returns there.
+  const graphReturns = {
+    callbackURL: `${origin}/editor?account=connected&github=link`,
+    errorCallbackURL: `${origin}/editor?account=not-connected&github=link`,
   };
   const beginLink = (provider, jar, body = returns) =>
     request("/api/auth/link-social", jar, { provider, ...body });
@@ -93,6 +98,21 @@ export async function checkConnectedProviders({
         { ...returns, callbackURL: `${origin}/auth/entry` },
         { ...returns, errorCallbackURL: `${origin}/sign-in?provider=github` },
         { ...returns, callbackURL: "https://evil.example/editor" },
+        // The account pair moved from the editor to Settings.
+        {
+          callbackURL: `${origin}/editor?account=connected`,
+          errorCallbackURL: `${origin}/editor?account=not-connected`,
+        },
+        {
+          callbackURL: graphReturns.callbackURL.replace(
+            "/editor?",
+            "/editor/settings?",
+          ),
+          errorCallbackURL: graphReturns.errorCallbackURL.replace(
+            "/editor?",
+            "/editor/settings?",
+          ),
+        },
       ])
         assert.equal((await beginLink("github", owner.jar, body)).status, 403);
       for (const body of [
@@ -118,14 +138,14 @@ export async function checkConnectedProviders({
           })
         ).headers.get("location"),
       );
-      assert.equal(`${denied.origin}${denied.pathname}`, `${origin}/editor`);
+      assert.equal(
+        `${denied.origin}${denied.pathname}`,
+        `${origin}/editor/settings`,
+      );
       assert.equal(denied.searchParams.get("account"), "not-connected");
       assert.equal(denied.searchParams.get("error"), "access_denied");
       // A link from the graph section keeps its marker on the way back.
-      const graphLink = await beginLink("github", owner.jar, {
-        callbackURL: `${returns.callbackURL}&github=link`,
-        errorCallbackURL: `${returns.errorCallbackURL}&github=link`,
-      });
+      const graphLink = await beginLink("github", owner.jar, graphReturns);
       const graphDenied = new URL(
         (
           await callback(
@@ -196,7 +216,7 @@ export async function checkConnectedProviders({
       const completed = await callback("github", owner.jar, url, "linkOther");
       assert.equal(
         completed.headers.get("location"),
-        `${origin}/editor?account=connected`,
+        `${origin}/editor/settings?account=connected`,
       );
       assert.deepEqual(await providers(owner.jar), {
         github: true,
@@ -238,7 +258,7 @@ export async function checkConnectedProviders({
         "account_already_linked_to_different_user",
       );
       const unverified = await link("github", second, "linkUnverified");
-      assert.equal(unverified.pathname, "/editor");
+      assert.equal(unverified.pathname, "/editor/settings");
       assert.equal(unverified.searchParams.get("account"), "not-connected");
       assert.deepEqual(await counts(), before);
 
@@ -250,7 +270,7 @@ export async function checkConnectedProviders({
         (
           await callback("github", firstJar, first.url, "linkThird")
         ).headers.get("location"),
-        `${origin}/editor?account=connected`,
+        `${origin}/editor/settings?account=connected`,
       );
       const duplicate = new URL(
         (
@@ -375,7 +395,7 @@ export async function checkConnectedProviders({
       const githubFirst = await login("github", "matchGithub");
       const before = await counts();
       const mismatch = await link("google", githubFirst, "linkFourth");
-      assert.equal(mismatch.pathname, "/editor");
+      assert.equal(mismatch.pathname, "/editor/settings");
       assert.equal(mismatch.searchParams.get("account"), "not-connected");
       assert.equal(mismatch.searchParams.get("error"), "email_does_not_match");
       assert.deepEqual(await counts(), before);

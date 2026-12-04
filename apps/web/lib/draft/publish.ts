@@ -48,8 +48,11 @@ const savedCommand = z.strictObject({
   operationId: z.string().uuid(),
   revision: z.number().int().nonnegative(),
 });
+// Publication routes need only the owner scope, so Settings can call them
+// without opening the draft.
+type OwnerScope = Pick<DraftController, "identity">;
 async function ownerPost(
-  controller: DraftController,
+  controller: OwnerScope,
   action: string,
   command: object,
   send: typeof fetch,
@@ -88,7 +91,7 @@ async function ownerPost(
 }
 /** Phase 48: reads the public state, or unpublishes after confirmation. */
 export async function siteRequest(
-  controller: DraftController,
+  controller: OwnerScope,
   action: "site" | "unpublish",
   send: typeof fetch = fetch,
 ): Promise<PublicationSite> {

@@ -3,7 +3,8 @@ import { type Provider, providerOrigins } from "./auth-client";
 
 // Connected sign-in providers in the editor (Phase 47). Listing and
 // disconnecting are owner routes; connecting starts the provider's OAuth flow
-// through the auth handler with the fixed editor returns.
+// through the auth handler with the fixed returns: Settings, or the editor's
+// graph section.
 
 export const LINK_RETURN_PARAM = "account";
 const methodsSchema = z.strictObject({
@@ -69,24 +70,25 @@ export async function disconnectSignInMethod(
 export const GRAPH_LINK = { param: "github", value: "link" } as const;
 
 /**
- * Starts the provider's OAuth flow; the provider returns to the editor. A
- * link from the graph returns to the graph section instead of the account
- * menu.
+ * Starts the provider's OAuth flow; the provider returns to Settings. A link
+ * from the graph returns to the editor's graph section instead.
  */
 export async function connectSignInMethod(
   provider: Provider,
   from: "account" | "graph" = "account",
 ) {
   const origin = window.location.origin;
-  const marker =
-    from === "graph" ? `&${GRAPH_LINK.param}=${GRAPH_LINK.value}` : "";
+  const back =
+    from === "graph"
+      ? { path: "/editor", marker: `&${GRAPH_LINK.param}=${GRAPH_LINK.value}` }
+      : { path: "/editor/settings", marker: "" };
   const response = await fetch("/api/auth/link-social", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       provider,
-      callbackURL: `${origin}/editor?${LINK_RETURN_PARAM}=connected${marker}`,
-      errorCallbackURL: `${origin}/editor?${LINK_RETURN_PARAM}=not-connected${marker}`,
+      callbackURL: `${origin}${back.path}?${LINK_RETURN_PARAM}=connected${back.marker}`,
+      errorCallbackURL: `${origin}${back.path}?${LINK_RETURN_PARAM}=not-connected${back.marker}`,
     }),
     signal: AbortSignal.timeout(15000),
   });
@@ -99,7 +101,8 @@ export async function connectSignInMethod(
 
 /**
  * The link-return parameters to keep when an owner still in setup is sent
- * from `/editor` to the guide, so the GitHub step can report the outcome.
+ * from `/editor` or `/editor/settings` to the guide, so the GitHub step can
+ * report the outcome.
  */
 export function linkReturnSearch(search: string) {
   const params = new URLSearchParams(search);

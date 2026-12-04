@@ -1,11 +1,49 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  connectSignInMethod,
   disconnectSignInMethod,
   linkReturnNotice,
   linkReturnSearch,
 } from "./sign-in-methods";
 
 describe("connected sign-in methods", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("returns account links to Settings and graph links to the editor", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("window", {
+      location: { origin: "https://hasaweb.site", assign },
+    });
+    const bodies: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        bodies.push(JSON.parse(String(init.body)));
+        return Response.json({ url: "https://github.com/login/oauth" });
+      }),
+    );
+    await connectSignInMethod("github");
+    await connectSignInMethod("github", "graph");
+    expect(bodies).toEqual([
+      {
+        provider: "github",
+        callbackURL: "https://hasaweb.site/editor/settings?account=connected",
+        errorCallbackURL:
+          "https://hasaweb.site/editor/settings?account=not-connected",
+      },
+      {
+        provider: "github",
+        callbackURL:
+          "https://hasaweb.site/editor?account=connected&github=link",
+        errorCallbackURL:
+          "https://hasaweb.site/editor?account=not-connected&github=link",
+      },
+    ]);
+    expect(assign).toHaveBeenCalledTimes(2);
+  });
+
   it("reads only the fixed link outcome and known error codes", () => {
     expect(linkReturnNotice("")).toBe(null);
     expect(linkReturnNotice("?github=consent")).toBe(null);

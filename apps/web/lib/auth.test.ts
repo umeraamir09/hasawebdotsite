@@ -117,10 +117,11 @@ describe("connecting another sign-in provider", () => {
       env,
     );
   const fixed = {
-    callbackURL: "https://hasaweb.site/editor?account=connected",
-    errorCallbackURL: "https://hasaweb.site/editor?account=not-connected",
+    callbackURL: "https://hasaweb.site/editor/settings?account=connected",
+    errorCallbackURL:
+      "https://hasaweb.site/editor/settings?account=not-connected",
   };
-  it("accepts only a provider with the fixed editor returns", async () => {
+  it("accepts only a provider with the fixed Settings returns", async () => {
     for (const body of [
       null,
       [],
@@ -157,6 +158,22 @@ describe("connecting another sign-in provider", () => {
       {
         callbackURL: fixed.callbackURL,
         errorCallbackURL: `${fixed.errorCallbackURL}&github=link`,
+      },
+      // The account pair moved to Settings; the editor keeps only the graph
+      // pair.
+      {
+        callbackURL: "https://hasaweb.site/editor?account=connected",
+        errorCallbackURL: "https://hasaweb.site/editor?account=not-connected",
+      },
+      {
+        callbackURL: "https://hasaweb.site/editor/settings?account=connected",
+        errorCallbackURL: "https://hasaweb.site/editor?account=not-connected",
+      },
+      {
+        callbackURL:
+          "https://hasaweb.site/editor/settings?account=connected&github=link",
+        errorCallbackURL:
+          "https://hasaweb.site/editor/settings?account=not-connected&github=link",
       },
       {},
     ])

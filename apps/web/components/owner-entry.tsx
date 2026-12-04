@@ -6,6 +6,7 @@ import { resolveAccountEntry, signOutOwner } from "../lib/auth-client";
 import type { RecoveryCoordinator } from "../lib/draft/recovery-coordinator";
 import { linkReturnSearch } from "../lib/sign-in-methods";
 import { AccountOpening } from "./account-opening";
+import { AccountSettings } from "./account-settings";
 import { Brand } from "./brand";
 import { EditorSession } from "./editor-session";
 import { SetupGuide } from "./setup-guide";
@@ -16,12 +17,13 @@ type Resolved = { kind: "setup" | "editor"; scope: Scope };
 // The editor's iframe preview document, registered by the web Worker.
 const editorPreview = "/editor/preview";
 
-// The controlled post-auth resolver, mounted at `/auth/entry` and `/editor`
-// once the Phase 42E gate is open. The persisted entry service decides:
-// owners without the permanent milestone get the guide at `/auth/entry`
-// (resuming saved progress, clamped by the server's required facts), and
-// entered owners always get the editor at `/editor`. Neither a URL nor
-// client state can choose the other side.
+// The controlled post-auth resolver, mounted at `/auth/entry`, `/editor` and
+// `/editor/settings` once the Phase 42E gate is open. The persisted entry
+// service decides: owners without the permanent milestone get the guide at
+// `/auth/entry` (resuming saved progress, clamped by the server's required
+// facts), and entered owners get the editor at `/editor` or Settings at
+// `/editor/settings`. Neither a URL nor client state can choose the other
+// side.
 export function OwnerEntry({
   route,
   send,
@@ -31,7 +33,7 @@ export function OwnerEntry({
   onEditorReady,
   navigate = (path) => window.location.replace(path),
 }: {
-  route: "entry" | "editor";
+  route: "entry" | "editor" | "settings";
   send?: typeof fetch;
   previewDocument?: string;
   onSignOut?: () => Promise<void>;
@@ -58,7 +60,7 @@ export function OwnerEntry({
           return;
         }
         const kind = current.entry.kind;
-        if (kind === "setup" && route === "editor") {
+        if (kind === "setup" && route !== "entry") {
           // Setup consent returns are resolved from saved progress, so no
           // marker needs to travel; the guide shows the saved step. A
           // sign-in link return keeps its outcome for the GitHub step.
@@ -99,6 +101,8 @@ export function OwnerEntry({
         onEntered={() => navigate("/editor")}
       />
     );
+  if (resolved?.kind === "editor" && route === "settings")
+    return <AccountSettings owner={resolved.scope} />;
   if (resolved?.kind === "editor")
     return (
       <EditorSession

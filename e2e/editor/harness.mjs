@@ -322,10 +322,13 @@ export async function createEditorHarness({
         url.pathname === "/empty"
           ? "<!doctype html><title>Prepare</title>"
           : shell(
-              // `/auth/entry` and `/editor` mount the production `OwnerEntry`
-              // resolver that the gated pages render (Phase 42E). `/guide`
-              // keeps the direct guide fixture of 42A–42D.
-              ["/auth/entry", "/editor"].includes(url.pathname)
+              // `/auth/entry`, `/editor` and `/editor/settings` mount the
+              // production `OwnerEntry` resolver that the gated pages render
+              // (Phase 42E). `/guide` keeps the direct guide fixture of
+              // 42A–42D.
+              ["/auth/entry", "/editor", "/editor/settings"].includes(
+                url.pathname,
+              )
                 ? "owner-entry-fixture"
                 : url.pathname.startsWith("/auth/recovery")
                   ? "auth-recovery-page-fixture"

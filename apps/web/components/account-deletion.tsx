@@ -8,7 +8,6 @@ import {
   finishAccountDeletion,
   requestAccountDeletion,
 } from "../lib/account-deletion";
-import type { DraftController } from "../lib/draft/controller";
 import { siteRequest } from "../lib/draft/publish";
 import { Brand } from "./brand";
 import { Button, Dialog } from "./workbench";
@@ -25,30 +24,36 @@ const failures: Record<Exclude<DeletionResult, "deleted">, string> = {
     "We couldn't delete your account. Nothing was deleted. Check your connection and try again.",
 };
 
-// The account menu's Delete account opens this confirmation. Keep my account
-// is the primary, focused choice; cancelling changes nothing.
+type Owner = { ownerId: string; portfolioId: string };
+
+// Settings' Delete account opens this confirmation. Keep my account is the
+// primary, focused choice; cancelling changes nothing. `held` is the saved
+// address reserved before the first Publish, and `recovery` is the open
+// draft's coordinator, disposed before the browser data goes.
 export function AccountDeletionDialog({
-  controller,
-  recovery,
+  owner,
+  held,
+  recovery = null,
   onCancel,
   onDeleted,
 }: {
-  controller: DraftController;
-  recovery: { dispose(): Promise<void> };
+  owner: Owner;
+  held: string | null;
+  recovery?: { dispose(): Promise<void> } | null;
   onCancel(): void;
   onDeleted(): void;
 }) {
   return (
     <DeletionDialog
-      controller={controller}
+      owner={owner}
+      held={held}
       onCancel={onCancel}
       onConfirm={async () => {
-        const ownerId = controller.identity.ownerId;
-        const result = await requestAccountDeletion(ownerId);
+        const result = await requestAccountDeletion(owner.ownerId);
         if (result !== "deleted") return failures[result];
         // The account is gone on the server. A local cleanup that cannot
         // finish here resumes from its marker on the next owner page.
-        await finishAccountDeletion(ownerId, recovery).catch(() => {});
+        await finishAccountDeletion(owner.ownerId, recovery).catch(() => {});
         onDeleted();
         return null;
       }}
@@ -57,23 +62,23 @@ export function AccountDeletionDialog({
 }
 
 function DeletionDialog({
-  controller,
+  owner,
+  held,
   onCancel,
   onConfirm,
 }: {
-  controller: DraftController;
+  owner: Owner;
+  held: string | null;
   onCancel(): void;
   onConfirm(): Promise<string | null>;
 }) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [site, setSite] = useState<PublicationSite | null>(null);
-  // The saved address mirror names a held reservation before first Publish.
-  const held =
-    controller.store.getState().confirmed?.draft.requestedSubdomain ?? null;
+  const { ownerId, portfolioId } = owner;
   useEffect(() => {
     let active = true;
-    siteRequest(controller, "site")
+    siteRequest({ identity: { ownerId, portfolioId } }, "site")
       .then((value) => {
         if (active) setSite(value);
       })
@@ -81,7 +86,7 @@ function DeletionDialog({
     return () => {
       active = false;
     };
-  }, [controller]);
+  }, [ownerId, portfolioId]);
   const host = site?.url ? new URL(site.url).host : null;
   const published = site?.status === "published" && host;
   const claimed =

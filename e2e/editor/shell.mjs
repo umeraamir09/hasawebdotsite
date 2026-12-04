@@ -222,6 +222,19 @@ export async function openAccount(page) {
   return menu;
 }
 
+// Leaves the editor for Settings through the account menu and waits for its
+// sections.
+export async function openSettings(page) {
+  await (await openAccount(page))
+    .getByRole("link", { name: "Settings", exact: true })
+    .click();
+  await page.waitForURL(/\/editor\/settings$/);
+  await page
+    .getByRole("heading", { name: "Connections", exact: true })
+    .waitFor();
+  return page;
+}
+
 // Opens a list row's menu (grip, title, chevron, menu) and chooses an item.
 // `scope` is the row, or anything that holds the row titled `label`.
 export async function itemAction(scope, name, label) {

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import {
   addSection,
-  openAccount,
   openChecklist,
   openPanel,
+  openSettings,
   outline,
 } from "./shell.mjs";
 
@@ -1309,8 +1309,8 @@ export async function checkGitHubGraphJourney({
         assert.equal(await total(), 7);
         github.state.calls.length = 0;
 
-        // Both methods are listed; either can be disconnected.
-        await openAccount(page);
+        // Both methods are listed in Settings; either can be disconnected.
+        await openSettings(page);
         const methods = page.getByRole("region", {
           name: "Connected sign-in methods",
           exact: true,
@@ -1355,7 +1355,6 @@ export async function checkGitHubGraphJourney({
           ),
         );
         // The draft keeps its account; the graph asks to authorize again.
-        await flush();
         assert.equal(
           (await savedDraft()).components.find((item) => item.type === "github")
             .data.includePrivate,
@@ -1376,7 +1375,7 @@ export async function checkGitHubGraphJourney({
           .getByText("Keep at least one sign-in method connected.")
           .waitFor();
 
-        // Connect leaves for the provider with the fixed editor returns.
+        // Connect leaves for the provider with the fixed Settings returns.
         // Completing the link (OAuth state, ownership, account rules) is
         // covered by the auth project's provider fixtures.
         await page.route("https://github.com/o/authorize**", (route) =>
@@ -1395,20 +1394,19 @@ export async function checkGitHubGraphJourney({
         assert.equal(authorizeUrl.searchParams.get("provider"), "github");
         assert.equal(
           authorizeUrl.searchParams.get("cb"),
-          `${editorOrigin}/editor?account=connected`,
+          `${editorOrigin}/editor/settings?account=connected`,
         );
         assert.equal(
           authorizeUrl.searchParams.get("err"),
-          `${editorOrigin}/editor?account=not-connected`,
+          `${editorOrigin}/editor/settings?account=not-connected`,
         );
         await page.unroute("https://github.com/o/authorize**");
 
-        // A cancelled return opens the settings panel with the outcome and
-        // drops the parameters; nothing is connected.
+        // A cancelled return shows the outcome in Connections and drops the
+        // parameters; nothing is connected.
         await page.goto(
-          `${editorOrigin}/editor?account=not-connected&error=access_denied`,
+          `${editorOrigin}/editor/settings?account=not-connected&error=access_denied`,
         );
-        await page.waitForFunction(() => window.editorFixture?.ready);
         await methods
           .getByRole("alert")
           .getByText("Connecting was cancelled. Nothing changed.")
@@ -1421,14 +1419,16 @@ export async function checkGitHubGraphJourney({
         // Reconnected sign-in restores nothing by itself: the graph needs new
         // consent, which proceeds because the cleanup finished.
         await link("github", github.issueSignInToken("Signin-Owner"));
-        await page.goto(`${editorOrigin}/editor?account=connected`);
-        await page.waitForFunction(() => window.editorFixture?.ready);
+        await page.goto(`${editorOrigin}/editor/settings?account=connected`);
         await methods
           .getByRole("status")
           .getByText(/Sign-in method connected/)
           .waitFor();
         await row("github").getByText("Connected", { exact: true }).waitFor();
         assert.equal(new URL(page.url()).search, "");
+        await page.getByRole("link", { name: "Back to editor" }).click();
+        await page.waitForURL(/\/editor$/);
+        await page.waitForFunction(() => window.editorFixture?.ready);
         await page.getByRole("button", { name: "Build", exact: true }).click();
         await (await outline(page))
           .getByRole("button", { name: "GitHub activity", exact: true })

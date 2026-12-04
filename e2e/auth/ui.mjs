@@ -201,6 +201,17 @@ export async function checkAuthUi({
       (await fetch(`http://127.0.0.1:${port}/editor/preview`)).status,
       404,
     );
+    // Settings has no closed-gate shell of its own: it sends the visitor to
+    // `/editor`.
+    const settings = await fetch(`http://127.0.0.1:${port}/editor/settings`, {
+      redirect: "manual",
+    });
+    assert.equal(settings.status, 307);
+    assert.equal(
+      new URL(settings.headers.get("location"), `http://127.0.0.1:${port}`)
+        .pathname,
+      "/editor",
+    );
     const bindingOrigin = `http://127.0.0.1:${port}`;
     const signature = createHmac(
       "sha256",

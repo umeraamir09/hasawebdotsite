@@ -27,8 +27,8 @@ export { providerPhotoUrl } from "./provider-photo";
  */
 export const LINK_RETURNS = [
   {
-    connected: "/editor?account=connected",
-    failed: "/editor?account=not-connected",
+    connected: "/editor/settings?account=connected",
+    failed: "/editor/settings?account=not-connected",
   },
   {
     connected: "/editor?account=connected&github=link",

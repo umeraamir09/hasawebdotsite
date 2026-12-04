@@ -68,8 +68,10 @@ function SectionFields({
     return (
       <ContactControls
         key={controller.scopeKey}
-        controller={controller}
-        disabled={disabled}
+        ownerId={controller.identity.ownerId}
+        disabled={
+          disabled || state.suspended || state.error === "owner_changed"
+        }
       />
     );
   if (component.type === "text")

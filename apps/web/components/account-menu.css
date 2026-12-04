@@ -141,3 +141,6 @@
   font-weight: 400;
   text-transform: uppercase;
 }
+.account-actions a.wb-menu-item {
+  text-decoration: none;
+}
