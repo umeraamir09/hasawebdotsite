@@ -916,16 +916,93 @@ main:focus {
   margin: 0;
   padding-inline-start: 24px;
 }
-.pf-rich-text .pf-image {
-  border-radius: 12px;
+.pf-figure {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.pf-figure .pf-image {
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+}
+.pf-figure figcaption {
+  color: var(--pf-muted);
+  font-size: 0.75rem;
+  line-height: 18px;
 }
 .pf-page-nav {
   margin-bottom: -16px;
 }
 .pf-page-nav .pf-page-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--pf-muted);
   font-size: 0.875rem;
   font-weight: 500;
+}
+.pf-page-nav .pf-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Case study page (Figma 526:12490): the project heads it, its cover
+   follows, and the story reads in a narrower column. */
+.pf-section:has(> .pf-case-head) {
+  gap: 32px;
+}
+.pf-case-head {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  max-width: 720px;
+}
+.pf-case-head h1 {
+  margin: 0;
+  font-size: 2.25rem;
+  line-height: 42px;
+}
+.pf-case-head > p:not(.pf-caption) {
+  margin: 0;
+  color: var(--pf-muted);
+  line-height: 25px;
+}
+.pf-case-head > .pf-caption {
+  margin: 8px 0 -8px;
+}
+.pf-case-head > .pf-links {
+  gap: 8px;
+  padding-top: 8px;
+}
+.pf-case-cover .pf-image {
+  aspect-ratio: 16 / 9;
+  border: 2px dashed var(--pf-border);
+  border-radius: 20px;
+}
+.pf-case-head ~ .pf-rich-text {
+  gap: 20px;
+  max-width: 720px;
+}
+.pf-case-head ~ .pf-rich-text h3 {
+  margin-top: 12px;
+  font-size: 1.75rem;
+  line-height: 34px;
+}
+.pf-case-head ~ .pf-rich-text h4 {
+  margin-top: 8px;
+  font-size: 1.375rem;
+  line-height: 28px;
+  font-weight: 500;
+}
+@media (max-width: 640px) {
+  .pf-case-head h1 {
+    font-size: 1.75rem;
+    line-height: 34px;
+  }
+  .pf-case-head ~ .pf-rich-text h3 {
+    font-size: 1.375rem;
+    line-height: 28px;
+  }
 }
 
 /* Contact */
