@@ -2,10 +2,12 @@
 import type { RichFieldEditor } from "@hasaweb/components/browser";
 import {
   type CaseStudyDocument,
+  caseStudyRichTextContentSchema,
   type RichTextDocument,
   richTextContentSchema,
 } from "@hasaweb/schema";
 import type { Editor } from "@tiptap/core";
+import { NodeSelection } from "@tiptap/pm/state";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   canonicalDocument,
@@ -393,5 +395,138 @@ describe("canvas rich text", () => {
         type: "doc",
       }),
     ).toBe(canonicalDocument(paragraph("a")));
+  });
+
+  describe("case study images", () => {
+    const first = "11111111-1111-4111-8111-111111111111";
+    const second = "22222222-2222-4222-8222-222222222222";
+    const png = () => new File(["png"], "shot.png", { type: "image/png" });
+    const pasteFile = (file: File) => {
+      const { view } = editorOf();
+      const event = new Event("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "clipboardData", {
+        value: { files: [file], types: ["Files"], getData: () => "" },
+      });
+      view.dom.dispatchEvent(event);
+    };
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const body = (): CaseStudyDocument => ({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "One" }] },
+        { type: "image", attrs: { assetId: first, alt: "Before" } },
+        { type: "paragraph", content: [{ type: "text", text: "Two" }] },
+      ],
+    });
+    const proposed = () =>
+      caseStudyRichTextContentSchema.parse(changes.at(-1)).content;
+    // Selects the image in the second block and shows its panel.
+    const selectImage = () => {
+      const editor = editorOf() as unknown as Editor;
+      const pos = editor.state.doc.child(0).nodeSize;
+      editor.view.dispatch(
+        editor.state.tr.setSelection(
+          NodeSelection.create(editor.state.doc, pos),
+        ),
+      );
+      // Focus shows the format bar for this body.
+      editor.view.dom.dispatchEvent(new FocusEvent("focus"));
+      const panel = document.querySelector<HTMLElement>(".hw-format-image");
+      if (!panel || panel.hidden) throw new Error("Image panel hidden");
+      return panel;
+    };
+    const button = (panel: HTMLElement, name: string) => {
+      const found = [...panel.querySelectorAll("button")].find(
+        (item) => item.textContent === name,
+      );
+      if (!found) throw new Error(`No ${name} button`);
+      return found;
+    };
+
+    it("puts an uploaded image after the block at the caret", async () => {
+      const upload = vi.fn(async () => second);
+      mount(body(), { upload });
+      (editorOf() as unknown as Editor).commands.setTextSelection(2);
+      pasteFile(png());
+      await settle();
+      expect(upload).toHaveBeenCalledOnce();
+      expect(proposed().map((node) => node.type)).toEqual([
+        "paragraph",
+        "image",
+        "image",
+        "paragraph",
+      ]);
+      expect(proposed()[1]).toEqual({
+        type: "image",
+        attrs: { assetId: second, alt: "" },
+      });
+    });
+
+    it("takes no files in a text section and no images from HTML", async () => {
+      const upload = vi.fn(async () => second);
+      mount(paragraph("Text"));
+      pasteFile(png());
+      await settle();
+      expect(changes).toEqual([]);
+      field.destroy();
+      mount(body(), { upload });
+      paste({ "text/html": `<p>Hi</p><img src="https://evil.example/x.png">` });
+      expect(upload).not.toHaveBeenCalled();
+      expect(proposed().filter((node) => node.type === "image")).toHaveLength(
+        1,
+      );
+    });
+
+    it("edits, replaces and removes the selected image in place", async () => {
+      const upload = vi.fn(async () => second);
+      mount(body(), { upload });
+      const panel = selectImage();
+      const alt = panel.querySelector("input");
+      if (!alt) throw new Error("No description field");
+      expect(alt.value).toBe("Before");
+      alt.value = "The mixer";
+      alt.dispatchEvent(new Event("input"));
+      expect(proposed()[1]).toEqual({
+        type: "image",
+        attrs: { assetId: first, alt: "The mixer" },
+      });
+
+      const picker = document.querySelector<HTMLInputElement>(
+        ".hw-format input[type=file]",
+      );
+      if (!picker) throw new Error("No file picker");
+      picker.click = () => {};
+      button(panel, "Replace image").click();
+      Object.defineProperty(picker, "files", {
+        value: [png()],
+        configurable: true,
+      });
+      picker.dispatchEvent(new Event("change"));
+      await settle();
+      expect(proposed()[1]).toEqual({
+        type: "image",
+        attrs: { assetId: second, alt: "The mixer" },
+      });
+
+      button(selectImage(), "Remove image").click();
+      expect(proposed().map((node) => node.type)).toEqual([
+        "paragraph",
+        "paragraph",
+      ]);
+    });
+  });
+
+  it("checks a case study body against the schema that takes images", () => {
+    const withImage = {
+      type: "doc",
+      content: [
+        {
+          type: "image",
+          attrs: { assetId: "11111111-1111-4111-8111-111111111111", alt: "" },
+        },
+      ],
+    };
+    expect(canonicalDocument(withImage)).toBeNull();
+    expect(canonicalDocument(withImage, true)).toBe(JSON.stringify(withImage));
   });
 });
