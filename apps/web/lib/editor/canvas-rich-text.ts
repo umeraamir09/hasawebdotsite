@@ -13,6 +13,7 @@ import {
   safeLinkSchema,
 } from "@hasaweb/schema";
 import { Editor, Extension, type JSONContent } from "@tiptap/core";
+import { type ResolvedPos, Slice } from "@tiptap/pm/model";
 import { Marked } from "marked";
 import { richTextExtensions } from "../rich-text/extensions";
 import { type FormatIconName, formatIcon } from "./format-icons";
@@ -50,6 +51,28 @@ export function markdownToHtml(text: string): string {
   return markdown.parse(text, { async: false });
 }
 
+/**
+ * A copied line pastes into the line at the caret, as text does in any
+ * editor, instead of as a block of its own. A whole-line copy is one closed
+ * textblock, often with the empty start of the next one. A heading pasted
+ * on an empty line stays a heading.
+ */
+export function pasteInline(slice: Slice, $from: ResolvedPos): Slice {
+  let content = slice.content;
+  const last = content.lastChild;
+  if (content.childCount === 2 && last?.isTextblock && !last.content.size)
+    content = content.cut(0, content.size - last.nodeSize);
+  const block = content.firstChild;
+  if (
+    content.childCount !== 1 ||
+    !block?.isTextblock ||
+    !$from.parent.isTextblock ||
+    (block.type !== $from.parent.type && !$from.parent.content.size)
+  )
+    return slice;
+  return new Slice(content, 1, 1);
+}
+
 /** A document in the schema's key order, for comparison, or null. */
 export function canonicalDocument(value: unknown): string | null {
   const parsed = richTextContentSchema.safeParse(value);
@@ -72,7 +95,6 @@ function hinted(label: string, hint: string) {
   return `${label}  ${keys.trim()}`;
 }
 const LINK_INVALID = "Use a complete http://, https:// or mailto: destination.";
-const LINK_EMPTY = "Select the text to link first.";
 
 type Toolbar = ReturnType<typeof createToolbar>;
 let shared: Toolbar | null = null;
@@ -124,7 +146,7 @@ function createToolbar(document: Document) {
     block,
     element: button(block.label, block.icon, block.hint, () =>
       block.level
-        ? chain().setHeading({ level: block.level }).run()
+        ? chain().toggleHeading({ level: block.level }).run()
         : chain().setParagraph().run(),
     ),
   }));
@@ -206,9 +228,17 @@ function createToolbar(document: Document) {
     if (!editor) return;
     const parsed = safeLinkSchema.safeParse(input.value.trim());
     if (!parsed.success) return fail(LINK_INVALID);
+    // With nothing selected, the destination itself becomes the linked text.
     if (editor.state.selection.empty && !editor.isActive("link"))
-      return fail(LINK_EMPTY);
-    chain().extendMarkRange("link").setLink({ href: parsed.data }).run();
+      chain()
+        .insertContent({
+          type: "text",
+          text: parsed.data,
+          marks: [{ type: "link", attrs: { href: parsed.data } }],
+        })
+        .unsetMark("link")
+        .run();
+    else chain().extendMarkRange("link").setLink({ href: parsed.data }).run();
     closeLink(false);
   }
   apply.addEventListener("click", applyLink);
@@ -251,8 +281,17 @@ function createToolbar(document: Document) {
       String(editor.isActive("orderedList")),
     );
     link.setAttribute("aria-pressed", String(editor.isActive("link")));
-    for (const item of tools.querySelectorAll("button"))
-      item.disabled = !editor.isEditable;
+    // A tool that cannot apply here, such as a heading inside a list, is off.
+    const can = editor.can();
+    for (const { block, element } of blocks)
+      element.disabled = block.level
+        ? !can.toggleHeading({ level: block.level })
+        : !can.setParagraph();
+    bullets.disabled = !can.toggleBulletList();
+    numbers.disabled = !can.toggleOrderedList();
+    if (!editor.isEditable)
+      for (const item of tools.querySelectorAll("button")) item.disabled = true;
+    else for (const item of [bold, italic, link]) item.disabled = false;
     place();
   }
   // Docked at the bottom centre of what the owner can see of the canvas, so
@@ -301,6 +340,7 @@ function createToolbar(document: Document) {
 export const mountRichField: MountRichField = (options) => {
   const page = options.host.ownerDocument;
   shared ??= createToolbar(page);
+  if (!shared.element.isConnected) page.body.appendChild(shared.element);
   const toolbar = shared;
   let model = options.document;
   // A change from inside the editor is waiting for the draft history's
@@ -377,9 +417,23 @@ export const mountRichField: MountRichField = (options) => {
       },
       // Files never upload from a text section's body.
       handleDrop: (_view, event) => Boolean(event.dataTransfer?.files.length),
+      transformPasted: (slice, view) =>
+        pasteInline(slice, view.state.selection.$from),
       handlePaste: (view, event) => {
         const data = event.clipboardData;
         if (!data || data.files.length) return true;
+        // A link pasted over selected words links them.
+        const { from, to, empty } = view.state.selection;
+        const href = safeLinkSchema.safeParse(
+          data.getData("text/plain").trim(),
+        );
+        const link = view.state.schema.marks.link;
+        if (!empty && link && href.success && !/\s/.test(href.data)) {
+          view.dispatch(
+            view.state.tr.addMark(from, to, link.create({ href: href.data })),
+          );
+          return true;
+        }
         // HTML parses through the schema as it is.
         if (data.types.includes("text/html")) return false;
         const text = data.getData("text/plain");

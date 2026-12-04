@@ -233,6 +233,78 @@ describe("canvas rich text", () => {
     expect(text).not.toMatch(/javascript:|onclick|onerror|style|"image"/);
   });
 
+  it.each([
+    ["a whole copied line", '<p data-pm-slice="0 0 []">again </p>'],
+    [
+      "a line copied with the start of the next",
+      '<p data-pm-slice="0 1 []">again </p><p></p>',
+    ],
+  ])("pastes %s into the line at the caret", (_name, html) => {
+    mount(paragraph("Hello world"));
+    const editor = (field.dom as HTMLElement & { editor: Editor }).editor;
+    editor.commands.setTextSelection(7);
+    paste({ "text/html": html });
+    expect(stored()).toEqual(paragraph("Hello again world"));
+  });
+
+  it("pastes one line of markdown into the line at the caret", () => {
+    mount(paragraph("Hello "));
+    const editor = (field.dom as HTMLElement & { editor: Editor }).editor;
+    editor.commands.setTextSelection(7);
+    paste({ "text/plain": "again" });
+    expect(stored()).toEqual(paragraph("Hello again"));
+  });
+
+  it("links selected words when a link is pasted over them", () => {
+    mount(paragraph("Read the docs"));
+    const editor = (field.dom as HTMLElement & { editor: Editor }).editor;
+    editor.commands.setTextSelection({ from: 10, to: 14 });
+    paste({ "text/plain": " https://example.com/docs " });
+    expect(stored().content[0]).toEqual({
+      type: "paragraph",
+      content: [
+        { type: "text", text: "Read the " },
+        {
+          type: "text",
+          text: "docs",
+          marks: [
+            { type: "link", attrs: { href: "https://example.com/docs" } },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("inserts the destination as linked text when nothing is selected", () => {
+    mount(paragraph("See "));
+    const { view } = editorOf();
+    view.focus();
+    const editor = (field.dom as HTMLElement & { editor: Editor }).editor;
+    editor.commands.setTextSelection(5);
+    view.dom.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }),
+    );
+    const input = document.querySelector<HTMLInputElement>(
+      ".hw-format-link input",
+    );
+    if (!input) throw new Error("No link form");
+    input.value = "mailto:owner@example.com";
+    document.querySelector<HTMLButtonElement>(".hw-format-link-apply")?.click();
+    expect(stored().content[0]).toEqual({
+      type: "paragraph",
+      content: [
+        { type: "text", text: "See " },
+        {
+          type: "text",
+          text: "mailto:owner@example.com",
+          marks: [
+            { type: "link", attrs: { href: "mailto:owner@example.com" } },
+          ],
+        },
+      ],
+    });
+  });
+
   it("keeps markdown escaped as HTML text", () => {
     expect(markdownToHtml("<b>x</b>")).not.toContain("<b>");
   });
