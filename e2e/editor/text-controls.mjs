@@ -194,13 +194,30 @@ export async function checkTextControls({ getPage, boot, sql, run, evidence }) {
       );
       await input.press("Control+Shift+z");
       await input.locator("p", { hasText: /end more$/ }).waitFor();
+      // An undo from the page reaches the body after the owner leaves it.
+      await input.press("Escape");
+      await (await outline(page))
+        .getByRole("button", { name: "My approach", exact: true })
+        .press("Control+z");
+      await input.locator("p", { hasText: /end$/ }).waitFor();
+      await (await outline(page))
+        .getByRole("button", { name: "My approach", exact: true })
+        .press("Control+Shift+z");
+      await input.locator("p", { hasText: /end more$/ }).waitFor();
 
       // Reload shows the saved body, with the published page's tags.
       await flush(page);
       await page.reload();
       await page.waitForFunction(() => window.editorFixture?.ready);
+      // The first click puts the caret where it lands, not at the end.
+      await canvasFrame(page)
+        .locator(`[data-component-id="${id}"] [data-rich-view] h3`)
+        .click({ position: { x: 2, y: 4 } });
       input = await canvasBody(page, { section: id });
-      await input.locator("h3", { hasText: "How I work" }).waitFor();
+      await input.press("Z");
+      await input.locator("h3", { hasText: /^ZHow I work$/ }).waitFor();
+      await input.press("Backspace");
+      await input.locator("h3", { hasText: /^How I work$/ }).waitFor();
       assert.equal(
         await input.locator("ol").first().getAttribute("start"),
         "3",
