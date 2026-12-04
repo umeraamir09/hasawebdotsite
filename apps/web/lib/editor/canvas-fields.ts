@@ -2,14 +2,17 @@ import {
   type CanvasField,
   type CanvasFieldIssue,
   FIELD_TEXT_MAX,
+  RICH_TEXT_JSON_MAX,
 } from "@hasaweb/components/browser";
 import {
   canvasFieldSchema,
   entryField,
+  isRichField,
   profileField,
+  sectionBodyField,
   sectionTitleField,
 } from "@hasaweb/components/editable";
-import { BIO_MAX, type DraftDoc } from "@hasaweb/schema";
+import { BIO_MAX, type DraftDoc, emptyRichText } from "@hasaweb/schema";
 import type { DraftController } from "../draft/controller";
 import type { DraftState, FieldPath } from "../draft/types";
 import { editEditorField, UNFINISHED_INPUT } from "./fields";
@@ -22,8 +25,8 @@ const ENTRY_FIELDS: Partial<Record<string, ReadonlySet<string>>> = {
 
 /**
  * The draft field a canvas field names, or null. This is the allowlist for
- * the preview's `edit` messages: only the plain text fields the canvas shows,
- * on a section and entry that exist in this draft and have that field.
+ * the preview's `edit` messages: only the text fields the canvas shows, on a
+ * section and entry that exist in this draft and have that field.
  */
 export function canvasDraftField(
   draft: DraftDoc,
@@ -38,9 +41,9 @@ export function canvasDraftField(
   const [, componentId, part, entryId, key] = parts;
   const component = draft.components.find((item) => item.id === componentId);
   if (!component || !componentId) return null;
-  if (part === "title" && parts.length === 3)
+  if ((part === "title" || part === "body") && parts.length === 3)
     return component.type === "text"
-      ? ["components", { id: componentId }, "data", "title"]
+      ? ["components", { id: componentId }, "data", part]
       : null;
   if (
     !entryId ||
@@ -78,6 +81,8 @@ export function canvasFieldOf(
   ) {
     if (path.length === 4 && collection === "title")
       field = sectionTitleField(component.id);
+    else if (path.length === 4 && collection === "body")
+      field = sectionBodyField(component.id);
     else if (
       path.length === 6 &&
       collection === "entries" &&
@@ -105,7 +110,16 @@ export function canvasFieldIssues(state: DraftState): CanvasFieldIssue[] {
   const issues: CanvasFieldIssue[] = [];
   for (const input of Object.values(state.inputs)) {
     const path = canvasFieldOf(draft, input.path);
-    if (path && typeof input.value === "string")
+    if (!path) continue;
+    if (isRichField(path)) {
+      // A body goes whole or not at all: clipped JSON would not parse.
+      const value = JSON.stringify(input.value);
+      issues.push({
+        path,
+        message: UNFINISHED_INPUT,
+        ...(value.length <= RICH_TEXT_JSON_MAX ? { value } : {}),
+      });
+    } else if (typeof input.value === "string")
       issues.push({
         path,
         message: UNFINISHED_INPUT,
@@ -124,9 +138,10 @@ export function canvasFieldIssues(state: DraftState): CanvasFieldIssue[] {
 }
 
 /**
- * Applies a canvas field's proposed text through the controller, which runs
- * the schema, the byte budget, history and autosave. Returns the draft field
- * it changed, or null when the field is not on the allowlist.
+ * Applies a canvas field's proposed value through the controller, which runs
+ * the schema, the byte budget, history and autosave. A body arrives as JSON.
+ * Returns the draft field it changed, or null when the field is not on the
+ * allowlist or the body is not JSON.
  */
 export function applyCanvasEdit(
   controller: DraftController,
@@ -135,7 +150,35 @@ export function applyCanvasEdit(
 ): FieldPath | null {
   const draft = controller.store.getState().working;
   const field = draft ? canvasDraftField(draft, path) : null;
-  if (!field) return null;
-  editEditorField(controller, field, value);
+  if (!draft || !field) return null;
+  let proposed: unknown = value;
+  if (isRichField(path as CanvasField)) {
+    try {
+      proposed = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  const [, component, , key] = field;
+  const sampleText =
+    typeof component === "object" &&
+    draft.samples[`components.${component.id}`] !== undefined &&
+    draft.components.find((item) => item.id === component.id)?.type === "text";
+  if (!sampleText || typeof component !== "object") {
+    editEditorField(controller, field, proposed);
+    return field;
+  }
+  // The canvas shows an untouched sample text section as empty fields.
+  // Typing in one accepts the section with the other field empty, in the
+  // same history step.
+  if (!controller.edit(field, proposed)) return field;
+  const next = structuredClone(controller.store.getState().working);
+  const section = next?.components.find((item) => item.id === component.id);
+  if (next && section?.type === "text") {
+    if (key === "title") section.data.body = emptyRichText();
+    else section.data.title = "";
+    delete next.samples[`components.${component.id}`];
+    controller.update(next);
+  }
   return field;
 }

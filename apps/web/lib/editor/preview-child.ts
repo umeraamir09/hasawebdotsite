@@ -133,6 +133,9 @@ export async function openEditorPreview(root: HTMLElement) {
         identity,
         overlay: createEditorOverlay,
         editing,
+        // TipTap loads only when a text section's body first takes focus.
+        loadRich: () =>
+          import("./canvas-rich-text").then((module) => module.mountRichField),
       });
       const stopPaint = watchResumeSheets(root);
       stopMount = () => {

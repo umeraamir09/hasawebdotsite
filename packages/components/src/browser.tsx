@@ -288,7 +288,12 @@ export function mountPreviewPage(
   );
 }
 export type { CanvasField } from "./editable";
-export type { CanvasFieldIssue } from "./preview-fields";
+export type {
+  CanvasFieldIssue,
+  MountRichField,
+  RichFieldEditor,
+  RichFieldLoader,
+} from "./preview-fields";
 export type {
   PreviewAction,
   PreviewIdentity,
@@ -303,4 +308,5 @@ export {
   attachPreviewReceiver as attachPreviewBridge,
   connectPreviewBridge,
   FIELD_TEXT_MAX,
+  RICH_TEXT_JSON_MAX,
 } from "./preview-transport";

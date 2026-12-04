@@ -5,7 +5,7 @@ import {
   type RichList,
   type RichTextDocument,
 } from "@hasaweb/schema";
-import { type ReactNode, useContext } from "react";
+import { type ReactNode, useContext, useLayoutEffect, useRef } from "react";
 import { AssetImage } from "./asset";
 import { PortfolioAvatar } from "./avatar";
 import { CONTACT_SOURCE_PATH } from "./contact";
@@ -16,6 +16,7 @@ import {
   entryField,
   type FieldEditing,
   profileField,
+  sectionBodyField,
   sectionTitleField,
 } from "./editable";
 import { PortfolioFrame } from "./frames";
@@ -336,6 +337,55 @@ export function RichText({
     </div>
   );
 }
+const hasRichContent = (document: RichTextDocument) =>
+  document.content.some(
+    (node) =>
+      node.type === "bulletList" ||
+      node.type === "orderedList" ||
+      node.content?.some((text) => text.text.trim()),
+  );
+
+// A text section's body in the editor's canvas. React owns only the static
+// view. The canvas mounts its editor in a host it adds after that view, so a
+// model update never re-renders the text under the caret.
+function EditableRichText({
+  editing,
+  componentId,
+  document,
+}: {
+  editing: FieldEditing;
+  componentId: string;
+  document: RichTextDocument;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (ref.current) editing.rich(ref.current, document);
+  });
+  return (
+    <div
+      ref={ref}
+      className="pf-rich-field"
+      data-rich-field={sectionBodyField(componentId)}
+    >
+      {/* biome-ignore lint/a11y/useSemanticElements: the body is the portfolio's own markup, edited in place. */}
+      <div
+        className="pf-rich-text"
+        role="textbox"
+        tabIndex={0}
+        aria-label="Section body"
+        aria-multiline="true"
+        data-rich-view=""
+        data-placeholder="Section body"
+        data-empty={hasRichContent(document) ? undefined : ""}
+      >
+        {document.content.map((node, index) => (
+          <RichNodeView key={index} node={node} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function PortfolioProfile({ profile }: { profile: ProfileModel }) {
   const editing = useContext(EditingContext) !== null;
   const resume = profile.resume?.state === "ready";
@@ -703,6 +753,7 @@ function SectionContent({
 }: {
   component: ComponentModel;
 }): ReactNode {
+  const editing = useContext(EditingContext);
   switch (component.type) {
     case "projects":
       return (
@@ -783,12 +834,13 @@ function SectionContent({
               fallback="Untitled section"
             />
           </h2>
-          {component.data.body.content.some(
-            (node) =>
-              node.type === "bulletList" ||
-              node.type === "orderedList" ||
-              node.content?.some((text) => text.text.trim()),
-          ) ? (
+          {editing ? (
+            <EditableRichText
+              editing={editing}
+              componentId={component.id}
+              document={component.data.body}
+            />
+          ) : hasRichContent(component.data.body) ? (
             <RichText document={component.data.body} />
           ) : (
             <Empty>No text added.</Empty>

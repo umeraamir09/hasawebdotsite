@@ -54,6 +54,9 @@ export async function buildPreviewAssets() {
       editor: join(web, "lib/editor/preview-child-entry.ts"),
     },
     bundle: true,
+    // The canvas rich text editor is a lazy chunk of the iframe child.
+    splitting: true,
+    chunkNames: "chunks/[name]-[hash]",
     platform: "browser",
     format: "esm",
     target: "es2022",

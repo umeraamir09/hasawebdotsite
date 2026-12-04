@@ -1,3 +1,4 @@
+import type { RichTextDocument } from "@hasaweb/schema";
 import {
   createContext,
   type ReactNode,
@@ -12,6 +13,9 @@ import { z } from "zod";
 // the text and a model update cannot move the caret.
 export type FieldEditing = {
   sync(element: HTMLSpanElement, value: string, multiline: boolean): void;
+  // A rich text slot rendered `document`. The canvas editor, once mounted
+  // in the slot, decides whether to take it.
+  rich(slot: HTMLElement, document: RichTextDocument): void;
 };
 // Editing mode is on only when the editor's preview mounts the renderer with
 // it. Published pages, the full-page preview and setup Review never set it,
@@ -19,15 +23,16 @@ export type FieldEditing = {
 export const EditingContext = createContext<FieldEditing | null>(null);
 
 const ID = "[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}";
-// The plain text fields the canvas edits, named by draft ids:
-// `profile.name`, `components.{id}.title` (a text section) or
-// `components.{id}.entries.{id}.{key}` (a project or work entry).
+// The fields the canvas edits, named by draft ids: `profile.name`,
+// `components.{id}.title` and `components.{id}.body` (a text section) or
+// `components.{id}.entries.{id}.{key}` (a project or work entry). The body
+// is rich text; every other field is plain text.
 export const canvasFieldSchema = z
   .string()
   .max(320)
   .regex(
     new RegExp(
-      `^(?:profile\\.(?:name|bio|location)|components\\.${ID}\\.(?:title|entries\\.${ID}\\.(?:title|summary|contribution|role|organization|description)))$`,
+      `^(?:profile\\.(?:name|bio|location)|components\\.${ID}\\.(?:title|body|entries\\.${ID}\\.(?:title|summary|contribution|role|organization|description)))$`,
     ),
   );
 export type CanvasField = z.infer<typeof canvasFieldSchema>;
@@ -43,6 +48,10 @@ export const profileField = (key: ProfileFieldKey): CanvasField =>
   `profile.${key}`;
 export const sectionTitleField = (componentId: string): CanvasField =>
   `components.${componentId}.title`;
+export const sectionBodyField = (componentId: string): CanvasField =>
+  `components.${componentId}.body`;
+/** Whether a canvas field holds rich text, sent over the bridge as JSON. */
+export const isRichField = (field: CanvasField) => field.endsWith(".body");
 export const entryField = (
   componentId: string,
   entryId: string,

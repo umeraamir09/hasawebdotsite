@@ -655,7 +655,21 @@ describe("safe output and bounded serialization", () => {
       },
     ];
     const text = createComponent("text", "notes");
-    source.components = [projects, roles, text];
+    text.data.body = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Body", marks: [{ type: "bold" }] }],
+        },
+      ],
+    };
+    // An untouched sample text section, which the editor's canvas shows as
+    // empty fields and every other projection omits.
+    const sample = createComponent("text", "sample-notes");
+    sample.data.title = "Sample secret title";
+    source.components = [projects, roles, text, sample];
+    source.samples["components.sample-notes"] = true;
     const model = projectPortfolio(source, options);
     const project = model.components[0];
     if (project?.type !== "projects") throw new Error("Projects missing");
@@ -678,6 +692,11 @@ describe("safe output and bounded serialization", () => {
         "data-placeholder",
         "contenteditable",
         "pf-field",
+        "data-rich",
+        "data-empty",
+        "pf-rich-field",
+        "sample-notes",
+        "Sample secret title",
         'role="textbox"',
         "project-secret-id",
         "role-secret-id",
@@ -686,12 +705,20 @@ describe("safe output and bounded serialization", () => {
     }
     // The same model in the editor's canvas does mark its fields.
     const editing = renderToStaticMarkup(
-      <Portfolio model={model} editing={{ sync: () => {} }} />,
+      <Portfolio
+        model={projectPortfolio(source, { ...options, editingSamples: true })}
+        editing={{ sync: () => {}, rich: () => {} }}
+      />,
     );
     expect(editing).toContain('data-field="profile.name"');
     expect(editing).toContain(
       'data-field="components.work.entries.project-secret-id.title"',
     );
+    expect(editing).toContain('data-rich-field="components.notes.body"');
+    expect(editing).toContain("<strong>Body</strong>");
+    // The sample section is there, empty, to type in.
+    expect(editing).toContain('data-rich-field="components.sample-notes.body"');
+    expect(editing).not.toContain("Sample secret title");
   });
   it("rejects untrusted fragment asset origins before markup and reserves output space", () => {
     const source = draft();

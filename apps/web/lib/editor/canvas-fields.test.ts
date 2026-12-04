@@ -1,5 +1,9 @@
 import { FIELD_TEXT_MAX } from "@hasaweb/components/browser";
-import { BIO_MAX, DRAFT_MAX_BYTES } from "@hasaweb/schema";
+import {
+  BIO_MAX,
+  DRAFT_MAX_BYTES,
+  type RichTextDocument,
+} from "@hasaweb/schema";
 import { afterEach, expect, it } from "vitest";
 import { createDraftController } from "../draft/controller";
 import { fixtureTransport, memoryStorage } from "../draft/test-fixtures";
@@ -161,4 +165,86 @@ it("marks a bio over the Publish limit and maps checklist targets to canvas fiel
       "startDate",
     ]),
   ).toBeNull();
+});
+
+const body = (text: string): RichTextDocument => ({
+  type: "doc",
+  content: [
+    {
+      type: "paragraph",
+      content: [{ type: "text", text, marks: [{ type: "bold" }] }],
+    },
+  ],
+});
+
+it("applies a text section body sent as JSON and keeps an oversized one whole", async () => {
+  const { controller, projects, project, text } = await setup();
+  const path = `components.${text}.body`;
+  expect(canvasDraftField(working(controller), path)).toEqual([
+    "components",
+    { id: text },
+    "data",
+    "body",
+  ]);
+  // Only text sections have a body, and only as JSON.
+  expect(
+    canvasDraftField(working(controller), `components.${projects}.body`),
+  ).toBeNull();
+  expect(
+    canvasDraftField(
+      working(controller),
+      `components.${projects}.entries.${project}.body`,
+    ),
+  ).toBeNull();
+  expect(applyCanvasEdit(controller, path, "{not json")).toBeNull();
+  expect(
+    applyCanvasEdit(controller, path, JSON.stringify(body("Hello"))),
+  ).not.toBeNull();
+  const section = working(controller).components.find(
+    (item) => item.id === text,
+  );
+  expect(section?.type === "text" && section.data.body).toEqual(body("Hello"));
+  // A body over the draft budget stays in this browser and goes back to the
+  // canvas whole, as JSON that parses.
+  const huge = body("x".repeat(DRAFT_MAX_BYTES));
+  applyCanvasEdit(controller, path, JSON.stringify(huge));
+  const [issue] = canvasFieldIssues(controller.store.getState());
+  expect(issue?.path).toBe(path);
+  expect(JSON.parse(issue?.value ?? "")).toEqual(huge);
+  expect(
+    canvasFieldOf(working(controller), [
+      "components",
+      { id: text },
+      "data",
+      "body",
+    ]),
+  ).toBe(path);
+});
+
+it("accepts a sample text section from either canvas field in one step", async () => {
+  const { controller, text } = await setup();
+  const seeded = structuredClone(working(controller));
+  const section = seeded.components.find((item) => item.id === text);
+  if (section?.type !== "text") throw new Error("Missing text section");
+  section.data.title = "Sample title";
+  section.data.body = body("Sample body");
+  seeded.samples[`components.${text}`] = true;
+  controller.update(seeded);
+  controller.history.seal();
+  applyCanvasEdit(
+    controller,
+    `components.${text}.body`,
+    JSON.stringify(body("Mine")),
+  );
+  const accepted = working(controller);
+  const edited = accepted.components.find((item) => item.id === text);
+  expect(accepted.samples[`components.${text}`]).toBeUndefined();
+  expect(edited?.type === "text" && edited.data.title).toBe("");
+  expect(edited?.type === "text" && edited.data.body).toEqual(body("Mine"));
+  controller.history.seal();
+  controller.history.undo();
+  const restored = working(controller);
+  expect(restored.samples[`components.${text}`]).toBe(true);
+  const back = restored.components.find((item) => item.id === text);
+  expect(back?.type === "text" && back.data.title).toBe("Sample title");
 });

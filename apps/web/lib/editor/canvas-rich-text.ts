@@ -1,0 +1,471 @@
+// The canvas rich text editor. The preview child loads this module the first
+// time a text section's body takes focus, so the preview's first load does
+// not carry TipTap. It mounts a plain `@tiptap/core` editor in the body's
+// slot, with the portfolio's own styles, and a format toolbar in the
+// editor's look outside `#preview-root`.
+import type {
+  MountRichField,
+  RichFieldEditor,
+} from "@hasaweb/components/browser";
+import {
+  type RichTextDocument,
+  richTextContentSchema,
+  safeLinkSchema,
+} from "@hasaweb/schema";
+import { Editor, Extension, type JSONContent } from "@tiptap/core";
+import { Marked } from "marked";
+import { richTextExtensions } from "../rich-text/extensions";
+import { icon } from "./preview-overlay";
+
+const escapeHtml = (text: string) =>
+  text.replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[character] ?? character,
+  );
+
+// Markdown pasted as plain text becomes HTML, which the editor's schema then
+// parses like any pasted HTML. Raw HTML and images in the markdown stay as
+// their text, so nothing is dropped and no markup is trusted.
+const markdown = new Marked({
+  gfm: true,
+  breaks: false,
+  renderer: {
+    // `#` is the body's top heading, stored as level 2 like the shortcut.
+    heading({ tokens, depth }) {
+      const level = Math.min(depth + 1, 6);
+      return `<h${level}>${this.parser.parseInline(tokens)}</h${level}>`;
+    },
+    html: ({ text }) => escapeHtml(text),
+    image: ({ text }) => escapeHtml(text),
+  },
+});
+export function markdownToHtml(text: string): string {
+  return markdown.parse(text, { async: false });
+}
+
+/** A document in the schema's key order, for comparison, or null. */
+export function canonicalDocument(value: unknown): string | null {
+  const parsed = richTextContentSchema.safeParse(value);
+  return parsed.success ? JSON.stringify(parsed.data) : null;
+}
+
+const BLOCKS = [
+  { label: "Paragraph", text: "¶", level: 0 },
+  { label: "Heading", text: "H2", level: 2 },
+  { label: "Subheading", text: "H3", level: 3 },
+  { label: "Small heading", text: "H4", level: 4 },
+] as const;
+const LINK_INVALID = "Use a complete http://, https:// or mailto: destination.";
+const LINK_EMPTY = "Select the text to link first.";
+
+type Toolbar = ReturnType<typeof createToolbar>;
+let shared: Toolbar | null = null;
+
+// One toolbar serves whichever body has focus.
+function createToolbar(document: Document) {
+  let editor: Editor | null = null;
+  const bar = document.createElement("div");
+  bar.className = "hw-format";
+  bar.hidden = true;
+  const tools = document.createElement("div");
+  tools.className = "hw-format-tools";
+  tools.setAttribute("role", "toolbar");
+  tools.setAttribute("aria-label", "Text formatting");
+  bar.appendChild(tools);
+  const divider = () => {
+    const line = document.createElement("span");
+    line.className = "hw-format-divider";
+    line.setAttribute("aria-hidden", "true");
+    tools.appendChild(line);
+  };
+  const button = (
+    label: string,
+    content: string | SVGElement,
+    run: () => void,
+  ) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "hw-format-button";
+    item.setAttribute("aria-label", label);
+    item.setAttribute("aria-pressed", "false");
+    item.replaceChildren(content);
+    // The editor keeps focus and its selection.
+    item.addEventListener("mousedown", (event) => event.preventDefault());
+    item.addEventListener("click", run);
+    tools.appendChild(item);
+    return item;
+  };
+  const chain = () => {
+    if (!editor) throw new Error("No body is being edited");
+    return editor.chain().focus();
+  };
+  const blocks = BLOCKS.map((block) => ({
+    block,
+    element: button(block.label, block.text, () =>
+      block.level
+        ? chain().setHeading({ level: block.level }).run()
+        : chain().setParagraph().run(),
+    ),
+  }));
+  divider();
+  const bold = button("Bold", icon("bold", 16), () =>
+    chain().toggleBold().run(),
+  );
+  const italic = button("Italic", icon("italic", 16), () =>
+    chain().toggleItalic().run(),
+  );
+  divider();
+  const bullets = button("Bulleted list", icon("list-bullet", 16), () =>
+    chain().toggleBulletList().run(),
+  );
+  const numbers = button("Numbered list", icon("list-number", 16), () =>
+    chain().toggleOrderedList().run(),
+  );
+  divider();
+  const link = button("Link", icon("link", 16), () => openLink());
+
+  // The link form opens under the toolbar.
+  const form = document.createElement("div");
+  form.className = "hw-format-link";
+  form.hidden = true;
+  const field = document.createElement("label");
+  field.className = "hw-format-link-field";
+  const caption = document.createElement("span");
+  caption.textContent = "Link destination";
+  const input = document.createElement("input");
+  input.type = "url";
+  input.spellcheck = false;
+  input.autocomplete = "off";
+  field.replaceChildren(caption, input);
+  const error = document.createElement("p");
+  error.className = "hw-format-link-error";
+  error.id = "hw-format-link-error";
+  error.hidden = true;
+  const actions = document.createElement("div");
+  actions.className = "hw-format-link-actions";
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "hw-format-link-remove";
+  remove.textContent = "Remove link";
+  const apply = document.createElement("button");
+  apply.type = "button";
+  apply.className = "hw-format-link-apply";
+  apply.textContent = "Apply link";
+  actions.replaceChildren(remove, apply);
+  form.replaceChildren(field, error, actions);
+  bar.appendChild(form);
+  document.body.appendChild(bar);
+
+  function fail(message: string) {
+    error.textContent = message;
+    error.hidden = false;
+    input.setAttribute("aria-invalid", "true");
+    input.setAttribute("aria-describedby", error.id);
+  }
+  function clearError() {
+    error.hidden = true;
+    input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-describedby");
+  }
+  function closeLink(refocus: boolean) {
+    form.hidden = true;
+    clearError();
+    if (refocus) editor?.commands.focus();
+    place();
+  }
+  function openLink() {
+    if (!editor) return;
+    input.value = editor.getAttributes("link").href ?? "";
+    clearError();
+    form.hidden = false;
+    place();
+    input.focus();
+  }
+  function applyLink() {
+    if (!editor) return;
+    const parsed = safeLinkSchema.safeParse(input.value.trim());
+    if (!parsed.success) return fail(LINK_INVALID);
+    if (editor.state.selection.empty && !editor.isActive("link"))
+      return fail(LINK_EMPTY);
+    chain().extendMarkRange("link").setLink({ href: parsed.data }).run();
+    closeLink(false);
+  }
+  apply.addEventListener("click", applyLink);
+  remove.addEventListener("click", () => {
+    chain().extendMarkRange("link").unsetLink().run();
+    closeLink(false);
+  });
+  input.addEventListener("input", clearError);
+  bar.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeLink(true);
+    } else if (event.key === "Enter" && event.target === input) {
+      event.preventDefault();
+      applyLink();
+    }
+  });
+
+  function update() {
+    if (!editor) return;
+    const level = BLOCKS.find(
+      (block) =>
+        block.level && editor?.isActive("heading", { level: block.level }),
+    )?.level;
+    for (const { block, element } of blocks)
+      element.setAttribute(
+        "aria-pressed",
+        String(
+          block.level
+            ? block.level === level
+            : !level && editor.isActive("paragraph"),
+        ),
+      );
+    bold.setAttribute("aria-pressed", String(editor.isActive("bold")));
+    italic.setAttribute("aria-pressed", String(editor.isActive("italic")));
+    bullets.setAttribute("aria-pressed", String(editor.isActive("bulletList")));
+    numbers.setAttribute(
+      "aria-pressed",
+      String(editor.isActive("orderedList")),
+    );
+    link.setAttribute("aria-pressed", String(editor.isActive("link")));
+    for (const item of tools.querySelectorAll("button"))
+      item.disabled = !editor.isEditable;
+    place();
+  }
+  // Above the block holding the cursor, or docked above the on-screen
+  // keyboard on a phone.
+  function place() {
+    if (!editor || bar.hidden) return;
+    const viewport = window.visualViewport;
+    const docked = window.matchMedia("(max-width: 600px)").matches;
+    bar.toggleAttribute("data-docked", docked);
+    if (docked) {
+      const bottom = viewport
+        ? viewport.offsetTop + viewport.height
+        : window.innerHeight;
+      Object.assign(bar.style, {
+        left: `${(viewport?.offsetLeft ?? 0) + 8}px`,
+        top: `${bottom - bar.offsetHeight - 8}px`,
+      });
+      return;
+    }
+    const { $from } = editor.state.selection;
+    const block =
+      $from.depth > 0
+        ? editor.view.nodeDOM($from.before(1))
+        : editor.view.dom.firstElementChild;
+    const box = (
+      block instanceof Element ? block : editor.view.dom
+    ).getBoundingClientRect();
+    const height = tools.offsetHeight;
+    let top = box.top - height - 8;
+    // Below the block when there is no room above it.
+    if (top < 4) top = box.bottom + 8;
+    Object.assign(bar.style, {
+      left: `${Math.max(4, Math.min(box.left, innerWidth - bar.offsetWidth - 4)) + scrollX}px`,
+      top: `${top + scrollY}px`,
+    });
+  }
+  addEventListener("resize", place);
+  addEventListener("scroll", place, { passive: true });
+  window.visualViewport?.addEventListener("resize", place);
+  window.visualViewport?.addEventListener("scroll", place);
+  return {
+    element: bar,
+    show(next: Editor) {
+      if (editor !== next) closeLink(false);
+      editor = next;
+      bar.hidden = false;
+      update();
+    },
+    hide(from: Editor) {
+      if (editor !== from) return;
+      closeLink(false);
+      bar.hidden = true;
+      editor = null;
+    },
+    update,
+    openLink,
+    // Alt+F10 moves focus to the first tool.
+    enter() {
+      tools.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+    },
+    contains(node: unknown) {
+      return node instanceof Node && bar.contains(node);
+    },
+  };
+}
+
+export const mountRichField: MountRichField = (options) => {
+  const page = options.host.ownerDocument;
+  shared ??= createToolbar(page);
+  const toolbar = shared;
+  let model = options.document;
+  // A change from inside the editor is waiting for the draft history's
+  // version: the next model document replaces the editor's.
+  let resync = false;
+  let converting = false;
+  const history = (direction: "undo" | "redo") => {
+    resync = true;
+    options.history(direction);
+    return true;
+  };
+  const CanvasKeys = Extension.create({
+    name: "canvasKeys",
+    // After list items, which sink and lift on Tab when they can.
+    priority: 0,
+    addKeyboardShortcuts() {
+      return {
+        "Mod-z": () => history("undo"),
+        "Shift-Mod-z": () => history("redo"),
+        "Mod-y": () => history("redo"),
+        "Mod-k": () => {
+          toolbar.openLink();
+          return true;
+        },
+        "Alt-F10": () => {
+          toolbar.enter();
+          return true;
+        },
+        Escape: () => {
+          options.leave();
+          return true;
+        },
+        Tab: () => options.tab(false),
+        "Shift-Tab": () => options.tab(true),
+      };
+    },
+  });
+  const editor = new Editor({
+    element: options.host,
+    injectCSS: false,
+    extensions: [...richTextExtensions({ canvas: true }), CanvasKeys],
+    // The model document passed the schema. TipTap's types do not allow the
+    // schema's explicit optional attributes.
+    content: options.document as JSONContent,
+    editable: options.editable,
+    editorProps: {
+      attributes: {
+        class: "pf-rich-text",
+        role: "textbox",
+        "aria-label": options.label,
+        "aria-multiline": "true",
+        "data-placeholder": options.label,
+      },
+      handleDOMEvents: {
+        beforeinput: (_view, event) => {
+          if (
+            event.inputType !== "historyUndo" &&
+            event.inputType !== "historyRedo"
+          )
+            return false;
+          event.preventDefault();
+          history(event.inputType === "historyUndo" ? "undo" : "redo");
+          return true;
+        },
+      },
+      // Files never upload from a text section's body.
+      handleDrop: (_view, event) => Boolean(event.dataTransfer?.files.length),
+      handlePaste: (view, event) => {
+        const data = event.clipboardData;
+        if (!data || data.files.length) return true;
+        // HTML parses through the schema as it is.
+        if (data.types.includes("text/html")) return false;
+        const text = data.getData("text/plain");
+        // pasteHTML runs this handler again with the same event.
+        if (!text || converting) return false;
+        converting = true;
+        try {
+          view.pasteHTML(markdownToHtml(text.replace(/\r\n?/g, "\n")), event);
+        } finally {
+          converting = false;
+        }
+        return true;
+      },
+    },
+  });
+  const empty = () =>
+    editor.view.dom.toggleAttribute("data-empty", editor.isEmpty);
+  empty();
+  editor.on("update", () => {
+    empty();
+    options.change(editor.getJSON());
+  });
+  editor.on("transaction", () => {
+    if (editor.isFocused) toolbar.update();
+  });
+  editor.on("focus", () => toolbar.show(editor));
+  editor.on("blur", ({ event }) => {
+    if (toolbar.contains(event.relatedTarget)) return;
+    toolbar.hide(editor);
+    resync = false;
+    replace(model);
+  });
+  // The toolbar's own buttons take focus only from the keyboard; leaving the
+  // toolbar for elsewhere also leaves the field.
+  const leaveToolbar = (event: FocusEvent) => {
+    if (
+      toolbar.contains(event.target) &&
+      !toolbar.contains(event.relatedTarget) &&
+      event.relatedTarget !== editor.view.dom
+    ) {
+      toolbar.hide(editor);
+      replace(model);
+    }
+  };
+  toolbar.element.addEventListener("focusout", leaveToolbar);
+
+  function replace(next: RichTextDocument) {
+    const canonical = canonicalDocument(next);
+    if (canonical === null || canonical === canonicalDocument(editor.getJSON()))
+      return;
+    const { from, to } = editor.state.selection;
+    editor.commands.setContent(next as JSONContent, { emitUpdate: false });
+    empty();
+    if (editor.isFocused) {
+      const size = editor.state.doc.content.size;
+      editor.commands.setTextSelection({
+        from: Math.min(from, size),
+        to: Math.min(to, size),
+      });
+    }
+  }
+  const field: RichFieldEditor = {
+    dom: editor.view.dom,
+    sync(next) {
+      model = next;
+      const typing = editor.isFocused || toolbar.contains(page.activeElement);
+      if (typing && !resync) return;
+      // The history's echo of the editor's own text is not the undo yet.
+      if (
+        resync &&
+        canonicalDocument(next) === canonicalDocument(editor.getJSON())
+      )
+        return;
+      resync = false;
+      replace(next);
+    },
+    setEditable(editable) {
+      if (editor.isEditable !== editable) editor.setEditable(editable, false);
+    },
+    focus() {
+      editor.commands.focus("end");
+    },
+    destroy() {
+      toolbar.element.removeEventListener("focusout", leaveToolbar);
+      toolbar.hide(editor);
+      editor.destroy();
+      options.host.remove();
+    },
+  };
+  return field;
+};

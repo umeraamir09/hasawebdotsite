@@ -159,7 +159,12 @@ export function EditorPreview({
       const skillLogos = await resolveDraftSkillLogos(ownerId, current, signal);
       return projectPortfolioCancellable(
         current,
-        { ...assets, skillLogos, address: current.requestedSubdomain },
+        {
+          ...assets,
+          skillLogos,
+          address: current.requestedSubdomain,
+          editingSamples: editing,
+        },
         signal,
       );
     });
@@ -167,7 +172,7 @@ export function EditorPreview({
       connection.current = null;
       bridge.dispose();
     };
-  }, [channel, ownerId, portfolioId, images]);
+  }, [channel, ownerId, portfolioId, images, editing]);
   // A layout effect issues the request in the same commit as the edit. The
   // status then never reads "Preview up to date" while an older draft is
   // displayed; React 19 may defer passive effects until after the browser
@@ -184,11 +189,16 @@ export function EditorPreview({
       const skillLogos = await resolveDraftSkillLogos(ownerId, draft, signal);
       return projectPortfolioCancellable(
         draft,
-        { ...assets, skillLogos, address: draft.requestedSubdomain },
+        {
+          ...assets,
+          skillLogos,
+          address: draft.requestedSubdomain,
+          editingSamples: editing,
+        },
         signal,
       );
     });
-  }, [draft, ownerId, images, graph]);
+  }, [draft, ownerId, images, graph, editing]);
   useEffect(() => {
     connection.current?.select(selection, canvasActions);
   }, [selection, canvasActions]);

@@ -9,6 +9,7 @@ import {
   DRAFT_MAX_BYTES,
   type DraftDoc,
   draftWebUrlSchema,
+  emptyRichText,
   idSchema,
   isCleanSkillSvg,
   isSafeLink,
@@ -234,6 +235,10 @@ export type ProjectionOptions = {
   // Cleaned skill logo SVG by `skillLogoKey`. A skill without an entry shows
   // its name alone.
   skillLogos?: ReadonlyMap<string, string> | undefined;
+  // The editor's canvas shows an untouched sample text section as an empty
+  // title and body, so the owner can type in it. Every other projection
+  // omits untouched samples.
+  editingSamples?: boolean | undefined;
 };
 export type GraphPreview = {
   username: string;
@@ -493,7 +498,16 @@ function* projectSteps(
   const components: ComponentModel[] = [];
   for (const component of draft.components) {
     yield;
-    if (draft.samples[`components.${component.id}`]) continue;
+    if (draft.samples[`components.${component.id}`]) {
+      if (options.editingSamples && component.type === "text")
+        components.push(
+          yield* adapters.text({
+            ...component,
+            data: { ...component.data, title: "", body: emptyRichText() },
+          }),
+        );
+      continue;
+    }
     switch (component.type) {
       case "projects":
         components.push(yield* adapters.projects(component, draft, options));

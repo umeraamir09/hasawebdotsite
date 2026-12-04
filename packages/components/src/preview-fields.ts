@@ -1,4 +1,31 @@
-import type { CanvasField, FieldEditing } from "./editable";
+import type { RichTextDocument } from "@hasaweb/schema";
+import { type CanvasField, type FieldEditing, isRichField } from "./editable";
+
+/** The canvas editor for a rich text slot, loaded on first focus. */
+export type RichFieldEditor = {
+  // The element that takes focus and keys.
+  readonly dom: HTMLElement;
+  // A new model document, or the owner's unfinished one after a reload. The
+  // editor takes it unless the owner is typing in it.
+  sync(document: RichTextDocument): void;
+  setEditable(editable: boolean): void;
+  focus(): void;
+  destroy(): void;
+};
+export type MountRichField = (options: {
+  host: HTMLElement;
+  document: RichTextDocument;
+  label: string;
+  editable: boolean;
+  // The owner changed the body. The value is the editor's JSON, unchecked.
+  change(document: unknown): void;
+  history(direction: "undo" | "redo"): void;
+  // Escape: back to the section.
+  leave(): void;
+  // Tab and Shift+Tab that the editor did not use. True when focus moved.
+  tab(back: boolean): boolean;
+}) => RichFieldEditor;
+export type RichFieldLoader = () => Promise<MountRichField>;
 
 // The model value each field element last rendered, so the canvas can put it
 // back when the owner leaves a field.
@@ -48,9 +75,17 @@ export function fieldText(element: HTMLElement, multiline: boolean): string {
     text = text.slice(0, -1);
   return multiline ? text : text.replace(/\n+/g, " ");
 }
+// The model document each rich slot last rendered, and its mounted editor.
+const richRendered = new WeakMap<Element, RichTextDocument>();
+const richEditors = new WeakMap<Element, RichFieldEditor>();
+
 // A field being edited keeps its DOM: an update writes the text only while
 // the field is not focused, or after an undo or redo from inside it.
 export const fieldEditing: FieldEditing = {
+  rich(slot, document) {
+    richRendered.set(slot, document);
+    richEditors.get(slot)?.sync(document);
+  },
   sync(element, value, multiline) {
     rendered.set(element, value);
     if (fieldText(element, multiline) === value) return;
@@ -72,6 +107,8 @@ export type CanvasFieldIssue = {
   value?: string | undefined;
 };
 const FIELD = "[data-field]";
+const RICH = "[data-rich-field]";
+const VIEW = "[data-rich-view]";
 const SECTION = "[data-component-id], [data-component=profile]";
 
 /**
@@ -82,7 +119,10 @@ const SECTION = "[data-component-id], [data-component=profile]";
  */
 export function attachCanvasFields(options: {
   root: HTMLElement;
+  // A plain field's text, or a rich field's document as JSON.
   edit(path: CanvasField, value: string): void;
+  // The canvas rich text editor, loaded the first time a body takes focus.
+  loadRich?: RichFieldLoader | undefined;
   // A field took focus. Its section becomes the selection.
   enter(section: HTMLElement): void;
   history(direction: "undo" | "redo"): void;
@@ -107,6 +147,118 @@ export function attachCanvasFields(options: {
   const path = (field: HTMLElement) => field.dataset.field as CanvasField;
   const find = (value: string) =>
     root.querySelector<HTMLElement>(`[data-field="${CSS.escape(value)}"]`);
+  const findRich = (value: string) =>
+    root.querySelector<HTMLElement>(`[data-rich-field="${CSS.escape(value)}"]`);
+  const slotOf = (target: EventTarget | null) =>
+    target instanceof Element ? target.closest<HTMLElement>(RICH) : null;
+  const richPath = (slot: HTMLElement) => slot.dataset.richField as CanvasField;
+  // The owner's unfinished body, kept in this browser, replaces the model's.
+  const richIssue = (slot: HTMLElement): RichTextDocument | undefined => {
+    const value = issues.get(richPath(slot))?.value;
+    if (value === undefined) return undefined;
+    try {
+      return JSON.parse(value) as RichTextDocument;
+    } catch {
+      return undefined;
+    }
+  };
+  // Editors mounted by this canvas, so a removed slot's editor is destroyed.
+  const mounted = new Set<HTMLElement>();
+  const opening = new Map<HTMLElement, Promise<RichFieldEditor | null>>();
+  let loader: Promise<MountRichField> | null = null;
+  function openRich(slot: HTMLElement): Promise<RichFieldEditor | null> {
+    const existing = richEditors.get(slot);
+    if (existing) return Promise.resolve(existing);
+    const pending = opening.get(slot);
+    if (pending) return pending;
+    if (!options.loadRich) return Promise.resolve(null);
+    loader ??= options.loadRich();
+    const opened = loader.then((mount) => {
+      opening.delete(slot);
+      const document = richIssue(slot) ?? richRendered.get(slot);
+      if (!slot.isConnected || !document || richEditors.has(slot)) return null;
+      const host = slot.ownerDocument.createElement("div");
+      host.className = "pf-rich-host";
+      slot.appendChild(host);
+      const path = richPath(slot);
+      const view = slot.querySelector<HTMLElement>(VIEW);
+      const editor = mount({
+        host,
+        document,
+        label: view?.getAttribute("aria-label") ?? "Section body",
+        editable,
+        change(value) {
+          options.edit(path, JSON.stringify(value));
+        },
+        history: options.history,
+        leave() {
+          leave(editor.dom);
+        },
+        tab(back) {
+          return move(editor.dom, back);
+        },
+      });
+      editor.dom.dataset.richEditor = path;
+      if (view) view.hidden = true;
+      richEditors.set(slot, editor);
+      mounted.add(slot);
+      mark(slot);
+      return editor;
+    });
+    opening.set(slot, opened);
+    return opened;
+  }
+  function sweep() {
+    for (const slot of mounted) {
+      if (slot.isConnected) continue;
+      richEditors.get(slot)?.destroy();
+      richEditors.delete(slot);
+      mounted.delete(slot);
+    }
+  }
+  // Editable state and issue marks on a rich slot's view and editor.
+  function mark(slot: HTMLElement) {
+    const editor = richEditors.get(slot);
+    const view = slot.querySelector<HTMLElement>(VIEW);
+    const issue = issues.get(richPath(slot));
+    for (const target of [view, editor?.dom]) {
+      if (!target) continue;
+      if (editable) target.removeAttribute("aria-disabled");
+      else target.setAttribute("aria-disabled", "true");
+      if (issue) target.setAttribute("aria-invalid", "true");
+      else {
+        target.removeAttribute("aria-invalid");
+        target.removeAttribute("aria-describedby");
+      }
+    }
+    editor?.setEditable(editable);
+    const recovered = richIssue(slot);
+    if (recovered && editor) editor.sync(recovered);
+  }
+  // The element a field takes focus on: a plain field, a rich slot's editor,
+  // or its static view before the editor loads.
+  const focusTarget = (field: HTMLElement) =>
+    field.matches(RICH)
+      ? (richEditors.get(field)?.dom ??
+        field.querySelector<HTMLElement>(VIEW) ??
+        field)
+      : field;
+  // Tab and Shift+Tab move between the fields of one section.
+  function move(from: HTMLElement, back: boolean) {
+    const section = from.closest(SECTION);
+    const siblings = [
+      ...root.querySelectorAll<HTMLElement>(`${FIELD}, ${RICH}`),
+    ].filter((item) => item.closest(SECTION) === section);
+    const current = siblings.findIndex(
+      (item) => item === from || item.contains(from),
+    );
+    const next = siblings[current + (back ? -1 : 1)];
+    if (!next) return false;
+    const target = focusTarget(next);
+    target.focus();
+    if (target.matches(FIELD)) caretToEnd(target);
+    return true;
+  }
 
   function place() {
     for (const { field, message } of messages) {
@@ -151,11 +303,39 @@ export function attachCanvasFields(options: {
       messages.push({ field, message });
       shown.push(message);
     }
+    sweep();
+    for (const slot of root.querySelectorAll<HTMLElement>(RICH)) {
+      const issue = issues.get(richPath(slot));
+      // An unfinished body shows in the editor, so the owner can repair it.
+      if (issue?.value !== undefined && !richEditors.has(slot))
+        void openRich(slot);
+      mark(slot);
+      if (!issue) continue;
+      const message = document.createElement("p");
+      message.className = "hw-field-issue";
+      message.id = `hw-field-issue-${++serial}`;
+      message.textContent = issue.message;
+      const target = focusTarget(slot);
+      target.setAttribute("aria-describedby", message.id);
+      messages.push({ field: slot, message });
+      shown.push(message);
+    }
     layer.replaceChildren(...shown);
     place();
     if (pendingFocus) focus(pendingFocus);
   }
   function focus(value: CanvasField) {
+    if (isRichField(value)) {
+      const slot = findRich(value);
+      if (!slot) {
+        pendingFocus = value;
+        return;
+      }
+      pendingFocus = null;
+      reveal(slot);
+      void openRich(slot).then((editor) => editor?.focus());
+      return;
+    }
     const field = find(value);
     if (!field) {
       // The field's section or entry is still rendering.
@@ -163,14 +343,17 @@ export function attachCanvasFields(options: {
       return;
     }
     pendingFocus = null;
+    reveal(field);
+    field.focus({ preventScroll: true });
+    caretToEnd(field);
+  }
+  function reveal(field: HTMLElement) {
     const box = field.getBoundingClientRect();
     if (box.top < 0 || box.bottom > window.innerHeight)
       window.scrollTo({
         top: Math.max(0, scrollY + box.top - window.innerHeight / 3),
         behavior: "instant",
       });
-    field.focus({ preventScroll: true });
-    caretToEnd(field);
   }
   // Escape, or Enter in a single-line field, returns to the section.
   function leave(field: HTMLElement) {
@@ -221,16 +404,7 @@ export function attachCanvasFields(options: {
       event.preventDefault();
       leave(field);
     } else if (event.key === "Tab" && !mod && !event.altKey) {
-      const section = field.closest(SECTION);
-      const siblings = [...root.querySelectorAll<HTMLElement>(FIELD)].filter(
-        (item) => item.closest(SECTION) === section,
-      );
-      const next =
-        siblings[siblings.indexOf(field) + (event.shiftKey ? -1 : 1)];
-      if (!next) return;
-      event.preventDefault();
-      next.focus();
-      caretToEnd(next);
+      if (move(field, event.shiftKey)) event.preventDefault();
     }
   }
   function paste(event: ClipboardEvent) {
@@ -246,9 +420,19 @@ export function attachCanvasFields(options: {
     document.execCommand("insertText", false, text);
   }
   function focusIn(event: FocusEvent) {
-    const field = fieldOf(event.target);
+    const field = fieldOf(event.target) ?? slotOf(event.target);
     const section = field?.closest<HTMLElement>(SECTION);
     if (section) options.enter(section);
+    // A body's static view loads the editor and hands it focus.
+    const view =
+      event.target instanceof HTMLElement && event.target.matches(VIEW)
+        ? event.target
+        : null;
+    const slot = view && slotOf(view);
+    if (slot && editable)
+      void openRich(slot).then((editor) => {
+        if (editor && slot.ownerDocument.activeElement === view) editor.focus();
+      });
   }
   function focusOut(event: FocusEvent) {
     const field = fieldOf(event.target);
@@ -287,6 +471,11 @@ export function attachCanvasFields(options: {
       refresh();
     },
     dispose() {
+      for (const slot of mounted) {
+        richEditors.get(slot)?.destroy();
+        richEditors.delete(slot);
+      }
+      mounted.clear();
       resize.disconnect();
       root.removeEventListener("input", input);
       root.removeEventListener("beforeinput", beforeInput);

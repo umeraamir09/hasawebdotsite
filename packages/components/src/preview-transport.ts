@@ -1,17 +1,31 @@
 import { z } from "zod";
-import { type CanvasField, canvasFieldSchema } from "./editable";
+import { type CanvasField, canvasFieldSchema, isRichField } from "./editable";
 import {
   type PortfolioModel,
   PREVIEW_MAX_BYTES,
   parsePortfolioModel,
 } from "./model";
-import { attachCanvasFields, type CanvasFieldIssue } from "./preview-fields";
+import {
+  attachCanvasFields,
+  type CanvasFieldIssue,
+  type RichFieldLoader,
+} from "./preview-fields";
 import { yieldPreviewTask } from "./preview-task";
 
 export const PREVIEW_CHUNK_BYTES = 65_536;
 // One canvas field's text on the wire. The draft's own budget is the real
 // limit; this only bounds a message.
 export const FIELD_TEXT_MAX = 65_536;
+// A rich text body's JSON on the wire. It is above the draft's 1 MiB budget,
+// so a body that is too long still reaches the editor, which keeps it in this
+// browser and marks it instead of dropping it.
+export const RICH_TEXT_JSON_MAX = 4_194_304;
+// A field value: plain text up to FIELD_TEXT_MAX, or a rich field's JSON.
+const fieldValueSchema = z.string().max(RICH_TEXT_JSON_MAX);
+const fitsField = (item: { path: CanvasField; value?: string | undefined }) =>
+  item.value === undefined ||
+  isRichField(item.path) ||
+  item.value.length <= FIELD_TEXT_MAX;
 const channelSchema = z.string().min(1).max(128);
 const sequenceSchema = z
   .number()
@@ -144,12 +158,14 @@ const wireSchema = z.discriminatedUnion("kind", [
   }),
   // The canvas proposes a field's new text. The parent checks the field
   // against its allowlist and the draft before applying it.
-  z.strictObject({
-    ...common,
-    kind: z.literal("edit"),
-    path: canvasFieldSchema,
-    value: z.string().max(FIELD_TEXT_MAX),
-  }),
+  z
+    .strictObject({
+      ...common,
+      kind: z.literal("edit"),
+      path: canvasFieldSchema,
+      value: fieldValueSchema,
+    })
+    .refine(fitsField),
   // The parent moves focus to a canvas field, as the publish checklist does.
   z.strictObject({
     ...common,
@@ -163,11 +179,13 @@ const wireSchema = z.discriminatedUnion("kind", [
     editable: z.boolean(),
     issues: z
       .array(
-        z.strictObject({
-          path: canvasFieldSchema,
-          message: z.string().min(1).max(300),
-          value: z.string().max(FIELD_TEXT_MAX).optional(),
-        }),
+        z
+          .strictObject({
+            message: z.string().min(1).max(300),
+            path: canvasFieldSchema,
+            value: fieldValueSchema.optional(),
+          })
+          .refine(fitsField),
       )
       .max(256),
   }),
@@ -300,6 +318,8 @@ export function attachPreviewReceiver(options: {
   overlay?: PreviewOverlayFactory | undefined;
   // The editor's canvas: the renderer marks its fields, and this edits them.
   editing?: boolean | undefined;
+  // The canvas rich text editor, loaded when a body first takes focus.
+  loadRich?: RichFieldLoader | undefined;
 }) {
   const { parentWindow, parentOrigin, channel } = options;
   configuration(parentOrigin, channel);
@@ -542,7 +562,9 @@ export function attachPreviewReceiver(options: {
       return;
     if (!(event.target instanceof Element)) return;
     // A canvas field keeps its keys, and a click in it selects its section.
-    const field = options.editing && event.target.closest("[data-field]");
+    const field =
+      options.editing &&
+      event.target.closest("[data-field], [data-rich-field]");
     if (field && event instanceof KeyboardEvent) return;
     const anchor = event.target.closest("a");
     if (
@@ -568,6 +590,7 @@ export function attachPreviewReceiver(options: {
   const fields = options.editing
     ? attachCanvasFields({
         root: options.root,
+        loadRich: options.loadRich,
         edit(path, value) {
           send({ protocol: 1, channel, kind: "edit", path, value });
         },

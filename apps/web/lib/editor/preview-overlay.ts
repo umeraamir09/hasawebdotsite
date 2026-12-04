@@ -18,7 +18,7 @@ const TAG = 20;
 // How far the outline box sits outside the section on each side.
 const PAD = 6;
 
-function icon(name: keyof typeof iconShapes, size: number) {
+export function icon(name: keyof typeof iconShapes, size: number) {
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("width", String(size));
   svg.setAttribute("height", String(size));

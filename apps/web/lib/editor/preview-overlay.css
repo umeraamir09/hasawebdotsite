@@ -185,3 +185,180 @@
     sans-serif;
   pointer-events: none;
 }
+
+/* A text section's body in the canvas. The static view and the editor both
+   use the portfolio's own .pf-rich-text styles; these add only the field's
+   focus ring and placeholder, as for plain fields. */
+.pf-rich-field {
+  position: relative;
+}
+.pf-rich-field [data-rich-view],
+.pf-rich-field .ProseMirror {
+  border-radius: 4px;
+  cursor: text;
+  min-height: 1.5em;
+}
+.pf-rich-field .ProseMirror {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  outline: none;
+}
+.pf-rich-field [data-rich-view]:focus,
+.pf-rich-field .ProseMirror:focus {
+  outline: 2px solid #111113;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+.pf-rich-field .ProseMirror[contenteditable="true"]:hover {
+  box-shadow: 0 0 0 1px currentColor;
+}
+/* An empty body shows its label over its first, empty paragraph. */
+.pf-rich-field [data-rich-view],
+.pf-rich-field .ProseMirror {
+  position: relative;
+}
+.pf-rich-field [data-rich-view][data-empty]::before,
+.pf-rich-field .ProseMirror[data-empty]::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  inset: 0 auto auto 0;
+  opacity: 0.45;
+  pointer-events: none;
+}
+.pf-rich-field [aria-invalid="true"] {
+  text-decoration: underline wavy #ce2a33;
+  text-decoration-skip-ink: none;
+}
+
+/* The format toolbar (Figma 415:10731): an ink bar with Geist labels and
+   pixel icons, in the editor's look whatever the portfolio's theme. Values
+   are the editor's pixel tokens: ink/fill, text/inverse, inverse/wash,
+   inverse/line, lime, and the Workbench Lift shadow. */
+.hw-format {
+  --hw-format-ink: #151515;
+  --hw-format-text: #ffffff;
+  --hw-format-wash: rgba(255, 255, 255, 0.16);
+  --hw-format-line: rgba(255, 255, 255, 0.22);
+  --hw-format-lime: #c4f25c;
+  position: absolute;
+  z-index: 2147483001;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font:
+    500 13px / 18px "Geist",
+    system-ui,
+    sans-serif;
+  color: var(--hw-format-text);
+}
+.hw-format[hidden] {
+  display: none;
+}
+.hw-format[data-docked] {
+  position: fixed;
+}
+.hw-format-tools,
+.hw-format-link {
+  background: var(--hw-format-ink);
+  border-radius: 12px;
+  box-shadow:
+    0 10px 24px rgba(13, 13, 15, 0.1),
+    0 1px 2px rgba(13, 13, 15, 0.06);
+}
+.hw-format-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+}
+.hw-format-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.hw-format-button:hover,
+.hw-format-button[aria-pressed="true"] {
+  background: var(--hw-format-wash);
+}
+.hw-format-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.hw-format button:focus-visible,
+.hw-format input:focus-visible {
+  outline: 2px solid var(--hw-format-lime);
+  outline-offset: 1px;
+}
+.hw-format-divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 1px;
+  background: var(--hw-format-line);
+}
+.hw-format-link {
+  display: grid;
+  gap: 8px;
+  width: 280px;
+  padding: 10px;
+}
+.hw-format-link[hidden] {
+  display: none;
+}
+.hw-format-link-field {
+  display: grid;
+  gap: 4px;
+}
+.hw-format-link-field input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--hw-format-line);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--hw-format-ink);
+  font: inherit;
+}
+.hw-format-link-field input[aria-invalid="true"] {
+  border-color: #ff6b70;
+}
+.hw-format-link-error {
+  margin: 0;
+  color: #ff6b70;
+  font-size: 12px;
+  line-height: 16px;
+}
+.hw-format-link-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.hw-format-link-actions button {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+.hw-format-link-remove {
+  background: transparent;
+  color: inherit;
+}
+.hw-format-link-remove:hover {
+  background: var(--hw-format-wash);
+}
+.hw-format-link-apply {
+  background: var(--hw-format-lime);
+  color: var(--hw-format-ink);
+}

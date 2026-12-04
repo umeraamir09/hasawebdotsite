@@ -2,7 +2,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mountPreview } from "./browser";
 import { type PortfolioModel, parsePortfolioModel } from "./model";
-import { attachPreviewReceiver, encodePreview } from "./preview-transport";
+import type { MountRichField, RichFieldEditor } from "./preview-fields";
+import {
+  attachPreviewReceiver,
+  encodePreview,
+  FIELD_TEXT_MAX,
+} from "./preview-transport";
 
 const origin = "http://127.0.0.1:3000";
 const channel = "editor-channel";
@@ -75,7 +80,13 @@ describe("canvas fields", () => {
     vi.unstubAllGlobals();
     document.body.replaceChildren();
   });
-  async function open(editing: boolean) {
+  async function open(
+    editing: boolean,
+    extra: {
+      components?: unknown[];
+      loadRich?: () => Promise<MountRichField>;
+    } = {},
+  ) {
     vi.spyOn(window, "postMessage").mockImplementation(() => {});
     vi.stubGlobal("matchMedia", () => ({
       matches: false,
@@ -89,7 +100,10 @@ describe("canvas fields", () => {
         disconnect() {}
       },
     );
-    const parsed = parsePortfolioModel(model);
+    const parsed = parsePortfolioModel({
+      ...model,
+      components: [...model.components, ...(extra.components ?? [])],
+    });
     if (!parsed) throw new Error("fixture model");
     const root = document.createElement("div");
     document.body.append(root);
@@ -105,6 +119,7 @@ describe("canvas fields", () => {
       channel,
       identity: { ownerId: "owner-1", portfolioId: "portfolio-1" },
       editing,
+      loadRich: extra.loadRich,
     });
     cleanup = () => {
       detach();
@@ -237,5 +252,112 @@ describe("canvas fields", () => {
     expect(document.activeElement).toBe(
       field("components.work.entries.engine.summary"),
     );
+  });
+
+  it("loads the body editor on first focus, moves to it with Tab and keeps a recovered body whole", async () => {
+    const paragraph = (text: string) => ({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+    });
+    const synced: unknown[] = [];
+    let mounted: RichFieldEditor | null = null;
+    let change: ((value: unknown) => void) | null = null;
+    const mount: MountRichField = (options) => {
+      const dom = document.createElement("div");
+      dom.tabIndex = 0;
+      options.host.appendChild(dom);
+      change = options.change;
+      synced.push(options.document);
+      mounted = {
+        dom,
+        sync: (next) => synced.push(next),
+        setEditable() {},
+        focus: () => dom.focus(),
+        destroy: () => options.host.remove(),
+      };
+      return mounted;
+    };
+    const loadRich = vi.fn(async () => mount);
+    const { root, field } = await open(true, {
+      components: [
+        {
+          id: "notes",
+          type: "text",
+          data: { title: "Notes", body: paragraph("Saved body") },
+        },
+      ],
+      loadRich,
+    });
+    deliver({
+      protocol: 1,
+      channel,
+      kind: "fields",
+      editable: true,
+      issues: [],
+    });
+    const view = root.querySelector<HTMLElement>(
+      '[data-rich-field="components.notes.body"] [data-rich-view]',
+    );
+    expect(view?.textContent).toBe("Saved body");
+    expect(view?.getAttribute("aria-label")).toBe("Section body");
+    expect(loadRich).not.toHaveBeenCalled();
+    // Tab from the title reaches the body, which loads its editor.
+    const title = field("components.notes.title");
+    title.focus();
+    title.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Tab", bubbles: true }),
+    );
+    expect(document.activeElement).toBe(view);
+    await vi.waitFor(() => expect(mounted).not.toBeNull());
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe((mounted as RichFieldEditor).dom),
+    );
+    expect(view?.hidden).toBe(true);
+    expect(loadRich).toHaveBeenCalledTimes(1);
+    (change as unknown as (value: unknown) => void)(paragraph("Typed"));
+    expect(sent()).toContainEqual({
+      protocol: 1,
+      channel,
+      kind: "edit",
+      path: "components.notes.body",
+      value: JSON.stringify(paragraph("Typed")),
+    });
+    // A body the draft could not take comes back whole, even past the plain
+    // field limit; a plain field's value that long is not a message.
+    const long = paragraph("x".repeat(FIELD_TEXT_MAX * 2));
+    deliver({
+      protocol: 1,
+      channel,
+      kind: "fields",
+      editable: true,
+      issues: [
+        {
+          path: "components.notes.body",
+          message: "Unfinished",
+          value: JSON.stringify(long),
+        },
+      ],
+    });
+    expect(synced.at(-1)).toEqual(long);
+    expect(
+      (mounted as unknown as RichFieldEditor).dom.getAttribute("aria-invalid"),
+    ).toBe("true");
+    deliver({
+      protocol: 1,
+      channel,
+      kind: "fields",
+      editable: true,
+      issues: [
+        {
+          path: "profile.bio",
+          message: "Unfinished",
+          value: "x".repeat(FIELD_TEXT_MAX + 1),
+        },
+      ],
+    });
+    expect(field("profile.bio").getAttribute("aria-invalid")).toBeNull();
+    expect(
+      (mounted as unknown as RichFieldEditor).dom.getAttribute("aria-invalid"),
+    ).toBe("true");
   });
 });
