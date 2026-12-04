@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import type { RichFieldEditor } from "@hasaweb/components/browser";
 import { type RichTextDocument, richTextContentSchema } from "@hasaweb/schema";
+import type { Editor } from "@tiptap/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   canonicalDocument,
@@ -108,6 +109,29 @@ describe("canvas rich text", () => {
     expect(field.dom.getAttribute("role")).toBe("textbox");
     expect(field.dom.getAttribute("aria-label")).toBe("Section body");
     expect(document.head.querySelector("style")).toBeNull();
+  });
+
+  it("keeps a heading's stored level when it is copied inside the body", () => {
+    mount({
+      type: "doc",
+      content: [
+        {
+          type: "heading",
+          attrs: { level: 2 },
+          content: [{ type: "text", text: "Moved" }],
+        },
+        { type: "paragraph", content: [{ type: "text", text: "after" }] },
+      ],
+    });
+    // The editor's own markup, as a copy inside the body puts it on the
+    // clipboard, parsed back in at the end of the body.
+    const copied = field.dom.innerHTML;
+    const editor = (field.dom as HTMLElement & { editor: Editor }).editor;
+    editor.commands.insertContentAt(editor.state.doc.content.size, copied);
+    const levels = stored().content.flatMap((node) =>
+      node.type === "heading" ? [node.attrs.level] : [],
+    );
+    expect(levels).toEqual([2, 2]);
   });
 
   it.each([

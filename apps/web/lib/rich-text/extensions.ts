@@ -86,11 +86,35 @@ export const SafeHeading = Heading.extend({
 }).configure({ levels: [...HEADING_LEVELS] });
 
 // The canvas draws headings with the tags the published page uses: stored
-// level 2 is an h3 under the section's h2. Pasted HTML still parses by tag.
+// level 2 is an h3 under the section's h2. The stored level rides along in
+// `data-level`, so copying or moving a heading inside the body keeps it.
+// HTML pasted from elsewhere still parses by tag.
 const CanvasHeading = SafeHeading.extend({
+  parseHTML() {
+    return [
+      {
+        tag: "h2[data-level], h3[data-level], h4[data-level], h5[data-level], h6[data-level]",
+        priority: 60,
+        getAttrs: (element: HTMLElement) => {
+          const level = Number(element.dataset.level);
+          return (HEADING_LEVELS as readonly number[]).includes(level)
+            ? { level }
+            : false;
+        },
+      },
+      ...HEADING_LEVELS.map((level) => ({
+        tag: `h${level}`,
+        attrs: { level },
+      })),
+    ];
+  },
   renderHTML({ node, HTMLAttributes }) {
-    const level = Math.min(Number(node.attrs.level) + 1, 6);
-    return [`h${level}`, mergeAttributes(HTMLAttributes), 0];
+    const level = Number(node.attrs.level);
+    return [
+      `h${Math.min(level + 1, 6)}`,
+      mergeAttributes(HTMLAttributes, { "data-level": String(level) }),
+      0,
+    ];
   },
 });
 
