@@ -195,16 +195,20 @@ export async function checkTextControls({ getPage, boot, sql, run, evidence }) {
       );
       mark("undo in the body: undo");
       await input.press("Control+z");
-      await page.waitForFunction(
-        (id) =>
-          !JSON.stringify(
-            window.editorFixture.recovery.store
-              .getState()
-              .controller.store.getState()
-              .working.components.find((item) => item.id === id)?.data.body,
-          ).includes(" more"),
-        id,
-      );
+      // Only the last step goes: the pasted "Read more" link stays.
+      await page.waitForFunction((id) => {
+        const body = JSON.stringify(
+          window.editorFixture.recovery.store
+            .getState()
+            .controller.store.getState()
+            .working.components.find((item) => item.id === id)?.data.body,
+        );
+        return (
+          !body.includes(" end more") &&
+          body.includes('"text":" end"') &&
+          body.includes("Read more")
+        );
+      }, id);
       mark("undo in the body: redo");
       await input.press("Control+Shift+z");
       await input.locator("p", { hasText: /end more$/ }).waitFor();

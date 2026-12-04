@@ -329,6 +329,9 @@ describe("canvas rich text", () => {
     mount(paragraph("A"));
     const { view } = editorOf();
     view.focus();
+    (
+      field.dom as HTMLElement & { editor: Editor }
+    ).editor.commands.setTextSelection(2);
     type("bc");
     const [typedB] = changes;
     view.dom.dispatchEvent(
