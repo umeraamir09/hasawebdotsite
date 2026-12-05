@@ -388,7 +388,7 @@
       "variant": "ghost",
       "asset": "apps/web/public/assets/avatar-ghost.webp",
       "publicPath": "/assets/avatar-ghost.webp",
-      "sha256": "13fe296775460462c8aad0a2c8850fb8b0a03b4708421bf7e758ac3ba5e98e1c",
+      "sha256": "3dbf84e4366ab42c608e5f6203ee889fdaa8bd1b420f932a2571ad2cf10f91fa",
       "width": 528,
       "height": 528,
       "componentAsset": "packages/components/src/ghost.tsx",
