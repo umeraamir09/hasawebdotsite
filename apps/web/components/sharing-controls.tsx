@@ -4,6 +4,7 @@ import {
   SHARING_CARD,
   SHARING_CARD_DECORATIONS,
   SharingCard,
+  sharingCardDecoration,
   sharingCardLinks,
   sharingCardPalette,
   sharingCardText,
@@ -114,10 +115,7 @@ function CardPreview({ draft }: { draft: DraftDoc }) {
     if (font) loadCatalogFont(font);
   }, [font]);
   const { profile } = draft;
-  const decoration =
-    profile.decorationId === "cat" || profile.decorationId === "hands"
-      ? profile.decorationId
-      : "none";
+  const decoration = sharingCardDecoration(profile.decorationId);
   return (
     <div className="sharing-card-generated" ref={box}>
       <div style={{ transform: `scale(${scale})` }}>

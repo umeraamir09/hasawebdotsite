@@ -427,3 +427,267 @@
   border: 0;
   border-radius: 0;
 }
+/* Blue roses (blue-roses.tsx). The art box is 1.4 times the portrait, so the
+   portrait spans 14.3% to 85.7% of it. Every animation's first frame equals
+   the resting styles, which reduced motion and paused playback show. */
+.pf-avatar-roses {
+  --roses-loop: 5s;
+  container-type: size;
+  position: absolute;
+  inset: -20%;
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+}
+
+.pf-avatar-roses[hidden] {
+  display: none;
+}
+
+.pf-avatar-rosesFrame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pf-avatar-rosesSparkle {
+  position: absolute;
+  width: 1.6%;
+  aspect-ratio: 1;
+  margin: -0.8% 0 0 -0.8%;
+  border-radius: 50%;
+  background: #f2f8ff;
+  box-shadow: 0 0 3px 1px rgb(150 196 255 / 0.85);
+  opacity: 0.55;
+  animation: pf-avatar-roses-twinkle var(--roses-loop) ease-in-out infinite
+    backwards;
+}
+
+/* The frame image is the first child, so the sparkles are children 2 to 8. */
+.pf-avatar-rosesSparkle:nth-child(2) {
+  left: 30%;
+  top: 30%;
+  animation-delay: 0s;
+}
+
+.pf-avatar-rosesSparkle:nth-child(3) {
+  left: 46%;
+  top: 22%;
+  animation-delay: 1.4s;
+}
+
+.pf-avatar-rosesSparkle:nth-child(4) {
+  left: 70%;
+  top: 52%;
+  animation-delay: 0.6s;
+}
+
+.pf-avatar-rosesSparkle:nth-child(5) {
+  left: 38%;
+  top: 58%;
+  animation-delay: 2.3s;
+}
+
+.pf-avatar-rosesSparkle:nth-child(6) {
+  left: 58%;
+  top: 74%;
+  animation-delay: 3.1s;
+}
+
+.pf-avatar-rosesSparkle:nth-child(7) {
+  left: 76%;
+  top: 28%;
+  animation-delay: 3.8s;
+}
+
+.pf-avatar-rosesSparkle:nth-child(8) {
+  left: 24%;
+  top: 46%;
+  animation-delay: 4.4s;
+}
+
+/* A point moved in container units, so positions read as percentages of
+   the art box. */
+.pf-avatar-butterflyFlight {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(61.4cqw, 37.1cqh);
+  animation: pf-avatar-roses-flight var(--roses-loop) linear infinite;
+}
+
+.pf-avatar-butterfly {
+  position: absolute;
+  left: -11cqw;
+  top: -11cqw;
+  width: 22cqw;
+  aspect-ratio: 1;
+  transform: rotate(-14deg);
+  filter: drop-shadow(0 0 1.5px rgb(255 255 255 / 0.95))
+    drop-shadow(0 0 6px rgb(112 170 255 / 0.95));
+  animation: pf-avatar-roses-heading var(--roses-loop) ease-in-out infinite;
+}
+
+.pf-avatar-butterfly svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pf-avatar-butterflyWing {
+  transform-box: view-box;
+  transform-origin: 20px 20px;
+  animation: pf-avatar-roses-flap var(--roses-loop) ease-in-out infinite;
+}
+
+/* Rests upper right, dives into the right rose and fades, waits, appears
+   above the bottom-left rose and flies along the bottom and up to rest. */
+@keyframes pf-avatar-roses-flight {
+  0% {
+    transform: translate(61.4cqw, 37.1cqh);
+    opacity: 1;
+  }
+  12% {
+    transform: translate(59.2cqw, 35.4cqh);
+  }
+  24% {
+    transform: translate(62.6cqw, 38.8cqh);
+  }
+  34% {
+    transform: translate(60cqw, 36.2cqh);
+  }
+  40% {
+    transform: translate(61.4cqw, 37.1cqh);
+    opacity: 1;
+  }
+  46% {
+    transform: translate(72cqw, 45cqh);
+    opacity: 1;
+  }
+  52% {
+    transform: translate(82cqw, 55cqh);
+    opacity: 0;
+  }
+  53%,
+  70% {
+    transform: translate(21cqw, 66cqh);
+    opacity: 0;
+  }
+  73% {
+    transform: translate(26cqw, 70cqh);
+    opacity: 1;
+  }
+  78% {
+    transform: translate(35cqw, 73cqh);
+  }
+  83% {
+    transform: translate(46cqw, 67cqh);
+  }
+  88% {
+    transform: translate(52cqw, 54cqh);
+  }
+  94% {
+    transform: translate(57cqw, 43cqh);
+  }
+  100% {
+    transform: translate(61.4cqw, 37.1cqh);
+    opacity: 1;
+  }
+}
+
+@keyframes pf-avatar-roses-heading {
+  0%,
+  40% {
+    transform: rotate(-14deg) scale(1);
+  }
+  44% {
+    transform: rotate(52deg) scale(0.94);
+  }
+  52% {
+    transform: rotate(58deg) scale(0.8);
+  }
+  53%,
+  70% {
+    transform: rotate(72deg) scale(0.8);
+  }
+  80% {
+    transform: rotate(78deg) scale(0.92);
+  }
+  86% {
+    transform: rotate(30deg) scale(0.96);
+  }
+  93% {
+    transform: rotate(4deg) scale(1);
+  }
+  100% {
+    transform: rotate(-14deg) scale(1);
+  }
+}
+
+/* Slow beats while resting (0.6 s), quick ones in flight (0.25 s). */
+@keyframes pf-avatar-roses-flap {
+  0%,
+  12%,
+  24%,
+  36%,
+  45%,
+  50%,
+  53%,
+  70%,
+  75%,
+  80%,
+  85%,
+  90%,
+  95%,
+  100% {
+    transform: scaleX(1);
+  }
+  6%,
+  18%,
+  30% {
+    transform: scaleX(0.22);
+  }
+  40%,
+  42.5%,
+  47.5%,
+  52%,
+  72.5%,
+  77.5%,
+  82.5%,
+  87.5%,
+  92.5% {
+    transform: scaleX(0.14);
+  }
+  97.5% {
+    transform: scaleX(0.4);
+  }
+}
+
+@keyframes pf-avatar-roses-twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translateY(0) scale(1);
+  }
+  25% {
+    opacity: 0;
+    transform: translateY(-40%) scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-120%) scale(1.25);
+  }
+}
+
+.pf-avatar-frame[data-playback="paused"] .pf-avatar-roses * {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-avatar-roses * {
+    animation: none;
+  }
+}

@@ -3,6 +3,7 @@ import {
   AssetImage,
   appearanceAttributes,
   ContactForm,
+  decorationModelSchema,
   type LayoutModel,
   PortfolioAvatar,
   PortfolioLayout,
@@ -40,7 +41,7 @@ const imagePartSchema = z.strictObject({
   kind: z.literal("asset"),
   asset: assetSchema,
   usage: z.enum(["avatar", "banner", "image", "logo"]),
-  decoration: z.enum(["none", "cat", "hands"]).default("none"),
+  decoration: decorationModelSchema.default("none"),
   // Avatar only: the enabled Face Reveal photo.
   faceReveal: assetSchema.optional(),
 });

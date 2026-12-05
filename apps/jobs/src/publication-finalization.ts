@@ -38,10 +38,10 @@ const platformFile = z.strictObject({
     "font/ttf",
     "image/webp",
   ]),
-  role: z.enum(["css", "script", "font", "cat", "resume"]),
+  role: z.enum(["css", "script", "font", "cat", "blue-roses", "resume"]),
 });
 const packSchema = z.strictObject({
-  files: z.array(platformFile).min(3).max(8),
+  files: z.array(platformFile).min(3).max(9),
 });
 const receiptSchema = z.strictObject({
   bucket: z.enum(["sites", "assets"]),
@@ -252,6 +252,8 @@ export async function finalizePublication(
       pack.files = pack.files.filter(
         (file) =>
           (file.role !== "cat" || selected?.decoration === "cat") &&
+          (file.role !== "blue-roses" ||
+            selected?.decoration === "blue-roses") &&
           (file.role !== "font" ||
             (font !== undefined && file.path.endsWith(`-${font}`))) &&
           (file.role !== "resume" || selected?.resume === 1),

@@ -238,7 +238,7 @@ export async function checkAvatarExtrasJourney({
         await decorations
           .getByRole("radio")
           .evaluateAll((inputs) => inputs.map((input) => input.value)),
-        ["", "cat", "hands"],
+        ["", "cat", "hands", "blue-roses"],
       );
       assert.equal(
         await decorations.getByRole("radio", { name: "None" }).isChecked(),
@@ -266,6 +266,7 @@ export async function checkAvatarExtrasJourney({
           ["none", null, false],
           ["cat", "paused", false],
           ["hands", "paused", false],
+          ["blue-roses", "paused", false],
         ],
       );
       assert.equal(await faceToggle.getAttribute("aria-checked"), "false");

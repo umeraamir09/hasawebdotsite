@@ -362,6 +362,23 @@
       "durationMs": 6000,
       "reviewPath": "/catalog/avatar-decorations#hands",
       "source": "umers-portfolio-website, source-manifest.json"
+    },
+    {
+      "id": "blue-roses",
+      "name": "Blue roses",
+      "implementation": "webp-svg-css",
+      "component": "PortfolioAvatar",
+      "variant": "blue-roses",
+      "asset": "apps/web/public/assets/avatar-blue-roses.webp",
+      "publicPath": "/assets/avatar-blue-roses.webp",
+      "sha256": "a47c1fbf0dc973fc42e52b5ee78834b56b837b768db500211b85b649cc6ace14",
+      "width": 528,
+      "height": 528,
+      "componentAsset": "packages/components/src/blue-roses.tsx",
+      "styleAsset": "packages/components/src/blue-roses.css",
+      "durationMs": 5000,
+      "reviewPath": "/catalog/avatar-decorations#blue-roses",
+      "source": "Original hasaweb.site art: generated rose frame, inline SVG butterfly"
     }
   ],
   "decorationPlayback": {

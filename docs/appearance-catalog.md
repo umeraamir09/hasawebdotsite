@@ -60,12 +60,13 @@ Fonts apply to the whole portfolio, case studies and resume page, independent of
 | --- | --- |
 | Ginger cat, `cat` | Cleaned animated WebP (212 × 220, 32 frames, 3,920 ms loop) and a still |
 | Hands, `hands` | Inline SVG and CSS: curled, palm and nails poses, hearts and sparkles over six seconds |
+| Blue roses, `blue-roses` | A still WebP frame of roses on a thorny vine (528 × 528, 1.4 times the portrait) with an inline SVG butterfly and sparkles in CSS over five seconds |
 
 The editor chooses a decoration from a gallery that reads this list: "None" first, then each entry in catalog order, every tile showing the owner's banner and avatar wearing that decoration as a still (`PortfolioAvatar` with `still`). An entry may name a `category`. Once the catalog has more than eight entries the gallery adds a search field and one filter chip per category.
 
-Both sit above the portrait and ignore pointer events. Portraits are 124 px on desktop and 104 px at widths up to 760 px. Decorative art is hidden from assistive technology.
+All three sit above the portrait and ignore pointer events. Portraits are 124 px on desktop and 104 px at widths up to 760 px. Decorative art is hidden from assistive technology.
 
-**Motion policy.** The selected decoration autoplays, independent of Face Reveal. Portfolio animations have no pause or play control. Reduced motion shows the cat still or stationary hands without switching the portrait, stops shimmer and skips the reveal wipe, and preference changes apply immediately.
+**Motion policy.** The selected decoration autoplays, independent of Face Reveal. Portfolio animations have no pause or play control. Reduced motion shows the cat still, stationary hands or the butterfly resting on the roses without switching the portrait, stops shimmer and skips the reveal wipe, and preference changes apply immediately.
 
 ### Source reference component
 
@@ -74,3 +75,7 @@ The cat and hands are a faithful port from the owner's earlier portfolio, kept a
 Preview the reference with `pnpm dev:web --port 3000` at `/catalog/avatar-decorations`.
 
 **Regenerating the cat.** `pnpm --filter @hasaweb/web generate:avatar` runs the unchanged source generator (`apps/web/scripts/generate-avatar-decoration.mjs`) through a wrapper that restores the reviewed files on failure. With Node 22.22.1, sharp 0.35.5, libvips 8.18.7 and libwebp 1.6.0, the generator's exact-byte guard fails on RGB changes under fully transparent pixels (zero visible or alpha differences). The checked-in clean assets are the accepted originals. Fixing the guard is a separate tooling change; do not redraw or simplify the art to work around it.
+
+### Blue roses
+
+Blue roses is platform art, not part of the imported reference. The markup is `packages/components/src/blue-roses.tsx` and the styles `blue-roses.css` beside it; `scripts/generate-renderer-avatar.mjs` adds both to the generated `avatar.tsx` and `avatar.css`. Every animation starts on the resting pose (butterfly on the upper right), so the gallery still, reduced motion and the sharing card all show it there. The frame image was generated on a green screen, keyed and graded toward periwinkle; replacing it means updating its digest in the catalog and rerunning `pnpm generate:renderer-assets` and `pnpm generate:sharing-card-art`. A publication retains the frame only when blue roses is its saved decoration.

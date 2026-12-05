@@ -95,7 +95,7 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch();
 const geometry = {};
 try {
-  for (const decoration of ["cat", "hands"]) {
+  for (const decoration of ["cat", "hands", "blue-roses"]) {
     const tab = await browser.newPage({
       viewport: { width: 900, height: 900 },
       deviceScaleFactor: 3,
@@ -123,6 +123,8 @@ try {
           img.src = canvas.toDataURL("image/png");
           await img.decode();
         }
+        // The roses frame is an image the screenshot must wait for.
+        await document.querySelector(".pf-avatar-rosesFrame")?.decode();
         for (const animation of document.getAnimations()) {
           animation.pause();
           animation.currentTime = 0;
@@ -132,9 +134,11 @@ try {
           document.querySelector(".pf-avatar-portraitButton"),
         );
         const layer = document.querySelector(
-          decoration === "cat"
-            ? ".pf-avatar-catDecoration"
-            : ".pf-avatar-decoration",
+          {
+            cat: ".pf-avatar-catDecoration",
+            hands: ".pf-avatar-decoration",
+            "blue-roses": ".pf-avatar-roses",
+          }[decoration],
         );
         let [left, top, right, bottom] = [
           Infinity,

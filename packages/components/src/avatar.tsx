@@ -1,5 +1,6 @@
 /* biome-ignore-all lint/a11y/noSvgWithoutTitle: Source artwork is decorative and hidden from assistive technology. */
 import { AssetImage } from "./asset";
+import { BlueRosesDecoration } from "./blue-roses";
 import type { DisplayAsset } from "./model";
 
 type HandPose = "curled" | "palm" | "nails";
@@ -95,7 +96,8 @@ function DecorationHand({ side }: { side: "left" | "right" }) {
 // both owner images and the product labels; the shared platform script
 // (site.ts) toggles it. Decorations play without a pause control; reduced
 // motion shows their stills. `still` always draws the still, as the editor's
-// decoration gallery shows it.
+// decoration gallery shows it. Blue roses is platform art (blue-roses.tsx),
+// not part of the imported source.
 export function PortfolioAvatar({
   asset,
   decoration = "none",
@@ -103,7 +105,7 @@ export function PortfolioAvatar({
   still = false,
 }: {
   asset: DisplayAsset;
-  decoration?: "none" | "cat" | "hands";
+  decoration?: "none" | "cat" | "hands" | "blue-roses";
   faceReveal?: DisplayAsset | undefined;
   still?: boolean;
 }) {
@@ -217,6 +219,9 @@ export function PortfolioAvatar({
                 ),
               )}
             </div>
+          )}
+          {decoration === "blue-roses" && (
+            <BlueRosesDecoration frame="/portfolio-platform/a47c1fbf0dc973fc-avatar-blue-roses.webp" />
           )}
         </div>
       </div>

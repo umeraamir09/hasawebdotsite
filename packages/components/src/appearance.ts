@@ -144,7 +144,12 @@ export function clearAppearance(element: AppearanceTarget): void {
 // "none". The saved ID is opaque, so an unknown historical ID also shows no
 // decoration in preview; publication validation rejects it with a correction.
 // A unit test keeps this list equal to the approved catalog.
-export const decorationModelSchema = z.enum(["none", "cat", "hands"]);
+export const decorationModelSchema = z.enum([
+  "none",
+  "cat",
+  "hands",
+  "blue-roses",
+]);
 export type DecorationModel = z.infer<typeof decorationModelSchema>;
 export function displayDecoration(saved: string | undefined): DecorationModel {
   return saved !== undefined && DECORATION_IDS.includes(saved)

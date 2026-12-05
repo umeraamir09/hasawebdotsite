@@ -18,5 +18,15 @@
     "y": -92.27,
     "width": 184,
     "height": 185
+  },
+  "blue-roses": {
+    "file": "sharing-card-blue-roses.png",
+    "path": "/portfolio-platform/8035b705661ce034-sharing-card-blue-roses.png",
+    "sha256": "8035b705661ce0347d5166b8ab5e254b4876ad0c30620319f1647bb3f46b6351",
+    "portraitSize": 112,
+    "x": -79,
+    "y": -79,
+    "width": 158,
+    "height": 158
   }
 }

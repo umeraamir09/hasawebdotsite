@@ -30,7 +30,11 @@ export async function buildPublicationPlatform(directory) {
       await readFile(join(root, "packages/components/static", file)),
       font ? "ttf" : "webp",
       font ? "font/ttf" : "image/webp",
-      font ? "font" : "cat",
+      font
+        ? "font"
+        : file.startsWith("avatar-blue-roses")
+          ? "blue-roses"
+          : "cat",
       path,
     );
   }
