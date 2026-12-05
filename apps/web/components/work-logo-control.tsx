@@ -58,9 +58,7 @@ export function WorkLogoControl({
           favicon: { assetId: result.id, sourceUrl: result.sourceUrl },
         })
       )
-        setMessage(
-          "The icon is ready but cannot fit in your draft. Shorten content and retry.",
-        );
+        setMessage("Draft is full. Shorten text or remove content.");
     } catch (cause) {
       if (!current.signal.aborted)
         setMessage(
@@ -113,9 +111,7 @@ export function WorkLogoControl({
               logo: { assetId },
             })
           )
-            throw new Error(
-              "The logo is ready but cannot fit in your draft. Shorten content and retry.",
-            );
+            throw new Error("Draft is full. Shorten text or remove content.");
         }}
         onRemove={() => {
           setWorkLogo(controller, componentId, entry.id, { logo: null });

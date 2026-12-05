@@ -138,13 +138,9 @@ export function ResumeUpload({
       className="resume-upload"
       aria-label="Resume PDF"
       data-publication-field="resume"
+      data-resume-state={file ? "ready" : "empty"}
     >
       <h3>Resume PDF</h3>
-      <p className="editor-muted" data-resume-state={file ? "ready" : "empty"}>
-        {file
-          ? "A PDF is attached to your draft. Visitors see it after Publish."
-          : "No PDF attached."}
-      </p>
       <div className="profile-image-actions">
         <label className="profile-image-file" htmlFor={`${id}-file`}>
           {file ? "Replace resume PDF" : "Upload resume PDF"}
@@ -155,7 +151,6 @@ export function ResumeUpload({
           type="file"
           accept="application/pdf,.pdf"
           disabled={disabled || busy}
-          aria-describedby={`${id}-formats`}
           onChange={(event) => {
             const selected = event.target.files?.[0];
             event.target.value = "";
@@ -191,9 +186,6 @@ export function ResumeUpload({
           </>
         )}
       </div>
-      <p id={`${id}-formats`} className="profile-image-note">
-        One PDF, up to 10 MiB.
-      </p>
       <div aria-live="polite" role="status">
         {upload.kind === "uploading" && (
           <>

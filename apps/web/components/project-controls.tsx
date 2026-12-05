@@ -196,13 +196,13 @@ function Controls({
                 <DraftTextField
                   controller={controller}
                   disabled={inactive}
-                  label="Code URL (optional)"
+                  label="Code URL"
                   path={[...path, "codeUrl"]}
                 />
                 <DraftTextField
                   controller={controller}
                   disabled={inactive}
-                  label="Demo URL (optional)"
+                  label="Demo URL"
                   path={[...path, "demoUrl"]}
                 />
                 <ImageUpload
@@ -246,7 +246,7 @@ function Controls({
                       })
                     )
                       throw new Error(
-                        "The image is ready but cannot fit in your draft. Shorten content and retry.",
+                        "Draft is full. Shorten text or remove content.",
                       );
                     const draft = controller.store.getState().working;
                     if (draft)
@@ -329,9 +329,7 @@ function Controls({
         onClick={() => {
           const id = addProject(controller, componentId);
           setMessage(
-            id
-              ? ""
-              : "This draft cannot fit another project. Shorten text or remove unused content and try again.",
+            id ? "" : "Draft is full. Shorten text or remove content.",
           );
           // The new card's title is typed in the canvas.
           if (id) focusCanvas(entryField(componentId, id, "title"));

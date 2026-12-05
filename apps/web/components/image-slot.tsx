@@ -217,11 +217,7 @@ export function ImageSlot({
                     label={`${label} description`}
                     value={description}
                     disabled={disabled}
-                    error={
-                      descriptionInvalid
-                        ? "Unfinished input stays in this browser. The preview keeps the last valid description."
-                        : undefined
-                    }
+                    error={descriptionInvalid ? "Not saved yet." : undefined}
                     onChange={(event) => onDescription(event.target.value)}
                   />
                   <Button

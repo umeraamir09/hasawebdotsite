@@ -56,7 +56,7 @@ export function DraftRecovery({ recovery }: { recovery: RecoveryCoordinator }) {
           {state.error === "review_changed"
             ? "Another version was saved during review. Review the updated comparison and select your changes again."
             : state.error === "journal_missing"
-              ? "An interrupted save needs its original journal or explicit staged discard before review can continue."
+              ? "An interrupted save needs its original browser, or a discard, before review can continue."
               : state.error === "unauthorized"
                 ? "Sign in again to continue reviewing your preserved edits."
                 : state.error === "owner_changed"

@@ -16,7 +16,7 @@ const messages: Record<string, string> = {
   address_reserved: "That name is reserved. Choose another name in Address.",
   address_locked: "Your published address is permanent.",
   command_conflict:
-    "This confirmation ID has different saved content. Review the preserved input.",
+    "This save conflicts with different saved content. Review the preserved input.",
   invalid_input:
     "The value does not match this field's requirements. Correct it and retry.",
   revision_conflict:
@@ -31,7 +31,7 @@ const messages: Record<string, string> = {
   setup_closed:
     "Setup has ended. Applicable unfinished input remains available for editor recovery.",
   journal_missing:
-    "This interrupted save cannot be verified. Return to its original browser, or explicitly discard staging and save any preserved local input again.",
+    "This interrupted save cannot be verified. Return to its original browser, or discard the unfinished save and save any preserved local input again.",
   recovery_required:
     "Review the recoverable input or interrupted save before continuing.",
   validation_required: "The saved draft needs validation before editing.",
@@ -189,7 +189,7 @@ function DraftStatusControls({
         <div className="draft-recovery">
           <p>
             {state.pending?.state === "committed"
-              ? "A completed save receipt is available."
+              ? "A completed save is waiting to be confirmed."
               : "An interrupted save is available."}
           </p>
           {!state.discardJournal &&
@@ -210,7 +210,7 @@ function DraftStatusControls({
             !state.batch &&
             !state.validationJournal && (
               <p className="draft-message">
-                Restore its local journal to continue, or return to its original
+                Restore the local copy to continue, or return to the original
                 browser.
               </p>
             )}
@@ -222,18 +222,18 @@ function DraftStatusControls({
             onClick={() => setConfirm(true)}
           >
             {state.pending?.state === "committed"
-              ? "Review saved receipt"
-              : "Discard staged save"}
+              ? "Review completed save"
+              : "Discard unfinished save"}
           </Button>
           {confirm && (
             <fieldset
               className="draft-confirm"
-              aria-label="Confirm staged save action"
+              aria-label="Confirm save action"
             >
               <p>
                 {state.pending?.state === "committed"
-                  ? "Confirm the saved revision and clear its receipt?"
-                  : "Discard this staged attempt? Your canonical draft and local input will remain."}
+                  ? "Confirm the saved version and clear this notice?"
+                  : "Discard this unfinished save? Your saved draft and local input will remain."}
               </p>
               <Button
                 kind="secondary"

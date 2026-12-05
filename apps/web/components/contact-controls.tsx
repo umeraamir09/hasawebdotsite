@@ -122,8 +122,6 @@ export function ContactControls({
           className="contact-recipient"
           data-recipient-state={recipient?.state ?? "none"}
         >
-          {!recipient &&
-            "No recipient yet. The form can't be published until you choose and confirm one."}
           {recipient?.state === "verified" && (
             <>
               Messages go to <strong>{recipient.email}</strong>. Confirmed.

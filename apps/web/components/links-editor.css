@@ -135,15 +135,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.links-editor-note,
 .links-editor-issue {
   flex-basis: 100%;
   margin: 0;
   font-size: 12px;
   line-height: 16px;
-}
-.links-editor-note {
-  color: var(--wb-text-secondary);
 }
 .links-editor-issue {
   color: var(--wb-danger-base);

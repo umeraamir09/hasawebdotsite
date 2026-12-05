@@ -18,7 +18,7 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { DraftController } from "../lib/draft/controller";
 import type { DraftState } from "../lib/draft/types";
-import { readEditorField } from "../lib/editor/fields";
+import { readEditorField, UNFINISHED_INPUT } from "../lib/editor/fields";
 import { accountEmailSuggestion } from "../lib/editor/provider-suggestions";
 import {
   addLinkTo,
@@ -38,9 +38,6 @@ import {
   Popover,
   StatusPill,
 } from "./workbench";
-
-const UNFINISHED =
-  "Unfinished input stays in this browser. The preview keeps the last valid value.";
 
 // Quick-add pills: each starts the field with the platform's address.
 const platforms: readonly {
@@ -113,9 +110,7 @@ function Links({
     }
     const added = addLinkTo(controller, pasted);
     if (!added) {
-      setProblem(
-        "This draft cannot fit another link. Shorten text or remove unused content, then add it again.",
-      );
+      setProblem("Draft is full. Shorten text or remove content.");
       return;
     }
     setText("");
@@ -393,7 +388,7 @@ function LinkRow({
             disabled={disabled}
             error={
               local("label")
-                ? UNFINISHED
+                ? UNFINISHED_INPUT
                 : label.trim()
                   ? undefined
                   : "Add a label visitors understand."
@@ -412,9 +407,9 @@ function LinkRow({
             spellCheck={false}
             error={
               invalid
-                ? `Enter ${kind === "email" ? "a valid email address" : "a web address"}. ${UNFINISHED}`
+                ? `Enter ${kind === "email" ? "a valid email address" : "a web address"}. ${UNFINISHED_INPUT}`
                 : local("value")
-                  ? UNFINISHED
+                  ? UNFINISHED_INPUT
                   : undefined
             }
             onChange={(event) =>

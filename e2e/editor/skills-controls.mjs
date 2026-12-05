@@ -57,7 +57,7 @@ const skill = (page, name) =>
 const assign = async (page, name, category) => {
   await openItem(skill(page, name));
   await skill(page, name)
-    .getByLabel("Category (optional)", { exact: true })
+    .getByLabel("Category", { exact: true })
     .selectOption({ label: category });
 };
 
@@ -89,12 +89,12 @@ export async function checkSkillsControls({
       await openSkillsSection(page);
       assert.equal(await page.locator("[data-skill-id]").count(), 0);
       assert.equal(
-        await page.getByLabel("Category (optional)", { exact: true }).count(),
+        await page.getByLabel("Category", { exact: true }).count(),
         0,
       );
       await fillSkills(page, ["Zig", "Rust", "TypeScript", "Go"], []);
       assert.equal(
-        await page.getByLabel("Category (optional)", { exact: true }).count(),
+        await page.getByLabel("Category", { exact: true }).count(),
         0,
         "category select is omitted until a category exists",
       );
@@ -136,7 +136,7 @@ export async function checkSkillsControls({
       assert.equal(await page.locator("[data-skill-id]").count(), 4);
       assert.equal(
         await skill(page, "Rust")
-          .getByLabel("Category (optional)", { exact: true })
+          .getByLabel("Category", { exact: true })
           .inputValue(),
         "",
       );

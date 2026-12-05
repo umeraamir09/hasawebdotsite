@@ -684,7 +684,7 @@ export async function checkAutosave({
             );
             assert.equal((await snapshot()).error, "journal_missing");
             await page
-              .getByRole("button", { name: "Discard staged save" })
+              .getByRole("button", { name: "Discard unfinished save" })
               .click();
             await page
               .getByRole("button", { name: "Confirm", exact: true })
@@ -1013,7 +1013,7 @@ export async function checkAutosave({
           0,
         );
         await otherPage
-          .getByRole("button", { name: "Discard staged save" })
+          .getByRole("button", { name: "Discard unfinished save" })
           .click();
         await otherPage
           .getByRole("button", { name: "Confirm", exact: true })
@@ -1048,7 +1048,9 @@ export async function checkAutosave({
           (await snapshot()).working.profile.bio,
           "expiry".repeat(2000),
         );
-        await page.getByRole("button", { name: "Discard staged save" }).click();
+        await page
+          .getByRole("button", { name: "Discard unfinished save" })
+          .click();
         await page
           .getByRole("button", { name: "Confirm", exact: true })
           .click();
@@ -1127,7 +1129,9 @@ export async function checkAutosave({
         await page
           .getByRole("textbox", { name: "Correct destination" })
           .waitFor();
-        await page.getByRole("button", { name: "Discard staged save" }).click();
+        await page
+          .getByRole("button", { name: "Discard unfinished save" })
+          .click();
         await page
           .getByRole("button", { name: "Confirm", exact: true })
           .click();
@@ -2138,11 +2142,11 @@ export async function checkAutosave({
         for (const width of [360, 768, 1280]) {
           await page.setViewportSize({ width, height: 900 });
           await page
-            .getByRole("button", { name: "Discard staged save" })
+            .getByRole("button", { name: "Discard unfinished save" })
             .focus();
           await page.keyboard.press("Enter");
           await page
-            .getByRole("group", { name: "Confirm staged save action" })
+            .getByRole("group", { name: "Confirm save action" })
             .waitFor();
           assert.equal(
             await page
@@ -2182,7 +2186,7 @@ export async function checkAutosave({
           await page.keyboard.press("Enter");
           assert.equal(
             await page
-              .getByRole("group", { name: "Confirm staged save action" })
+              .getByRole("group", { name: "Confirm save action" })
               .count(),
             0,
           );

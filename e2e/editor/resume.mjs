@@ -584,7 +584,7 @@ export async function checkResumeJourney({
       await upload
         .getByRole("button", { name: "Remove resume PDF", exact: true })
         .click();
-      await upload.getByText("No PDF attached.", { exact: true }).waitFor();
+      await page.locator('[data-resume-state="empty"]').waitFor();
       await flush();
       assert.equal(await savedFile(), undefined);
       assert.equal((await bytes(replaced)).status, 200);

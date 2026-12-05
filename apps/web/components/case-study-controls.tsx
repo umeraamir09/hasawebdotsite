@@ -93,9 +93,7 @@ export function CaseStudyControls({
                 addresses.addresses,
               )
             ) {
-              setMessage(
-                "This draft cannot fit a case study. Shorten content and try again.",
-              );
+              setMessage("Draft is full. Shorten text or remove content.");
               return;
             }
           }

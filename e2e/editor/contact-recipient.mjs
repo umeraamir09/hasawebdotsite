@@ -42,7 +42,7 @@ export async function checkContactRecipientJourney({
       await boot(draft);
       const page = getPage();
       await addSection(page, "Contact form");
-      await panel().getByText("No recipient yet").waitFor();
+      await panel().locator('[data-recipient-state="none"]').waitFor();
       assert.equal(await state(), "none");
 
       // The account email is provider-verified: one click, no email sent.

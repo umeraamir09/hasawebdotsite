@@ -106,7 +106,7 @@ async function checkWorkEntryControls({
         0,
       );
       await first
-        .getByLabel("Organization link (optional)", { exact: true })
+        .getByLabel("Organization link", { exact: true })
         .fill("javascript:alert(1)");
       await closeSheet(page);
       await canvasField(page, "Description").fill("Line one\nLine two");
@@ -117,7 +117,7 @@ async function checkWorkEntryControls({
       await editSelected(page);
       const second = page.locator("[data-work-id]").nth(1);
       await second
-        .getByLabel("Organization link (optional)", { exact: true })
+        .getByLabel("Organization link", { exact: true })
         .fill("https://");
       const result = await flush(page);
       assert.equal(result.hasLocalOnlyInput, true);
@@ -147,7 +147,7 @@ async function checkWorkEntryControls({
         await row.evaluate(async (button) => {
           const find = () =>
             Array.from(document.querySelectorAll("label")).find((label) =>
-              label.textContent.includes("Organization link (optional)"),
+              label.textContent.includes("Organization link"),
             )?.control;
           // Focus the field in the same task that renders it.
           const field = await new Promise((resolve) => {
@@ -174,21 +174,21 @@ async function checkWorkEntryControls({
       await page.waitForFunction(() =>
         Array.from(document.querySelectorAll("label")).some(
           (label) =>
-            label.textContent.includes("Organization link (optional)") &&
+            label.textContent.includes("Organization link") &&
             label.control?.value === "javascript:alert(1)",
         ),
       );
       await page
         .locator("[data-work-id]")
         .first()
-        .getByLabel("Organization link (optional)", { exact: true })
+        .getByLabel("Organization link", { exact: true })
         .fill("");
       await itemAction(page, "Move Intern up", "Intern");
       assert.equal(
         await page
           .locator("[data-work-id]")
           .first()
-          .getByLabel("Organization link (optional)", { exact: true })
+          .getByLabel("Organization link", { exact: true })
           .inputValue(),
         "https://",
       );
@@ -267,7 +267,7 @@ async function checkWorkLogoControls({
         true,
       );
       assert.equal((await logoPreview.innerText()).trim(), "A");
-      const link = entry.getByLabel("Organization link (optional)", {
+      const link = entry.getByLabel("Organization link", {
         exact: true,
       });
       // A site that has no icon, and a site that resolves to a private address.
@@ -384,7 +384,7 @@ export async function preparePublishedWork(page) {
   const first = page.locator("[data-work-id]").first();
   await canvasField(page, "Organization").fill("Example Org");
   await first
-    .getByLabel("Organization link (optional)", { exact: true })
+    .getByLabel("Organization link", { exact: true })
     .fill(FIXTURE_SITE);
   await first.getByRole("button", { name: "Use site icon" }).click();
   await first.locator("img[data-site-icon]").waitFor();

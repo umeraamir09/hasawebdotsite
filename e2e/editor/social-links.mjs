@@ -235,10 +235,6 @@ export async function checkSocialLinks({
         });
       await suggest().click();
       await accept().waitFor();
-      assert.match(
-        await control().innerText(),
-        /Visitors see this address after you publish/,
-      );
       assert.deepEqual(await storedLinks(), []);
       assert.doesNotMatch(
         await frame().content(),
@@ -326,7 +322,7 @@ export async function checkSocialLinks({
       const page = getPage();
       await pasteLink(page, "https://example.com/another");
       await control()
-        .getByText(/This draft cannot fit another link/)
+        .getByText(/Draft is full/)
         .waitFor();
       assert.equal(await entries().count(), 1);
       const fields = await linkFields(page, "maximum-link");
@@ -338,7 +334,7 @@ export async function checkSocialLinks({
       await destination.fill("https://example.com/a-longer-destination");
       assert.equal(await destination.getAttribute("aria-invalid"), "true");
       await fields
-        .getByText(/Unfinished input stays in this browser/)
+        .getByText(/Not saved yet/)
         .first()
         .waitFor();
       await page.keyboard.press("Escape");
