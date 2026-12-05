@@ -14,10 +14,10 @@
   "routes": [{ "pattern": "hasaweb.site/*", "zone_name": "hasaweb.site" }],
   "vars": {
     "APP_ENV": "production",
-    "APP_ORIGIN": "https://hasaweb.site"
-    // Add "OWNER_ENTRY_ACTIVATION": "active" only after the CPU check in
-    // docs/deploy.md passes. Until then /auth/entry and /editor show the
-    // welcome shell.
+    "APP_ORIGIN": "https://hasaweb.site",
+    // Opens the setup guide and editor. Remove it to show the welcome shell
+    // on /auth/entry and /editor again (docs/deploy.md, step 13).
+    "OWNER_ENTRY_ACTIVATION": "active"
   },
   "d1_databases": [
     {
