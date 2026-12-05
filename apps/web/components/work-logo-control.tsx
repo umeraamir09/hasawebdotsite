@@ -67,8 +67,10 @@ export function WorkLogoControl({
     request.current?.abort();
     const current = new AbortController();
     request.current = current;
+    // A fetch the owner asked for stands in for the automatic one.
+    autoFetched.add(site);
     setFetching(true);
-    setMessage("");
+    if (!quiet) setMessage("");
     try {
       const result = await requestFavicon({
         url: site,
