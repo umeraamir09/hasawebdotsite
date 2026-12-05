@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import {
+  addCanvasImage,
+  canvasBody,
+  canvasField,
+  canvasFrame,
+  caseStudyPanel,
+  caseStudyPath,
+  describeCanvasImage,
+  leaveCaseStudy,
+  openCaseStudy,
+} from "../support/canvas.mjs";
+import {
   addSection,
   itemAction,
   openChecklist,
@@ -52,11 +63,13 @@ function parse(page, html) {
         href: link.getAttribute("href"),
         text: link.textContent,
       })),
-      heading: section?.querySelector("h2")?.textContent,
+      heading: section?.querySelector("h1")?.textContent,
       text: section?.textContent ?? "",
       images: [...(section?.querySelectorAll("img") ?? [])].map((img) => ({
         src: img.getAttribute("src"),
         alt: img.getAttribute("alt"),
+        caption: img.closest("figure")?.querySelector("figcaption")
+          ?.textContent,
       })),
       links: [...(section?.querySelectorAll("a") ?? [])].map((link) =>
         link.getAttribute("href"),
@@ -205,83 +218,68 @@ export async function checkCaseStudyJourney({
       }
       await addSection(page, "Projects");
       const project = (index) => page.locator("[data-project-id]").nth(index);
-      const casePath = (index) =>
-        project(index)
-          .locator("[data-case-study-path]")
-          .getAttribute("data-case-study-path");
+      // A project's case study address, read from its page's panel.
+      async function casePath(index) {
+        await openCaseStudy(page, project(index));
+        const path = await caseStudyPath(page);
+        await leaveCaseStudy(page);
+        return path;
+      }
+      // Opens a project's case study, runs `write` on its body in the
+      // canvas, and goes back to the portfolio.
+      async function writeCase(entry, write) {
+        await openCaseStudy(page, entry);
+        await write(await canvasBody(page));
+        await leaveCaseStudy(page);
+      }
       async function addProject(title, summary) {
         const count = await page.locator("[data-project-id]").count();
         await page
           .getByRole("button", { name: "Add project", exact: true })
           .click();
-        await project(count)
-          .getByLabel("Project title", { exact: true })
-          .fill(title);
-        await project(count)
-          .getByLabel("Summary", { exact: true })
-          .fill(summary);
+        await canvasField(page, "Project title").nth(count).fill(title);
+        await canvasField(page, "Summary").nth(count).fill(summary);
         return project(count);
       }
-      async function addImage(entry, alt, index) {
-        await entry
-          .getByRole("region", { name: "New case study image", exact: true })
-          .getByLabel("Upload image", { exact: true })
-          .setInputFiles({
-            name: "case.png",
-            mimeType: "image/png",
-            buffer: image,
-          });
-        const region = entry.getByRole("region", {
-          name: `Case study ${index} image`,
-          exact: true,
-        });
-        await region.locator("img").waitFor();
-        // Typing right after an upload continues the text; it never replaces
-        // the new image block.
-        await entry
-          .getByRole("textbox", { name: "Case study body", exact: true })
-          .focus();
-        await entry.page().keyboard.type(" typed");
-        await entry
-          .locator(".rich-text-input")
-          .getByText(/ typed$/)
-          .waitFor();
-        assert.equal(
-          await entry.locator(".rich-text-input img").count(),
-          index,
-        );
-        await region.locator("img").waitFor();
-        await region
-          .getByLabel(`Case study ${index} description`, { exact: true })
-          .fill(alt);
+      async function addImage(body, alt, via) {
+        const figure = await addCanvasImage(body, image, { via });
+        await describeCanvasImage(page, figure, alt);
       }
 
       // Before first publication the slug follows the title.
       const first = await addProject("Original title", "First summary");
-      await first
-        .getByRole("button", { name: "Add case study", exact: true })
-        .click();
-      assert.equal(await casePath(0), "/projects/original-title");
-      await first
-        .getByLabel("Project title", { exact: true })
-        .fill("Build pipeline");
-      assert.equal(await casePath(0), "/projects/build-pipeline");
-      const firstBody = first.getByRole("textbox", {
-        name: "Case study body",
-        exact: true,
-      });
+      await openCaseStudy(page, first);
+      assert.equal(await caseStudyPath(page), "/projects/original-title");
+      // The page heads with the project.
+      await canvasFrame(page)
+        .locator("h1")
+        .filter({ hasText: "Original title" })
+        .waitFor();
+      await leaveCaseStudy(page);
+      // A title typed in the canvas moves the unpublished address.
+      await canvasField(page, "Project title").first().fill("Build pipeline");
+      await openCaseStudy(page, first);
+      await caseStudyPanel(page)
+        .locator('[data-case-study-path="/projects/build-pipeline"]')
+        .waitFor();
+      const firstBody = await canvasBody(page);
       await paste(firstBody, allowed + hostile);
-      await addImage(first, "Pipeline diagram", 1);
+      // The outline lists the body's heading.
+      await caseStudyPanel(page)
+        .getByRole("navigation", { name: "Case study outline" })
+        .getByRole("button", { name: "The problem", exact: true })
+        .waitFor();
+      // Pasted <img> markup created no image; a dropped file uploads one.
+      assert.equal(await firstBody.locator("figure").count(), 0);
+      await addImage(firstBody, "Pipeline diagram", "drop");
+      await leaveCaseStudy(page);
       const second = await addProject("Second project", "Second summary");
-      await second
-        .getByRole("button", { name: "Add case study", exact: true })
-        .click();
-      assert.equal(await casePath(1), "/projects/second-project");
-      await paste(
-        second.getByRole("textbox", { name: "Case study body", exact: true }),
-        "<p>Second case study body</p>",
-      );
-      await addImage(second, "Second diagram", 1);
+      await openCaseStudy(page, second);
+      assert.equal(await caseStudyPath(page), "/projects/second-project");
+      const secondBody = await canvasBody(page);
+      await paste(secondBody, "<p>Second case study body</p>");
+      await addImage(secondBody, "Second diagram", "paste");
+      await leaveCaseStudy(page);
       await flush();
       const saved = JSON.parse(
         (await sql("SELECT draft FROM portfolio WHERE id=?", [portfolioId]))[0]
@@ -312,6 +310,14 @@ export async function checkCaseStudyJourney({
         await page.evaluate(() => window.caseStudyExecuted),
         undefined,
       );
+      assert.equal(
+        await canvasFrame(page)
+          .locator("body")
+          .evaluate(() => window.caseStudyExecuted),
+        undefined,
+      );
+      // Nothing is public before Publish.
+      assert.equal((await read("/projects/build-pipeline")).status, 404);
 
       // First publication: cards and case-study pages go live together.
       await publish();
@@ -336,7 +342,9 @@ export async function checkCaseStudyJourney({
       assert.deepEqual(caseStudy.links, ["https://example.com/case"]);
       assert.equal(caseStudy.unsafe, 0);
       assert.equal(caseStudy.images.length, 1);
-      assert.equal(caseStudy.images[0].alt, "Pipeline diagram");
+      // The description is the caption; the picture has no alt text.
+      assert.equal(caseStudy.images[0].alt, "");
+      assert.equal(caseStudy.images[0].caption, "Pipeline diagram");
       let firstImage = caseStudy.images[0].src;
       assert.match(
         firstImage,
@@ -353,12 +361,17 @@ export async function checkCaseStudyJourney({
       assert.equal((await read(caseStudy.back[0].href)).status, 200);
 
       // A title edit after first publication keeps the URL.
-      await first
-        .getByLabel("Project title", { exact: true })
-        .fill("Renamed pipeline");
-      assert.equal(await casePath(0), "/projects/build-pipeline");
+      await canvasField(page, "Project title").first().fill("Renamed pipeline");
+      await page.evaluate(() =>
+        window.editorFixture.recovery.store.getState().controller.flushValid(),
+      );
       // A published address shows a lock and stays fixed.
-      await first.locator("[data-case-study-path][data-frozen]").waitFor();
+      await openCaseStudy(page, first);
+      assert.equal(await caseStudyPath(page), "/projects/build-pipeline");
+      await caseStudyPanel(page)
+        .locator("[data-case-study-path][data-frozen]")
+        .waitFor();
+      await leaveCaseStudy(page);
       await publish();
       caseStudy = await read("/projects/build-pipeline");
       assert.equal(caseStudy.status, 200);
@@ -372,8 +385,8 @@ export async function checkCaseStudyJourney({
       assert.deepEqual(renamed.back, []);
 
       // A failed commit leaves both the old card and old case study live.
-      await first.getByLabel("Summary", { exact: true }).fill("Atomic summary");
-      await paste(firstBody, "<p>Atomic body</p>");
+      await canvasField(page, "Summary").first().fill("Atomic summary");
+      await writeCase(first, (body) => paste(body, "<p>Atomic body</p>"));
       await flush();
       let blocked = true;
       await page.route("**/api/owner/publication/commit", (route) =>
@@ -417,17 +430,10 @@ export async function checkCaseStudyJourney({
         .getByRole("button", { name: "Confirm remove project", exact: true })
         .click();
       const replacement = await addProject("Second project", "Replacement");
-      await replacement
-        .getByRole("button", { name: "Add case study", exact: true })
-        .click();
-      assert.equal(await casePath(1), "/projects/second-project-2");
-      await paste(
-        replacement.getByRole("textbox", {
-          name: "Case study body",
-          exact: true,
-        }),
-        "<p>Replacement body</p>",
-      );
+      await openCaseStudy(page, replacement);
+      assert.equal(await caseStudyPath(page), "/projects/second-project-2");
+      await paste(await canvasBody(page), "<p>Replacement body</p>");
+      await leaveCaseStudy(page);
       // A stale tab that takes the live slug is rejected by the server check.
       await flush();
       await page.evaluate(() => {
@@ -456,11 +462,7 @@ export async function checkCaseStudyJourney({
       await (await outline(page))
         .getByRole("button", { name: "Projects", exact: true })
         .click();
-      await page
-        .locator("[data-project-id]")
-        .nth(1)
-        .locator('[data-case-study-path="/projects/second-project-2"]')
-        .waitFor();
+      assert.equal(await casePath(1), "/projects/second-project-2");
 
       // Removing a case study (and a project) withdraws pages and images.
       // Earlier candidate URLs can be retired by retention cleanup, so use
@@ -469,19 +471,22 @@ export async function checkCaseStudyJourney({
       secondImage = (await read("/projects/second-project")).images[0].src;
       assert.equal((await publicRead(firstImage)).status, 200);
       assert.equal((await publicRead(secondImage)).status, 200);
-      await project(0)
+      const panel = await openCaseStudy(page, project(0));
+      await panel
         .getByRole("button", { name: "Remove case study", exact: true })
         .click();
-      await project(0)
+      await page
         .getByRole("button", { name: "Keep case study", exact: true })
         .click();
-      assert.equal(await casePath(0), "/projects/build-pipeline");
-      await project(0)
+      assert.equal(await caseStudyPath(page), "/projects/build-pipeline");
+      await panel
         .getByRole("button", { name: "Remove case study", exact: true })
         .click();
-      await project(0)
+      await page
         .getByRole("button", { name: "Confirm remove case study", exact: true })
         .click();
+      // Removing it goes back to the portfolio.
+      await panel.waitFor({ state: "detached" });
       await flush();
       // Draft removal changes nothing public until Publish.
       assert.equal((await read("/projects/build-pipeline")).status, 200);
@@ -511,10 +516,7 @@ export async function checkCaseStudyJourney({
         assert.equal((await publicRead(url, "HEAD")).status, 404);
       }
       // Only after the removal is live may another project reuse the slug.
-      const reuse = await addProject("Build pipeline", "Reuse");
-      await reuse
-        .getByRole("button", { name: "Add case study", exact: true })
-        .click();
+      await addProject("Build pipeline", "Reuse");
       assert.equal(await casePath(2), "/projects/build-pipeline");
       // Unknown hosts and unpublished portfolios stay generic.
       const unknown = await publicRead(

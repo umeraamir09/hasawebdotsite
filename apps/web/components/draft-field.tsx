@@ -3,11 +3,12 @@
 import { useStore } from "zustand";
 import type { DraftController } from "../lib/draft/controller";
 import type { FieldPath } from "../lib/draft/types";
-import { editEditorField, readEditorField } from "../lib/editor/fields";
+import {
+  editEditorField,
+  readEditorField,
+  UNFINISHED_INPUT as UNFINISHED,
+} from "../lib/editor/fields";
 import { Area, Field, type IconName } from "./workbench";
-
-const UNFINISHED =
-  "Unfinished input stays in this browser. The preview keeps the last valid value.";
 
 // A Workbench Field or Area bound to one draft text value. Input the draft
 // cannot take yet stays in this browser and is marked on the field.

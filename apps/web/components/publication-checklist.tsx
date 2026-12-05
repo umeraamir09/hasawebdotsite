@@ -1,13 +1,11 @@
 "use client";
 
 import {
-  clearSample,
   componentRegistry,
   type DraftDoc,
   type PublicationIssue,
   type PublicationOperation,
   type PublicationSite,
-  richText,
 } from "@hasaweb/schema";
 import { appearanceCatalog } from "@hasaweb/theme";
 import { useEffect, useId, useRef, useState } from "react";
@@ -569,7 +567,6 @@ export function PublicationCorrection({
   } catch {
     return null;
   }
-  const textInput = state.inputs[JSON.stringify(target)]?.value;
   const catalog = issue.code === "catalog";
   const options =
     issue.path[0] === "appearance"
@@ -635,30 +632,6 @@ export function PublicationCorrection({
                 multiline
               />
             )}
-          {component.type === "text" && issue.path.at(-1) === "body" && (
-            <label className="wb-field">
-              <span className="wb-field-label">Section text</span>
-              <textarea
-                className="publication-correction-text"
-                disabled={disabled}
-                defaultValue={typeof textInput === "string" ? textInput : ""}
-                onChange={(event) => {
-                  if (
-                    controller.edit(
-                      ["components", { id: component.id }, "data", "body"],
-                      richText(event.target.value),
-                    )
-                  ) {
-                    const edited = controller.store.getState().working;
-                    if (edited)
-                      controller.update(
-                        clearSample(edited, `components.${component.id}`),
-                      );
-                  } else controller.setInput(target, event.target.value);
-                }}
-              />
-            </label>
-          )}
           <Button
             kind="danger"
             icon="trash"

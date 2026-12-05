@@ -1,13 +1,37 @@
 import { z } from "zod";
+import { type CanvasField, canvasFieldSchema, isRichField } from "./editable";
+import { pagePathSchema } from "./frames";
+import { type CanvasModel, PREVIEW_MAX_BYTES, parseCanvasModel } from "./model";
 import {
-  type PortfolioModel,
-  PREVIEW_MAX_BYTES,
-  parsePortfolioModel,
-} from "./model";
+  attachCanvasFields,
+  type CanvasFieldIssue,
+  type RichFieldLoader,
+} from "./preview-fields";
 import { yieldPreviewTask } from "./preview-task";
 
 export const PREVIEW_CHUNK_BYTES = 65_536;
+// One canvas field's text on the wire. The draft's own budget is the real
+// limit; this only bounds a message.
+export const FIELD_TEXT_MAX = 65_536;
+// A rich text body's JSON on the wire. It is above the draft's 1 MiB budget,
+// so a body that is too long still reaches the editor, which keeps it in this
+// browser and marks it instead of dropping it.
+export const RICH_TEXT_JSON_MAX = 4_194_304;
+// A field value: plain text up to FIELD_TEXT_MAX, or a rich field's JSON.
+const fieldValueSchema = z.string().max(RICH_TEXT_JSON_MAX);
+const fitsField = (item: { path: CanvasField; value?: string | undefined }) =>
+  item.value === undefined ||
+  isRichField(item.path) ||
+  item.value.length <= FIELD_TEXT_MAX;
 const channelSchema = z.string().min(1).max(128);
+// One image file on the wire. The editor checks its type and size before it
+// uploads; this only bounds a message.
+export const UPLOAD_FILE_MAX = 16_777_216;
+// The canvas sections the owner can select. A case study page's section is
+// the page itself, not a section of the portfolio, so it has no outline.
+const SECTION =
+  "[data-component-id]:not(:has(> .pf-case-head)), [data-component=profile]";
+const requestSchema = z.string().min(1).max(64);
 const sequenceSchema = z
   .number()
   .int()
@@ -137,6 +161,71 @@ const wireSchema = z.discriminatedUnion("kind", [
     kind: z.literal("shortcut"),
     shortcut: shortcutSchema,
   }),
+  // The canvas proposes a field's new text. The parent checks the field
+  // against its allowlist and the draft before applying it.
+  z
+    .strictObject({
+      ...common,
+      kind: z.literal("edit"),
+      path: canvasFieldSchema,
+      value: fieldValueSchema,
+    })
+    .refine(fitsField),
+  // The parent moves focus to a canvas field, as the publish checklist does.
+  z.strictObject({
+    ...common,
+    kind: z.literal("focus"),
+    path: canvasFieldSchema,
+  }),
+  // The page the canvas shows. The parent opens one; the canvas reports a
+  // page link the owner followed. `heading` scrolls to a heading of the open
+  // case study's body, counted from 0.
+  z.strictObject({
+    ...common,
+    kind: z.literal("page"),
+    path: pagePathSchema,
+    heading: z.number().int().nonnegative().max(100_000).optional(),
+    reveal: revealSchema.optional(),
+  }),
+  // An image for a case study body. The parent uploads it through the
+  // private upload path and answers with `uploaded` or `upload-failed`.
+  z.strictObject({
+    ...common,
+    kind: z.literal("upload"),
+    request: requestSchema,
+    file: z
+      .instanceof(Blob)
+      .refine((file) => file.size > 0 && file.size <= UPLOAD_FILE_MAX),
+  }),
+  z.strictObject({
+    ...common,
+    kind: z.literal("uploaded"),
+    request: requestSchema,
+    assetId: z.string().regex(/^[a-f0-9-]{36}$/),
+  }),
+  z.strictObject({
+    ...common,
+    kind: z.literal("upload-failed"),
+    request: requestSchema,
+    message: z.string().min(1).max(300),
+  }),
+  // Whether the canvas may edit, and the fields with issues to show.
+  z.strictObject({
+    ...common,
+    kind: z.literal("fields"),
+    editable: z.boolean(),
+    issues: z
+      .array(
+        z
+          .strictObject({
+            message: z.string().min(1).max(300),
+            path: canvasFieldSchema,
+            value: fieldValueSchema.optional(),
+          })
+          .refine(fitsField),
+      )
+      .max(256),
+  }),
 ]);
 type Wire = z.infer<typeof wireSchema>;
 export type PreviewState =
@@ -149,7 +238,7 @@ export type PreviewState =
   | { kind: "closed"; requested: number; displayed: number | null };
 
 export async function encodePreview(
-  model: PortfolioModel,
+  model: CanvasModel,
   signal: AbortSignal,
 ): Promise<Uint8Array[]> {
   const encoder = new TextEncoder();
@@ -250,25 +339,35 @@ function configuration(origin: string, channel: string) {
   )
     throw new Error("Invalid preview bridge configuration");
 }
-function selected(model: PortfolioModel, selection: PreviewSelection) {
+function selected(model: CanvasModel, selection: PreviewSelection) {
   return (
     selection.kind === "profile" ||
     model.components.some((component) => component.id === selection.id)
   );
 }
 export function attachPreviewReceiver(options: {
-  target: { update(input: unknown): boolean };
+  target: {
+    update(input: unknown): boolean;
+    // Shows a page the parent opened, and reports page links followed in
+    // the preview. Review's preview has neither.
+    show?(path: string): void;
+    listen?(listener: (path: string) => void): () => void;
+  };
   root: HTMLElement;
   parentWindow: Window;
   parentOrigin: string;
   channel: string;
   identity: PreviewIdentity;
   overlay?: PreviewOverlayFactory | undefined;
+  // The editor's canvas: the renderer marks its fields, and this edits them.
+  editing?: boolean | undefined;
+  // The canvas rich text editor, loaded when a body first takes focus.
+  loadRich?: RichFieldLoader | undefined;
 }) {
   const { parentWindow, parentOrigin, channel } = options;
   configuration(parentOrigin, channel);
   let highest = -1;
-  let displayed: PortfolioModel | null = null;
+  let displayed: CanvasModel | null = null;
   let assembly: { sequence: number; bytes: Uint8Array; offset: number } | null =
     null;
   let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -342,18 +441,13 @@ export function attachPreviewReceiver(options: {
             assembly.bytes,
           ),
         );
-        const parsedModel = parsePortfolioModel(input);
+        const parsedModel = parseCanvasModel(input);
         if (!parsedModel || !options.target.update(parsedModel)) {
           reject(message.sequence);
           return;
         }
         displayed = parsedModel;
-        for (const section of options.root.querySelectorAll<HTMLElement>(
-          "[data-component-id], [data-component=profile]",
-        ))
-          section.tabIndex = 0;
-        overlay?.refresh();
-        reportScheme();
+        rendered();
         if (pendingReveal && selected(parsedModel, pendingReveal.selection)) {
           const { selection, mode } = pendingReveal;
           pendingReveal = null;
@@ -388,8 +482,86 @@ export function attachPreviewReceiver(options: {
       );
       if (document.documentElement.dataset.colorMode !== message.mode)
         toggle?.click();
-    }
+    } else if (message.kind === "page") {
+      // Opening a case study lands on its body, where the owner writes,
+      // below the project details at the top of the page.
+      const opened = message.path !== requested && message.path !== "/";
+      requested = message.path;
+      options.target.show?.(message.path);
+      rendered();
+      pendingScroll =
+        message.heading !== undefined
+          ? { target: message.heading, mode: message.reveal ?? "smooth" }
+          : opened && message.path !== "/resume"
+            ? { target: "body", mode: "instant" }
+            : null;
+      scrollCaseStudy();
+    } else if (
+      message.kind === "uploaded" ||
+      message.kind === "upload-failed"
+    ) {
+      const waiting = uploads.get(message.request);
+      uploads.delete(message.request);
+      if (message.kind === "uploaded") waiting?.resolve(message.assetId);
+      else waiting?.reject(new Error(message.message));
+    } else if (message.kind === "focus") fields?.focus(message.path);
+    else if (message.kind === "fields")
+      fields?.state({ editable: message.editable, issues: message.issues });
   };
+  // After each render: sections take focus, and the outline, fields and
+  // scheme catch up.
+  function rendered() {
+    for (const section of options.root.querySelectorAll<HTMLElement>(SECTION))
+      section.tabIndex = 0;
+    overlay?.refresh();
+    fields?.refresh();
+    reportScheme();
+    scrollCaseStudy();
+  }
+  // A heading the outline chose, revealed once its page shows.
+  // The page the parent last asked for, and where to scroll once it shows:
+  // a heading of the case study body by index, or the body itself.
+  let requested: string | undefined;
+  let pendingScroll: {
+    target: number | "body";
+    mode: PreviewReveal;
+  } | null = null;
+  function scrollCaseStudy() {
+    if (!pendingScroll) return;
+    const slot = options.root.querySelector<HTMLElement>(
+      '[data-rich-field$=".caseStudy.body"]',
+    );
+    const view = slot?.querySelector<HTMLElement>("[data-rich-view]");
+    const body =
+      view && !view.hidden
+        ? view
+        : slot?.querySelector<HTMLElement>("[data-rich-editor]");
+    const heading =
+      pendingScroll.target === "body"
+        ? slot
+        : body?.querySelectorAll<HTMLElement>(
+            ":scope > :is(h2, h3, h4, h5, h6)",
+          )[pendingScroll.target];
+    if (!heading) return;
+    const { mode } = pendingScroll;
+    pendingScroll = null;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({
+      top: Math.max(
+        0,
+        window.scrollY + heading.getBoundingClientRect().top - 16,
+      ),
+      behavior: mode === "instant" || still ? "instant" : "smooth",
+    });
+  }
+  // Images waiting for the parent's upload, by request.
+  const uploads = new Map<
+    string,
+    { resolve(assetId: string): void; reject(error: Error): void }
+  >();
+  const stopListening = options.target.listen?.((path) =>
+    send({ protocol: 1, channel, kind: "page", path }),
+  );
   // The parent's scheme toggle mirrors the preview, including the visitor
   // toggle inside it.
   let reported: string | undefined;
@@ -435,11 +607,13 @@ export function attachPreviewReceiver(options: {
       behavior: mode === "instant" || still ? "instant" : "smooth",
     });
   }
+  let marked: PreviewSelection | null = null;
   function markSelection(
     selection: PreviewSelection | null,
     showActions = actions,
   ) {
     actions = showActions;
+    marked = selection;
     for (const element of options.root.querySelectorAll<HTMLElement>(
       "[data-component], [data-component-id]",
     )) {
@@ -470,7 +644,7 @@ export function attachPreviewReceiver(options: {
     event.preventDefault();
     const section = options.root
       .querySelector<HTMLElement>(`#${CSS.escape(id)}`)
-      ?.closest<HTMLElement>("[data-component-id], [data-component=profile]");
+      ?.closest<HTMLElement>(SECTION);
     if (!section || !displayed) return true;
     const componentId = section.dataset.componentId;
     const selection: PreviewSelection | null = componentId
@@ -486,32 +660,72 @@ export function attachPreviewReceiver(options: {
     send({ protocol: 1, channel, kind: "select", selection });
     return true;
   }
+  function selectSection(element: HTMLElement) {
+    if (!displayed) return false;
+    const selection: PreviewSelection = element.dataset.componentId
+      ? { kind: "component", id: element.dataset.componentId }
+      : { kind: "profile" };
+    if (!selected(displayed, selection)) return false;
+    markSelection(selection);
+    send({ protocol: 1, channel, kind: "select", selection });
+    return true;
+  }
   const choose = (event: Event) => {
     if (event instanceof KeyboardEvent && !["Enter", " "].includes(event.key))
       return;
     if (!(event.target instanceof Element)) return;
+    // A canvas field keeps its keys, and a click in it selects its section.
+    const field =
+      options.editing &&
+      event.target.closest("[data-field], [data-rich-field]");
+    if (field && event instanceof KeyboardEvent) return;
     const anchor = event.target.closest("a");
     if (
+      !field &&
       anchor &&
       (event.type === "click" || event.type === "auxclick") &&
       followSectionLink(anchor, event)
     )
       return;
     if (!displayed) return;
-    if (event.target.closest("a, button, input, textarea, select, form"))
+    if (
+      !field &&
+      event.target.closest("a, button, input, textarea, select, form")
+    )
       return;
-    const element = event.target.closest<HTMLElement>(
-      "[data-component-id], [data-component=profile]",
-    );
+    const element = event.target.closest<HTMLElement>(SECTION);
     if (!element) return;
-    const selection: PreviewSelection = element.dataset.componentId
-      ? { kind: "component", id: element.dataset.componentId }
-      : { kind: "profile" };
-    if (!selected(displayed, selection)) return;
-    if (event instanceof KeyboardEvent) event.preventDefault();
-    markSelection(selection);
-    send({ protocol: 1, channel, kind: "select", selection });
+    if (selectSection(element) && event instanceof KeyboardEvent)
+      event.preventDefault();
   };
+  const fields = options.editing
+    ? attachCanvasFields({
+        root: options.root,
+        loadRich: options.loadRich,
+        edit(path, value) {
+          send({ protocol: 1, channel, kind: "edit", path, value });
+        },
+        enter(section) {
+          const id = section.dataset.componentId;
+          const already =
+            marked !== null &&
+            (id
+              ? marked.kind === "component" && marked.id === id
+              : marked.kind === "profile");
+          if (!already) selectSection(section);
+        },
+        history(direction) {
+          send({ protocol: 1, channel, kind: "history", direction });
+        },
+        upload(_path, file) {
+          const request = crypto.randomUUID();
+          return new Promise<string>((resolve, reject) => {
+            uploads.set(request, { resolve, reject });
+            send({ protocol: 1, channel, kind: "upload", request, file });
+          });
+        },
+      })
+    : null;
   window.addEventListener("message", receive);
   options.root.addEventListener("click", choose);
   options.root.addEventListener("auxclick", choose);
@@ -519,8 +733,13 @@ export function attachPreviewReceiver(options: {
   ready();
   return () => {
     clear();
+    stopListening?.();
+    for (const waiting of uploads.values())
+      waiting.reject(new Error("The preview closed. Retry the upload."));
+    uploads.clear();
     displayed = null;
     overlay?.dispose();
+    fields?.dispose();
     schemeObserver.disconnect();
     window.removeEventListener("message", receive);
     options.root.removeEventListener("click", choose);
@@ -540,6 +759,13 @@ export function connectPreviewBridge(options: {
   onScheme?(mode: PreviewScheme): void;
   onHistory?(direction: "undo" | "redo"): void;
   onShortcut?(shortcut: PreviewShortcut): void;
+  // A canvas field's proposed text. Only the format of `path` is checked
+  // here; the receiver of this callback owns the allowlist.
+  onEdit?(path: CanvasField, value: string): void;
+  // A page link the owner followed in the canvas.
+  onPage?(path: string): void;
+  // An image for a case study body. Answer with `uploaded`.
+  onUpload?(request: string, file: Blob): void;
 }) {
   configuration(options.origin, options.channel);
   const { iframe, origin, channel } = options;
@@ -549,7 +775,7 @@ export function connectPreviewBridge(options: {
   let closed = false;
   let connecting: ReturnType<typeof setTimeout> | undefined;
   let abort = new AbortController();
-  let preparation: ((signal: AbortSignal) => Promise<PortfolioModel>) | null =
+  let preparation: ((signal: AbortSignal) => Promise<CanvasModel>) | null =
     null;
   let pending: {
     sequence: number;
@@ -597,7 +823,7 @@ export function connectPreviewBridge(options: {
   }
   async function render(
     requested: number,
-    prepare: (signal: AbortSignal) => Promise<PortfolioModel>,
+    prepare: (signal: AbortSignal) => Promise<CanvasModel>,
     signal: AbortSignal,
   ) {
     try {
@@ -686,7 +912,24 @@ export function connectPreviewBridge(options: {
     else if (message.kind === "history") options.onHistory?.(message.direction);
     else if (message.kind === "shortcut")
       options.onShortcut?.(message.shortcut);
-    else if ("sequence" in message && message.sequence === pending?.sequence) {
+    else if (message.kind === "edit") {
+      if (ready) options.onEdit?.(message.path, message.value);
+    } else if (message.kind === "page") {
+      if (ready) options.onPage?.(message.path);
+    } else if (message.kind === "upload") {
+      if (ready) options.onUpload?.(message.request, message.file);
+      else
+        send({
+          protocol: 1,
+          channel,
+          kind: "upload-failed",
+          request: message.request,
+          message: "The preview is reconnecting. Retry the upload.",
+        });
+    } else if (
+      "sequence" in message &&
+      message.sequence === pending?.sequence
+    ) {
       if (message.kind === "rejected") settle(false);
       else if (message.kind === "applied" && pending.offset === "applied")
         settle(true);
@@ -716,7 +959,7 @@ export function connectPreviewBridge(options: {
   iframe.addEventListener("load", hello);
   hello();
   return {
-    request(prepare: (signal: AbortSignal) => Promise<PortfolioModel>) {
+    request(prepare: (signal: AbortSignal) => Promise<CanvasModel>) {
       if (closed) return;
       abort.abort();
       send({ protocol: 1, channel, kind: "cancel", sequence });
@@ -743,6 +986,48 @@ export function connectPreviewBridge(options: {
     },
     scheme(mode: PreviewScheme) {
       if (!closed) send({ protocol: 1, channel, kind: "scheme", mode });
+    },
+    focus(path: CanvasField) {
+      if (closed) return;
+      // Focus moves into the frame first, so the field can take it.
+      iframe.focus({ preventScroll: true });
+      send({ protocol: 1, channel, kind: "focus", path });
+    },
+    // Opens a page in the canvas. With `heading`, also scrolls to that
+    // heading of the open case study.
+    page(
+      path: string,
+      heading?: { index: number; reveal: PreviewReveal } | undefined,
+    ) {
+      if (closed || !pagePathSchema.safeParse(path).success) return;
+      send({
+        protocol: 1,
+        channel,
+        kind: "page",
+        path,
+        ...(heading && { heading: heading.index, reveal: heading.reveal }),
+      });
+    },
+    uploaded(
+      request: string,
+      result: { assetId: string } | { message: string },
+    ) {
+      if (closed) return;
+      send(
+        "assetId" in result
+          ? { protocol: 1, channel, kind: "uploaded", request, ...result }
+          : { protocol: 1, channel, kind: "upload-failed", request, ...result },
+      );
+    },
+    fields(state: { editable: boolean; issues: readonly CanvasFieldIssue[] }) {
+      if (!closed)
+        send({
+          protocol: 1,
+          channel,
+          kind: "fields",
+          editable: state.editable,
+          issues: [...state.issues],
+        });
     },
     dispose() {
       if (closed) return;

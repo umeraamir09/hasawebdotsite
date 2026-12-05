@@ -1,7 +1,8 @@
 "use client";
 
+import { entryField } from "@hasaweb/components/editable";
 import { monthSchema } from "@hasaweb/schema";
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { privateImageUrl } from "../lib/assets/browser";
 import type { DraftController } from "../lib/draft/controller";
@@ -15,6 +16,7 @@ import {
   removeWorkEntry,
   setCurrentRole,
 } from "../lib/editor/work-experience";
+import { CanvasFocus } from "./canvas-focus";
 import { ConfirmRemoval } from "./confirm-removal";
 import { DraftTextField } from "./draft-text-field";
 import { ItemList } from "./item-list";
@@ -72,6 +74,7 @@ export function WorkExperienceControls({
   const [removing, setRemoving] = useState<string | null>(null);
   const removed = useRemovalToast(controller);
   const [message, setMessage] = useState("");
+  const focusCanvas = useContext(CanvasFocus);
   const component = state.working?.components.find(
     (item) => item.id === componentId,
   );
@@ -102,8 +105,6 @@ export function WorkExperienceControls({
             "entries",
             { id: entry.id },
           ];
-          const blank = (key: string) =>
-            !readEditorField(state, [...path, key]).trim();
           const start = readEditorField(state, [...path, "startDate"]);
           const end = readEditorField(state, [...path, "endDate"]);
           const reversed = isMonth(start) && isMonth(end) && end < start;
@@ -120,26 +121,6 @@ export function WorkExperienceControls({
             onRemove: () => setRemoving(entry.id),
             children: (
               <>
-                <DraftTextField
-                  controller={controller}
-                  disabled={inactive}
-                  label="Role"
-                  path={[...path, "role"]}
-                  error={
-                    blank("role") ? "Add a role before Publish." : undefined
-                  }
-                />
-                <DraftTextField
-                  controller={controller}
-                  disabled={inactive}
-                  label="Organization"
-                  path={[...path, "organization"]}
-                  error={
-                    blank("organization")
-                      ? "Add an organization before Publish."
-                      : undefined
-                  }
-                />
                 <DraftTextField
                   controller={controller}
                   disabled={inactive}
@@ -195,18 +176,6 @@ export function WorkExperienceControls({
                     }
                   />
                 )}
-                <DraftTextField
-                  controller={controller}
-                  disabled={inactive}
-                  label="Description"
-                  multiline
-                  path={[...path, "description"]}
-                  error={
-                    blank("description")
-                      ? "Add a description before Publish."
-                      : undefined
-                  }
-                />
                 {removing === entry.id && (
                   <ConfirmRemoval
                     label="Confirm role removal"
@@ -236,17 +205,11 @@ export function WorkExperienceControls({
           const id = addWorkEntry(controller, componentId);
           setMessage(
             id
-              ? "Role ready to edit."
+              ? ""
               : "This draft cannot fit another role. Shorten text or remove unused content and try again.",
           );
-          if (id)
-            requestAnimationFrame(() =>
-              section.current
-                ?.querySelector<HTMLInputElement>(
-                  `[data-work-id="${id}"] input`,
-                )
-                ?.focus(),
-            );
+          // The new entry's role is typed in the canvas.
+          if (id) focusCanvas(entryField(componentId, id, "role"));
         }}
       >
         Add role

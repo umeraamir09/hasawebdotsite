@@ -13,7 +13,7 @@ import {
   frameInputSchema,
   renderFragment,
 } from "@hasaweb/render";
-import { caseStudyPath, monthSchema } from "@hasaweb/schema";
+import { caseStudyPath, isSafeLink, monthSchema } from "@hasaweb/schema";
 import { z } from "zod";
 
 const path = z.string().max(4096);
@@ -25,6 +25,9 @@ const view = z.enum([
   "group",
   "skill",
   "rich",
+  // A case study body: the page's title is its h1, so stored heading level
+  // 2 is an h2 here and an h3 in a text section.
+  "case-rich",
   "link",
 ]);
 export const commandSchema = z.discriminatedUnion("kind", [
@@ -364,8 +367,13 @@ export async function advancePreparation(
     return "";
   }
   if (command.kind === "skill-logo") return source.skillLogo(command.path);
-  if (command.kind === "image" && command.purpose === "logo")
-    return source.image(command.path, "logo", "open");
+  // Logos, and case study figures whose description is the caption, have
+  // no alt text.
+  if (
+    command.kind === "image" &&
+    (command.purpose === "logo" || command.purpose === "case_study")
+  )
+    return source.image(command.path, command.purpose, "open");
   if (command.kind === "image") {
     // An enabled Face Reveal photo adds its description after the avatar's.
     const face =
@@ -393,30 +401,88 @@ export async function advancePreparation(
     throw new Error("Page boundary requires durable dispatch");
   if (command.kind === "case-pages") {
     const page = await source.caseAt(command.index);
-    if (page)
+    if (page) {
+      // The project heads its page, as `PortfolioCaseStudy` renders it.
+      const p = page.path;
+      const read = async (suffix: string) => await source.read(p + suffix);
+      const image = (await read(".image.assetId")).value;
+      const summary = (await read(".summary")).length;
+      const technologies = (await read(".technologies")).count;
+      const contribution = (await read(".contribution")).length;
+      const code = (await read(".codeUrl")).value;
+      const demo = (await read(".demoUrl")).value;
+      const codeLabel =
+        typeof code === "string" && isSafeLink(code)
+          ? codeLinkLabel(code)
+          : undefined;
+      const live = typeof demo === "string" && isSafeLink(demo);
       push([
         {
           kind: "page-start",
           ordinal: command.index + 1,
           path: caseStudyPath(page.slug),
         },
-        visit("profile", "$.profile"),
         ...wrap("page-nav", [
-          ...wrap("page-link", [literal("Back to portfolio")], { path: "/" }),
+          ...wrap(
+            "page-link",
+            [...icon("arrow-left"), literal("Back to portfolio")],
+            {
+              path: "/",
+            },
+          ),
         ]),
         ...wrap(
           "section",
           [
-            ...field("h2", `${page.path}.title`, "Untitled project"),
-            ...wrap("rich", [
-              each("rich", `${page.path}.caseStudy.body.content`),
+            ...wrap("case-head", [
+              ...field("h1", `${p}.title`, "Untitled project"),
+              ...(summary ? field("paragraph", `${p}.summary`) : []),
+              ...(technologies
+                ? wrap("tags", [each("skill", `${p}.technologies`)])
+                : []),
+              ...(contribution
+                ? [
+                    ...wrap("caption", [literal("What I built")]),
+                    ...field("paragraph", `${p}.contribution`),
+                  ]
+                : []),
+              ...(live || codeLabel
+                ? wrap("link-row", [
+                    ...(live
+                      ? wrap(
+                          "button",
+                          [...icon("arrow-up-right"), literal("Live Website")],
+                          { href: String(demo) },
+                        )
+                      : []),
+                    ...(codeLabel
+                      ? wrap(
+                          "button",
+                          [...icon(codeLabel.icon), literal(codeLabel.label)],
+                          { href: String(code) },
+                        )
+                      : []),
+                  ])
+                : []),
             ]),
+            ...(image
+              ? wrap("case-cover", [
+                  {
+                    kind: "image",
+                    path: `${p}.image`,
+                    purpose: "project",
+                    side: "open",
+                  } satisfies Command,
+                ])
+              : []),
+            ...wrap("rich", [each("case-rich", `${p}.caseStudy.body.content`)]),
           ],
           { id: `case-${command.index}`, component: "text" },
         ),
         { kind: "page-end" },
         { ...command, index: command.index + 1 },
       ]);
+    }
     return "";
   }
   if (command.kind === "resume-page") {
@@ -824,26 +890,44 @@ export async function advancePreparation(
       );
       break;
     }
-    case "rich": {
+    case "rich":
+    case "case-rich": {
       const type = await value(".type");
       if (type === "image") {
-        push([
-          {
-            kind: "image",
-            path: `${p}.attrs`,
-            purpose: "case_study",
-            side: "open",
-          },
-        ]);
-      } else if (type === "text") {
-        const href = await value(".marks[0].attrs.href");
+        // The description is the visible caption; the picture has no alt
+        // text, as `RichNodeView` renders it.
+        const caption = await value(".attrs.alt");
         push(
-          wrap(
-            href ? "link" : "span",
-            [text(`${p}.text`)],
-            href ? { href: String(href) } : {},
-          ),
+          wrap("figure", [
+            {
+              kind: "image",
+              path: `${p}.attrs`,
+              purpose: "case_study",
+              side: "open",
+            },
+            ...(typeof caption === "string" && caption.trim()
+              ? field("figcaption", `${p}.attrs.alt`)
+              : []),
+          ]),
         );
+      } else if (type === "text") {
+        // Marks are unique and stored in any order. A link wraps bold, and
+        // bold wraps italic, as `RichTextRuns` renders them.
+        let href: string | undefined;
+        let bold = false;
+        let italic = false;
+        const markCount = await count(".marks");
+        for (let index = 0; index < markCount; index++) {
+          const mark = await value(`.marks[${index}].type`);
+          if (mark === "bold") bold = true;
+          else if (mark === "italic") italic = true;
+          else if (mark === "link")
+            href = z.string().parse(await value(`.marks[${index}].attrs.href`));
+        }
+        let inline = [text(`${p}.text`)];
+        if (italic) inline = wrap("em", inline);
+        if (bold) inline = wrap("strong", inline);
+        push(wrap(href ? "link" : "span", inline, href ? { href } : {}));
       } else {
         let name: FrameName;
         switch (type) {
@@ -857,14 +941,8 @@ export async function advancePreparation(
               .min(2)
               .max(6)
               .parse(await value(".attrs.level"));
-            name =
-              level === 2
-                ? "h3"
-                : level === 3
-                  ? "h4"
-                  : level === 4
-                    ? "h5"
-                    : "h6";
+            const tags = ["h2", "h3", "h4", "h5", "h6", "h6"] as const;
+            name = tags[level - (command.view === "case-rich" ? 2 : 1)] ?? "h6";
             break;
           }
           case "bulletList":

@@ -6,10 +6,22 @@ import {
   type RichList,
   type RichTextDocument,
 } from "@hasaweb/schema";
-import type { ReactNode } from "react";
+import { type ReactNode, useContext, useLayoutEffect, useRef } from "react";
 import { AssetImage } from "./asset";
 import { PortfolioAvatar } from "./avatar";
 import { CONTACT_SOURCE_PATH } from "./contact";
+import {
+  type CanvasField,
+  caseStudyBodyField,
+  Editable,
+  EditingContext,
+  type EntryFieldKey,
+  entryField,
+  type FieldEditing,
+  profileField,
+  sectionBodyField,
+  sectionTitleField,
+} from "./editable";
 import { PortfolioFrame } from "./frames";
 import {
   contributionLabel,
@@ -19,6 +31,7 @@ import {
 } from "./graph";
 import { Icon, linkPlatform } from "./icons";
 import type {
+  CaseStudyProject,
   ComponentModel,
   DisplayAsset,
   DisplayFile,
@@ -42,6 +55,29 @@ function SafeLink({
   ) : (
     <span>{children}</span>
   );
+}
+type RichTextRun = NonNullable<
+  Extract<
+    CaseStudyDocument["content"][number],
+    { type: "paragraph" }
+  >["content"]
+>[number];
+// A link wraps the emphasis, and bold wraps italic, whatever order the marks
+// are stored in.
+function RichTextRuns({ content }: { content: RichTextRun[] | undefined }) {
+  return content?.map((run, index) => {
+    const bold = run.marks?.some((mark) => mark.type === "bold");
+    const italic = run.marks?.some((mark) => mark.type === "italic");
+    const link = run.marks?.find((mark) => mark.type === "link");
+    let inline: ReactNode = run.text;
+    if (italic) inline = <em>{inline}</em>;
+    if (bold) inline = <strong>{inline}</strong>;
+    return (
+      <SafeLink key={index} href={link?.attrs.href}>
+        {inline}
+      </SafeLink>
+    );
+  });
 }
 function Empty({ children }: { children: ReactNode }) {
   return <p className="pf-muted">{children}</p>;
@@ -224,45 +260,54 @@ type RichNode =
 function RichNodeView({
   node,
   images,
+  page = false,
 }: {
   node: RichNode;
   images?: ((id: string, alt: string) => DisplayAsset) | undefined;
+  // A case study page's body, whose h1 is the page title. Stored heading
+  // level 2 is an h2 there and an h3 under a text section's h2.
+  page?: boolean;
 }): ReactNode {
   switch (node.type) {
-    case "image":
+    case "image": {
+      // The description is the visible caption, so the picture itself has
+      // no alt text and screen readers hear it once.
+      const caption = node.attrs.alt ?? "";
+      const asset = images?.(node.attrs.assetId, "") ?? {
+        state: "unavailable" as const,
+      };
       return (
-        <AssetImage
-          asset={
-            images?.(node.attrs.assetId, node.attrs.alt ?? "") ?? {
-              state: "unavailable",
-            }
-          }
-        />
+        <PortfolioFrame frame={{ name: "figure" }}>
+          <AssetImage asset={asset} />
+          {caption.trim() && (
+            <PortfolioFrame frame={{ name: "figcaption" }}>
+              {caption}
+            </PortfolioFrame>
+          )}
+        </PortfolioFrame>
       );
+    }
     case "paragraph":
       return (
         <p>
-          {node.content?.map((text, index) => (
-            <SafeLink key={index} href={text.marks?.[0]?.attrs.href}>
-              {text.text}
-            </SafeLink>
-          ))}
+          <RichTextRuns content={node.content} />
         </p>
       );
     case "heading": {
-      const content = node.content?.map((text, index) => (
-        <SafeLink key={index} href={text.marks?.[0]?.attrs.href}>
-          {text.text}
-        </SafeLink>
-      ));
+      const content = <RichTextRuns content={node.content} />;
       switch (node.attrs.level) {
         case 2:
+          if (page) return <h2>{content}</h2>;
           return <h3>{content}</h3>;
         case 3:
+          if (page) return <h3>{content}</h3>;
           return <h4>{content}</h4>;
         case 4:
+          if (page) return <h4>{content}</h4>;
           return <h5>{content}</h5>;
         case 5:
+          if (page) return <h5>{content}</h5>;
+          return <h6>{content}</h6>;
         case 6:
           return <h6>{content}</h6>;
       }
@@ -302,19 +347,83 @@ function RichNodeView({
 export function RichText({
   document,
   images,
+  page = false,
 }: {
   document: RichTextDocument | CaseStudyDocument;
   images?: ((id: string, alt: string) => DisplayAsset) | undefined;
+  page?: boolean;
 }) {
   return (
     <div className="pf-rich-text">
       {document.content.map((node, index) => (
-        <RichNodeView key={index} node={node} images={images} />
+        <RichNodeView key={index} node={node} images={images} page={page} />
       ))}
     </div>
   );
 }
+const hasRichContent = (document: RichTextDocument | CaseStudyDocument) =>
+  document.content.some(
+    (node) =>
+      node.type === "image" ||
+      node.type === "bulletList" ||
+      node.type === "orderedList" ||
+      node.content?.some((text) => text.text.trim()),
+  );
+
+// A rich text body in the editor's canvas: a text section's or a case
+// study's. React owns only the static view. The canvas mounts its editor in a
+// host it adds after that view, so a model update never re-renders the text
+// under the caret. A case study body also takes images.
+function EditableRichText({
+  editing,
+  field,
+  label,
+  document,
+  images,
+}: {
+  editing: FieldEditing;
+  field: CanvasField;
+  label: string;
+  document: RichTextDocument | CaseStudyDocument;
+  images?: ((id: string, alt: string) => DisplayAsset) | undefined;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (ref.current) editing.rich(ref.current, document);
+  });
+  return (
+    <div
+      ref={ref}
+      className="pf-rich-field"
+      data-rich-field={field}
+      data-rich-images={images ? "" : undefined}
+    >
+      {/* biome-ignore lint/a11y/useSemanticElements: the body is the portfolio's own markup, edited in place. */}
+      <div
+        className="pf-rich-text"
+        role="textbox"
+        tabIndex={0}
+        aria-label={label}
+        aria-multiline="true"
+        data-rich-view=""
+        data-placeholder={label}
+        data-empty={hasRichContent(document) ? undefined : ""}
+      >
+        {document.content.map((node, index) => (
+          <RichNodeView
+            key={index}
+            node={node}
+            images={images}
+            page={images !== undefined}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function PortfolioProfile({ profile }: { profile: ProfileModel }) {
+  const editing = useContext(EditingContext) !== null;
   const resume = profile.resume?.state === "ready";
   return (
     <PortfolioFrame frame={{ name: "profile" }}>
@@ -325,7 +434,14 @@ export function PortfolioProfile({ profile }: { profile: ProfileModel }) {
         faceReveal={profile.faceReveal?.image}
       />
       <PortfolioFrame frame={{ name: "profile-copy" }}>
-        <h1>{profile.name || "Name not added"}</h1>
+        <h1>
+          <Editable
+            field={profileField("name")}
+            label="Name"
+            value={profile.name}
+            fallback="Name not added"
+          />
+        </h1>
         {profile.roles && (
           <PortfolioFrame frame={{ name: "roles" }}>
             {profile.roles.map((role, index) => (
@@ -340,14 +456,25 @@ export function PortfolioProfile({ profile }: { profile: ProfileModel }) {
         )}
         {profile.links.length > 0 && <Links links={profile.links} />}
         <PortfolioFrame frame={{ name: "bio" }}>
-          {profile.bio || "Bio not added."}
+          <Editable
+            field={profileField("bio")}
+            label="Bio"
+            value={profile.bio}
+            fallback="Bio not added."
+            multiline
+          />
         </PortfolioFrame>
-        {(profile.location || profile.clock) && (
+        {(profile.location || profile.clock || editing) && (
           <PortfolioFrame frame={{ name: "notes" }}>
-            {profile.location && (
+            {(profile.location || editing) && (
               <PortfolioFrame frame={{ name: "note" }}>
                 <PortfolioFrame frame={{ name: "icon", icon: "location" }} />
-                {profile.location}
+                <Editable
+                  field={profileField("location")}
+                  label="Location"
+                  value={profile.location ?? ""}
+                  fallback=""
+                />
               </PortfolioFrame>
             )}
             {profile.clock && (
@@ -392,12 +519,19 @@ export function codeLinkLabel(href: string) {
 }
 export function PortfolioProject({
   entry,
+  section,
 }: {
   entry: Extract<
     ComponentModel,
     { type: "projects" }
   >["data"]["entries"][number];
+  // The projects section's id, which addresses the entry's fields in
+  // editing mode.
+  section?: string | undefined;
 }) {
+  const editing = useContext(EditingContext) !== null;
+  const field = (key: EntryFieldKey) =>
+    section && entry.id ? entryField(section, entry.id, key) : undefined;
   const code =
     entry.codeUrl && isSafeLink(entry.codeUrl)
       ? codeLinkLabel(entry.codeUrl)
@@ -407,8 +541,23 @@ export function PortfolioProject({
     <PortfolioFrame frame={{ name: "article" }}>
       {entry.image.state !== "missing" && <AssetImage asset={entry.image} />}
       <PortfolioFrame frame={{ name: "project-body" }}>
-        <h3>{entry.title || "Untitled project"}</h3>
-        <p>{entry.summary || "Summary not added."}</p>
+        <h3>
+          <Editable
+            field={field("title")}
+            label="Project title"
+            value={entry.title}
+            fallback="Untitled project"
+          />
+        </h3>
+        <p>
+          <Editable
+            field={field("summary")}
+            label="Summary"
+            value={entry.summary}
+            fallback="Summary not added."
+            multiline
+          />
+        </p>
         {entry.technologies.length > 0 && (
           <ul className="pf-tags">
             {entry.technologies.map((item, itemIndex) => (
@@ -416,12 +565,20 @@ export function PortfolioProject({
             ))}
           </ul>
         )}
-        {entry.contribution && (
+        {(entry.contribution || (editing && field("contribution"))) && (
           <>
             <PortfolioFrame frame={{ name: "caption" }}>
               What I built
             </PortfolioFrame>
-            <p>{entry.contribution}</p>
+            <p>
+              <Editable
+                field={field("contribution")}
+                label="Contribution"
+                value={entry.contribution}
+                fallback=""
+                multiline
+              />
+            </p>
           </>
         )}
         {(entry.caseStudyPath || code || demo) && (
@@ -484,13 +641,24 @@ function PortfolioMonth({
 
 function WorkEntry({
   entry,
+  section,
 }: {
   entry: Extract<
     ComponentModel,
     { type: "work-experience" }
   >["data"]["entries"][number];
+  section: string;
 }) {
-  const organization = entry.organization || "Organization not added";
+  const field = (key: EntryFieldKey) =>
+    entry.id ? entryField(section, entry.id, key) : undefined;
+  const organization = (
+    <Editable
+      field={field("organization")}
+      label="Organization"
+      value={entry.organization}
+      fallback="Organization not added"
+    />
+  );
   return (
     <PortfolioFrame frame={{ name: "article" }}>
       <PortfolioFrame frame={{ name: "work-logo" }}>
@@ -533,9 +701,22 @@ function WorkEntry({
           </PortfolioFrame>
         </PortfolioFrame>
         <PortfolioFrame frame={{ name: "muted" }}>
-          {entry.role || "Role not added"}
+          <Editable
+            field={field("role")}
+            label="Role"
+            value={entry.role}
+            fallback="Role not added"
+          />
         </PortfolioFrame>
-        <p>{entry.description || "Description not added."}</p>
+        <p>
+          <Editable
+            field={field("description")}
+            label="Description"
+            value={entry.description}
+            fallback="Description not added."
+            multiline
+          />
+        </p>
       </PortfolioFrame>
     </PortfolioFrame>
   );
@@ -569,6 +750,7 @@ function BackLink() {
   return (
     <PortfolioFrame frame={{ name: "page-nav" }}>
       <PortfolioFrame frame={{ name: "page-link", path: "/" }}>
+        <PortfolioFrame frame={{ name: "icon", icon: "arrow-left" }} />
         Back to portfolio
       </PortfolioFrame>
     </PortfolioFrame>
@@ -635,6 +817,7 @@ function SectionContent({
 }: {
   component: ComponentModel;
 }): ReactNode {
+  const editing = useContext(EditingContext);
   switch (component.type) {
     case "projects":
       return (
@@ -642,7 +825,11 @@ function SectionContent({
           <h2>{SECTION_TITLES.projects}</h2>
           {component.data.entries.length ? (
             component.data.entries.map((entry, index) => (
-              <PortfolioProject entry={entry} key={index} />
+              <PortfolioProject
+                entry={entry}
+                section={component.id}
+                key={entry.id ?? index}
+              />
             ))
           ) : (
             <Empty>No projects added.</Empty>
@@ -689,7 +876,11 @@ function SectionContent({
           <h2>{SECTION_TITLES["work-experience"]}</h2>
           {component.data.entries.length ? (
             component.data.entries.map((entry, index) => (
-              <WorkEntry entry={entry} key={index} />
+              <WorkEntry
+                entry={entry}
+                section={component.id}
+                key={entry.id ?? index}
+              />
             ))
           ) : (
             <Empty>No work experience added.</Empty>
@@ -699,13 +890,22 @@ function SectionContent({
     case "text":
       return (
         <>
-          <h2>{component.data.title || "Untitled section"}</h2>
-          {component.data.body.content.some(
-            (node) =>
-              node.type === "bulletList" ||
-              node.type === "orderedList" ||
-              node.content?.some((text) => text.text.trim()),
-          ) ? (
+          <h2>
+            <Editable
+              field={sectionTitleField(component.id)}
+              label="Section title"
+              value={component.data.title}
+              fallback="Untitled section"
+            />
+          </h2>
+          {editing ? (
+            <EditableRichText
+              editing={editing}
+              field={sectionBodyField(component.id)}
+              label="Section body"
+              document={component.data.body}
+            />
+          ) : hasRichContent(component.data.body) ? (
             <RichText document={component.data.body} />
           ) : (
             <Empty>No text added.</Empty>
@@ -772,24 +972,88 @@ export function PortfolioSection({ component }: { component: ComponentModel }) {
 // The body of a case-study page after the shared profile header. Bounded
 // publication emits the same frames; keep both in step.
 export function PortfolioCaseStudy({
-  title,
+  project,
   document,
   images,
   index,
+  body,
 }: {
-  title: string;
+  project: CaseStudyProject;
   document: CaseStudyDocument;
   images?: ((id: string, alt: string) => DisplayAsset) | undefined;
   index: number;
+  // The editor's canvas: the body's draft address, so it is edited in place.
+  body?: { componentId: string; entryId: string } | undefined;
 }) {
+  const editing = useContext(EditingContext);
+  const code =
+    project.codeUrl && isSafeLink(project.codeUrl)
+      ? codeLinkLabel(project.codeUrl)
+      : undefined;
+  const demo = project.demoUrl && isSafeLink(project.demoUrl);
   return (
     <>
       <BackLink />
       <PortfolioFrame
         frame={{ name: "section", component: "text", id: `case-${index}` }}
       >
-        <h2>{title || "Untitled project"}</h2>
-        <RichText document={document} images={images} />
+        <PortfolioFrame frame={{ name: "case-head" }}>
+          <h1>{project.title || "Untitled project"}</h1>
+          {project.summary && <p>{project.summary}</p>}
+          {project.technologies.length > 0 && (
+            <ul className="pf-tags">
+              {project.technologies.map((item, itemIndex) => (
+                <li key={itemIndex}>{item}</li>
+              ))}
+            </ul>
+          )}
+          {project.contribution && (
+            <>
+              <PortfolioFrame frame={{ name: "caption" }}>
+                What I built
+              </PortfolioFrame>
+              <p>{project.contribution}</p>
+            </>
+          )}
+          {(demo || code) && (
+            <PortfolioFrame frame={{ name: "link-row" }}>
+              {demo && (
+                <PortfolioFrame
+                  frame={{ name: "button", href: project.demoUrl }}
+                >
+                  <PortfolioFrame
+                    frame={{ name: "icon", icon: "arrow-up-right" }}
+                  />
+                  Live Website
+                </PortfolioFrame>
+              )}
+              {code && (
+                <PortfolioFrame
+                  frame={{ name: "button", href: project.codeUrl }}
+                >
+                  <PortfolioFrame frame={{ name: "icon", icon: code.icon }} />
+                  {code.label}
+                </PortfolioFrame>
+              )}
+            </PortfolioFrame>
+          )}
+        </PortfolioFrame>
+        {project.image.state !== "missing" && (
+          <PortfolioFrame frame={{ name: "case-cover" }}>
+            <AssetImage asset={project.image} />
+          </PortfolioFrame>
+        )}
+        {editing && body ? (
+          <EditableRichText
+            editing={editing}
+            field={caseStudyBodyField(body.componentId, body.entryId)}
+            label="Case study"
+            document={document}
+            images={images ?? (() => ({ state: "unavailable" }))}
+          />
+        ) : (
+          <RichText document={document} images={images} page />
+        )}
       </PortfolioFrame>
     </>
   );
@@ -872,7 +1136,11 @@ export function PortfolioLayout({
                     className="pf-page-link"
                     href={link.href}
                     aria-current={
-                      link.href === layout.path ? "page" : undefined
+                      link.href === layout.path ||
+                      (link.href === "/#projects" &&
+                        layout.path.startsWith("/projects/"))
+                        ? "page"
+                        : undefined
                     }
                   >
                     {link.label}
@@ -932,17 +1200,22 @@ export function PortfolioLayout({
 export function Portfolio({
   model,
   year,
+  editing,
 }: {
   model: PortfolioModel;
   year?: number | undefined;
+  // Only the editor's preview sets this. It marks the editable fields.
+  editing?: FieldEditing | undefined;
 }) {
   return (
-    <PortfolioLayout layout={layoutModel(model, "/", year)}>
-      <PortfolioProfile profile={model.profile} />
-      {model.components.map((component) => (
-        <PortfolioSection key={component.id} component={component} />
-      ))}
-    </PortfolioLayout>
+    <EditingContext value={editing ?? null}>
+      <PortfolioLayout layout={layoutModel(model, "/", year)}>
+        <PortfolioProfile profile={model.profile} />
+        {model.components.map((component) => (
+          <PortfolioSection key={component.id} component={component} />
+        ))}
+      </PortfolioLayout>
+    </EditingContext>
   );
 }
 
@@ -950,11 +1223,17 @@ export function Portfolio({
 // the published pages: the profile followed by the portfolio sections or one
 // case study. /resume is the viewer frame, without the profile card.
 export function PortfolioPage({ model, page }: PreviewPageModel) {
+  // The header marks the current page. Any case study path marks Projects,
+  // as on the published page.
   const path =
-    page.kind === "portfolio" ? "/" : page.kind === "resume" ? "/resume" : "";
+    page.kind === "portfolio"
+      ? "/"
+      : page.kind === "resume"
+        ? "/resume"
+        : "/projects/";
   return (
     <PortfolioLayout layout={layoutModel(model, path)}>
-      {page.kind === "resume" ? null : (
+      {page.kind === "portfolio" && (
         <PortfolioProfile profile={model.profile} />
       )}
       {page.kind === "portfolio" ? (
@@ -963,7 +1242,7 @@ export function PortfolioPage({ model, page }: PreviewPageModel) {
         ))
       ) : page.kind === "case-study" ? (
         <PortfolioCaseStudy
-          title={page.title}
+          project={page.project}
           document={page.body}
           index={page.index}
           images={(id, alt) => {

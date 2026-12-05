@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import {
+  canvasField,
+  waitForCanvasField,
+  waitForCanvasFocus,
+} from "../support/canvas.mjs";
+import {
   addSection,
+  closeSheet,
+  editSelected,
   itemAction,
   openChecklist,
   openSection,
@@ -38,15 +45,13 @@ export async function checkProjectControls({
       await page
         .getByRole("button", { name: "Add project", exact: true })
         .click();
-      await page
-        .getByLabel("Project title", { exact: true })
-        .fill("First project");
-      assert.equal(
-        await page
-          .getByLabel("Summary", { exact: true })
-          .getAttribute("aria-invalid"),
-        "true",
-      );
+      // The new card's title takes focus in the canvas, with the sheet closed.
+      await waitForCanvasFocus(page, "Project title");
+      await page.keyboard.type("First project");
+      await waitForCanvasField(page, "Project title", {
+        text: "First project",
+      });
+      await editSelected(page);
       await page
         .getByLabel("Code URL (optional)", { exact: true })
         .fill("https://");
@@ -75,17 +80,22 @@ export async function checkProjectControls({
         ),
       );
       await page.getByLabel("Code URL (optional)", { exact: true }).fill("");
-      await page.getByLabel("Summary", { exact: true }).fill("First summary");
+      await closeSheet(page);
+      await canvasField(page, "Summary").fill("First summary");
+      await editSelected(page);
       await page
         .getByRole("button", { name: "Add project", exact: true })
         .click();
+      await waitForCanvasFocus(page, "Project title");
+      await canvasField(page, "Project title").nth(1).fill("Second project");
+      await canvasField(page, "Summary").nth(1).fill("Second summary");
+      await editSelected(page);
+      // The panel row's title follows the canvas.
+      await page
+        .locator("[data-project-id]")
+        .getByText("Second project", { exact: true })
+        .waitFor();
       const second = page.locator("[data-project-id]").nth(1);
-      await second
-        .getByLabel("Project title", { exact: true })
-        .fill("Second project");
-      await second
-        .getByLabel("Summary", { exact: true })
-        .fill("Second summary");
       await second
         .getByLabel("Demo URL (optional)", { exact: true })
         .fill("javascript:alert(1)");
@@ -161,11 +171,14 @@ export async function preparePublishedProjects(page, image) {
   await (await checklist())
     .getByRole("button", { name: /^(Publish|Publish changes|Try again)$/ })
     .click();
+  // The checklist lands on the title in the canvas.
   await (await checklist())
-    .getByText(/projects title/i)
+    .getByRole("button", { name: /projects title/i })
     .first()
-    .waitFor();
-  await page.getByLabel("Project title", { exact: true }).fill("Owner project");
+    .click();
+  await waitForCanvasFocus(page, "Project title");
+  await page.keyboard.type("Owner project");
+  await waitForCanvasField(page, "Project title", { text: "Owner project" });
   await (await checklist())
     .getByRole("button", { name: /^(Publish|Publish changes|Try again)$/ })
     .click();
@@ -173,10 +186,10 @@ export async function preparePublishedProjects(page, image) {
     .getByText(/projects summary/i)
     .first()
     .waitFor();
-  await page.getByLabel("Summary", { exact: true }).fill("Built by the owner");
-  await page
-    .getByLabel("Individual contribution (optional)", { exact: true })
-    .fill("I designed and implemented the tool.");
+  await canvasField(page, "Summary").fill("Built by the owner");
+  await canvasField(page, "Contribution").fill(
+    "I designed and implemented the tool.",
+  );
   await page
     .getByLabel("Technologies (optional, one per line)", { exact: true })
     .fill("TypeScript\nSQLite");
@@ -243,13 +256,9 @@ export async function preparePublishedProjects(page, image) {
     .getByLabel("Project description", { exact: true })
     .fill("The owner project");
   await page.getByRole("button", { name: "Add project", exact: true }).click();
-  const second = page.locator("[data-project-id]").nth(1);
-  await second
-    .getByLabel("Project title", { exact: true })
-    .fill("Minimal project");
-  await second
-    .getByLabel("Summary", { exact: true })
-    .fill("Only required fields");
+  await waitForCanvasFocus(page, "Project title");
+  await canvasField(page, "Project title").nth(1).fill("Minimal project");
+  await canvasField(page, "Summary").nth(1).fill("Only required fields");
   await itemAction(page, "Move Minimal project up", "Minimal project");
   await page.evaluate(() =>
     window.editorFixture.recovery.store.getState().controller.flushValid(),

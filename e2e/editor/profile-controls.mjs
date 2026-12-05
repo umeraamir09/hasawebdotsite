@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import {
+  canvasField,
+  canvasText,
+  waitForCanvasField,
+} from "../support/canvas.mjs";
 import { checkRoleClockJourney } from "./role-clock.mjs";
 import { imageOptions, openSection, resize } from "./shell.mjs";
 
@@ -132,7 +137,7 @@ export async function checkProfileControls({
       const before = await stored();
       await suggest();
       assert.equal(
-        await profile().getByLabel("Name", { exact: true }).inputValue(),
+        await canvasText(canvasField(getPage(), "Name")),
         before.profile.name,
       );
       assert.equal((await stored()).profile.name, before.profile.name);
@@ -154,20 +159,11 @@ export async function checkProfileControls({
       });
       await acceptName.focus();
       await acceptName.press("Enter");
-      const fieldStyle = await profile()
-        .getByLabel("Name", { exact: true })
-        .evaluate((input) => ({
-          height: input.closest(".wb-field-box").getBoundingClientRect().height,
-          fontSize: getComputedStyle(input).fontSize,
-        }));
-      assert.ok(fieldStyle.height >= 40);
-      assert.equal(fieldStyle.fontSize, "14px");
-      await profile()
-        .getByLabel("Bio", { exact: true })
-        .fill("I make useful things.\nFor people everywhere.");
-      await profile()
-        .getByLabel("Location", { exact: true })
-        .fill("Lahore, Pakistan");
+      await waitForCanvasField(getPage(), "Name", { text: "Provider owner" });
+      await canvasField(getPage(), "Bio").fill(
+        "I make useful things.\nFor people everywhere.",
+      );
+      await canvasField(getPage(), "Location").fill("Lahore, Pakistan");
       await flush();
       const saved = await stored();
       assert.equal(saved.profile.name, "Provider owner");
@@ -188,13 +184,10 @@ export async function checkProfileControls({
       await getPage().reload();
       await getPage().waitForFunction(() => window.editorFixture?.ready);
       await openSection(getPage(), "Profile");
-      assert.equal(
-        await profile().getByLabel("Name", { exact: true }).inputValue(),
-        "Provider owner",
-      );
-      await profile().getByLabel("Name", { exact: true }).fill("");
-      await profile().getByLabel("Bio", { exact: true }).fill("");
-      await profile().getByLabel("Location", { exact: true }).fill("");
+      await waitForCanvasField(getPage(), "Name", { text: "Provider owner" });
+      await canvasField(getPage(), "Name").fill("");
+      await canvasField(getPage(), "Bio").fill("");
+      await canvasField(getPage(), "Location").fill("");
       await flush();
       assert.equal((await stored()).profile.name, "");
       await profile()

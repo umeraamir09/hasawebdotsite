@@ -1,19 +1,27 @@
 "use client";
 
+import { entryField } from "@hasaweb/components/editable";
 import { clearSample } from "@hasaweb/schema";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { useStore } from "zustand";
 import { privateImageUrl } from "../lib/assets/browser";
 import type { DraftController } from "../lib/draft/controller";
 import {
   readCaseStudyAddresses,
   reconcileCaseStudies,
-  syncCaseStudySlug,
 } from "../lib/editor/case-studies";
 import { moveEditorItem } from "../lib/editor/components";
 import { editEditorField, readEditorField } from "../lib/editor/fields";
 import { addProject, removeProject } from "../lib/editor/projects";
 import { sectionSpriteUrl } from "../lib/editor/sections";
+import { CanvasFocus } from "./canvas-focus";
 import {
   type CaseStudyAddressState,
   CaseStudyControls,
@@ -82,6 +90,7 @@ function Controls({
   // biome-ignore lint/correctness/useExhaustiveDependencies: publicationKey is the reload signal.
   useEffect(() => loadAddresses(), [loadAddresses, publicationKey]);
   const prefix = useId();
+  const focusCanvas = useContext(CanvasFocus);
   const section = useRef<HTMLElement>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const removed = useRemovalToast(controller);
@@ -139,45 +148,6 @@ function Controls({
             onRemove: () => setRemoving(entry.id),
             children: (
               <>
-                <DraftTextField
-                  controller={controller}
-                  disabled={inactive}
-                  label="Project title"
-                  path={[...path, "title"]}
-                  onEdited={() => {
-                    if (addresses.status === "ready")
-                      syncCaseStudySlug(
-                        controller,
-                        componentId,
-                        entry.id,
-                        addresses.addresses,
-                      );
-                  }}
-                  error={
-                    !readEditorField(state, [...path, "title"]).trim()
-                      ? "Add a project title before Publish."
-                      : undefined
-                  }
-                />
-                <DraftTextField
-                  controller={controller}
-                  disabled={inactive}
-                  label="Summary"
-                  multiline
-                  path={[...path, "summary"]}
-                  error={
-                    !readEditorField(state, [...path, "summary"]).trim()
-                      ? "Add a project summary before Publish."
-                      : undefined
-                  }
-                />
-                <DraftTextField
-                  controller={controller}
-                  disabled={inactive}
-                  label="Individual contribution (optional)"
-                  multiline
-                  path={[...path, "contribution"]}
-                />
                 <div
                   className="wb-field"
                   data-invalid={rawTechnologies ? "" : undefined}
@@ -360,17 +330,11 @@ function Controls({
           const id = addProject(controller, componentId);
           setMessage(
             id
-              ? "Project ready to edit."
+              ? ""
               : "This draft cannot fit another project. Shorten text or remove unused content and try again.",
           );
-          if (id)
-            requestAnimationFrame(() =>
-              section.current
-                ?.querySelector<HTMLInputElement>(
-                  `[data-project-id="${id}"] input`,
-                )
-                ?.focus(),
-            );
+          // The new card's title is typed in the canvas.
+          if (id) focusCanvas(entryField(componentId, id, "title"));
         }}
       >
         Add project

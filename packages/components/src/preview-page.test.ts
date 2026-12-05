@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { completeDraft } from "../../schema/src/fixtures.test-support";
 import { PortfolioPage } from "./index";
@@ -32,11 +34,11 @@ describe("full-page preview pages", () => {
     );
     expect(page?.model.profile.resume?.state).toBe("ready");
   });
-  it("projects a case study with its title, position and ready images", () => {
+  it("projects a case study with its project, position and ready images", () => {
     const page = projectPreviewPage(draft(), "/projects/my-project", options);
     expect(page?.page.kind).toBe("case-study");
     if (page?.page.kind !== "case-study") return;
-    expect(page.page.title).toBe("My project");
+    expect(page.page.project.title).toBe("My project");
     expect(page.page.index).toBe(0);
     expect(page.page.images).toEqual({
       "case-image": {
@@ -46,7 +48,9 @@ describe("full-page preview pages", () => {
     });
     // Sections belong to the portfolio page; subpages carry the profile only.
     expect(page.model.components).toEqual([]);
+    // The project's image is the page's cover.
     expect(previewPageAssetUrls(page.page)).toEqual([
+      `${ORIGIN}/api/assets/project-image?purpose=project`,
       `${ORIGIN}/api/assets/case-image?purpose=case_study`,
     ]);
     expect(parsePreviewPageModel(page)).toEqual(page);
@@ -142,6 +146,13 @@ describe("full-page preview pages", () => {
     value.profile.name = "Line\r\nbreak\u0000";
     expect(projectPreviewPage(value, "/", options)?.model.profile.name).toBe(
       "Line\nbreak�",
+    );
+  });
+  it("marks Projects as the current page on a case study, as published", () => {
+    const page = projectPreviewPage(draft(), "/projects/my-project", options);
+    if (!page) throw new Error("Case study page missing");
+    expect(renderToStaticMarkup(createElement(PortfolioPage, page))).toContain(
+      '<a class="pf-page-link" href="/#projects" aria-current="page">',
     );
   });
   it("is exported as a view", () => {
