@@ -148,7 +148,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 
 - Owners can add one optional work experience component containing multiple entries.
 - Each entry provides fields for role, organization, start date, end date, current-role status, description, and an optional organization link.
-- Dates are months, stored as `YYYY-MM`. The date field shows `May 2024` and accepts `2024-05`, `May 2024`, `may 24` and `05/2024`. A calendar button opens a year and month picker. In the End date picker, months before the start date cannot be chosen. The portfolio and preview show `Jan 2020 – Present` or `Jun 2018 – Sep 2018`, each month in a `time` element.
+- Dates are months, stored as `YYYY-MM`. The date field shows `May 2024` and accepts `2024-05`, `May 2024`, `may 24` and `05/2024`. A calendar button opens a month picker. Choosing the year opens a scrolling list of years, newest first. Months after the current month cannot be picked, and in the End date picker neither can months before the start date. The portfolio and preview show `Jan 2020 – Present` or `Jun 2018 – Sep 2018`, each month in a `time` element.
 - A current role displays an ongoing date range instead of requiring an end date. Date validation prevents an end date before the start date.
 - Owners add, edit, delete, and order entries. Visitors see the saved role, organization, dates, and description and can follow an organization link when supplied.
 - Each entry shows a logo in a circle beside the organization. The owner can upload one, or fetch the icon of the organization's site by its link. An uploaded logo wins over the fetched icon. Without either, or when the link changed after the icon was fetched, the circle shows the organization's first letter.

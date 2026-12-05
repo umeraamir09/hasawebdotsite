@@ -129,7 +129,7 @@ Source: [Skills and technologies](product.md#6-skills-and-technologies).
 Source: [Work experience](product.md#7-work-experience).
 
 1. Owners can add one optional work experience component and create, edit, delete, and reorder multiple entries.
-2. Each entry exposes role, organization, start date, end date, current-role status, description, and optional organization link fields. Published values and order match the saved entries. Start and end dates are months: the field shows `May 2024`, accepts `2024-05`, `May 2024`, `may 24` and `05/2024`, and a calendar button opens a month picker that disables months before the start in the End date picker. The portfolio and preview show `Jan 2020 – Present` or `Jun 2018 – Sep 2018`, never `2020-01`.
+2. Each entry exposes role, organization, start date, end date, current-role status, description, and optional organization link fields. Published values and order match the saved entries. Start and end dates are months: the field shows `May 2024`, accepts `2024-05`, `May 2024`, `may 24` and `05/2024`, and a calendar button opens a month picker. Choosing its year opens a scrolling list of years. The picker disables months after the current month and, in the End date picker, months before the start. The portfolio and preview show `Jan 2020 – Present` or `Jun 2018 – Sep 2018`, never `2020-01`.
 3. Selecting current-role status allows an entry without an end date and displays an ongoing date range. An end date before the start date is rejected with a field-specific explanation.
 4. A supplied organization link opens its configured destination. Omitting it creates no empty link.
 5. Education is absent from the component picker.

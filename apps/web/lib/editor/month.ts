@@ -57,3 +57,8 @@ export function parseMonth(input: string): string | null {
 export function monthLabel(value: string): string {
   return formatMonth(parseMonth(value) ?? value);
 }
+
+/** The current month as `YYYY-MM`, in the browser's time zone. */
+export function currentMonth(now = new Date()): string {
+  return `${String(now.getFullYear()).padStart(4, "0")}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}

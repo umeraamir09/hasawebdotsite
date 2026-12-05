@@ -31,11 +31,71 @@
   justify-content: space-between;
 }
 .wb-month-year {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--pt-corner-sm);
+  background: transparent;
   color: var(--wb-text-primary);
   font-family: var(--wb-font-mono);
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
+  cursor: pointer;
+}
+.wb-month-year:hover {
+  background: var(--pt-bg-fill);
+}
+.wb-month-year:focus-visible {
+  outline: 2px solid var(--ring, var(--pt-border-strong));
+  outline-offset: -4px;
+}
+.wb-month-year svg {
+  transition: none;
+}
+.wb-month-year[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.wb-month-years {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 188px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wb-line-strong) transparent;
+}
+.wb-month-year-option {
+  flex: none;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--pt-corner-sm);
+  background: transparent;
+  color: var(--wb-text-primary);
+  font-family: var(--wb-font-mono);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+  cursor: pointer;
+}
+.wb-month-year-option:hover {
+  background: var(--pt-bg-fill);
+}
+.wb-month-year-option[aria-selected="true"] {
+  --ring: var(--pt-ink);
+  background: var(--pt-bg-accent);
+  color: var(--pt-ink);
+}
+.wb-month-year-option:focus-visible {
+  outline: 2px solid var(--ring, var(--pt-border-strong));
+  outline-offset: -4px;
 }
 .wb-month-grid {
   display: grid;
@@ -76,4 +136,26 @@
 .wb-month-cell:focus-visible {
   outline: 2px solid var(--ring, var(--pt-border-strong));
   outline-offset: -4px;
+}
+
+/* Stepped motion like the toasts: the grid and the year list step in, and the
+   chevron turns when the list opens. Reduced motion shows the final state. */
+@media (prefers-reduced-motion: no-preference) {
+  .wb-month-grid,
+  .wb-month-years {
+    animation: wb-month-in 160ms steps(4, end) both;
+  }
+  .wb-month-year svg {
+    transition: rotate 140ms steps(3, end);
+  }
+}
+@keyframes wb-month-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

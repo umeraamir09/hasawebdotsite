@@ -1,9 +1,10 @@
 "use client";
 
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { monthLabel, parseMonth } from "../../lib/editor/month";
 import { IconButton } from "./controls";
 import { Field } from "./field";
+import { Glyph } from "./icons";
 import { Popover } from "./popover";
 import "./month-field.css";
 
@@ -21,40 +22,123 @@ const MONTH_NAMES = [
   "November",
   "December",
 ] as const;
-const FIRST_YEAR = 1000;
-const LAST_YEAR = 9999;
+const FIRST_YEAR = 1900;
+const FAR_YEAR = 9999;
 
 const pad = (month: number) => String(month + 1).padStart(2, "0");
 const monthValue = (year: number, month: number) => `${year}-${pad(month)}`;
-const clampYear = (year: number) =>
-  Math.min(LAST_YEAR, Math.max(FIRST_YEAR, year));
+const yearOf = (month: string) => Number(month.slice(0, 4));
 
 type Cursor = { year: number; month: number };
+
+function YearList({
+  from,
+  to,
+  selected,
+  onPick,
+  onClose,
+}: {
+  from: number;
+  to: number;
+  selected: number;
+  onPick: (year: number) => void;
+  onClose: () => void;
+}) {
+  const list = useRef<HTMLDivElement>(null);
+  // Newest first, so the years an owner most often wants are at the top.
+  const years = Array.from({ length: to - from + 1 }, (_, i) => to - i);
+  const [current, setCurrent] = useState(selected);
+
+  // Centers the selected year when the list opens, then follows the focus.
+  useEffect(() => {
+    const box = list.current;
+    const option = box?.querySelector<HTMLElement>(`[data-year="${current}"]`);
+    if (!box || !option) return;
+    box.scrollTop =
+      option.offsetTop - box.clientHeight / 2 + option.offsetHeight / 2;
+    option.focus({ preventScroll: true });
+  }, [current]);
+
+  function onKeyDown(event: KeyboardEvent) {
+    const steps: Record<string, number> = {
+      ArrowUp: 1,
+      ArrowDown: -1,
+      PageUp: 10,
+      PageDown: -10,
+    };
+    let next: number | undefined;
+    if (event.key in steps) next = current + (steps[event.key] ?? 0);
+    else if (event.key === "Home") next = to;
+    else if (event.key === "End") next = from;
+    else if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+      return;
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
+    setCurrent(Math.min(to, Math.max(from, next)));
+  }
+
+  return (
+    <div
+      ref={list}
+      className="wb-month-years"
+      role="listbox"
+      aria-label="Year"
+      onKeyDown={onKeyDown}
+    >
+      {years.map((year) => (
+        <button
+          key={year}
+          type="button"
+          role="option"
+          className="wb-month-year-option"
+          data-year={year}
+          tabIndex={year === current ? 0 : -1}
+          aria-selected={year === selected}
+          onClick={() => onPick(year)}
+        >
+          {year}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function MonthGrid({
   value,
   min,
+  max,
   onPick,
 }: {
   /** The stored `YYYY-MM`, or text that is not a month. */
   value: string;
   /** Months before this `YYYY-MM` cannot be picked. */
   min: string | undefined;
+  /** Months after this `YYYY-MM` cannot be picked. */
+  max: string | undefined;
   onPick: (month: string) => void;
 }) {
   const now = new Date();
   const today = monthValue(now.getFullYear(), now.getMonth());
   const selected = parseMonth(value);
+  const firstYear = Math.min(FIRST_YEAR, min ? yearOf(min) : FIRST_YEAR);
+  const lastYear = Math.max(
+    max ? yearOf(max) : FAR_YEAR,
+    selected ? yearOf(selected) : 0,
+  );
   const [cursor, setCursor] = useState<Cursor>(() => {
-    const start = selected ?? (min && min > today ? min : today);
-    return {
-      year: Number(start.slice(0, 4)),
-      month: Number(start.slice(5)) - 1,
-    };
+    let start = selected ?? today;
+    if (!selected && max && start > max) start = max;
+    if (!selected && min && start < min) start = min;
+    return { year: yearOf(start), month: Number(start.slice(5)) - 1 };
   });
+  const [years, setYears] = useState(false);
   const cells = useRef<(HTMLButtonElement | null)[]>([]);
+  const yearButton = useRef<HTMLButtonElement>(null);
   const refocus = useRef(false);
-  const title = useId();
 
   useEffect(() => {
     if (!refocus.current) return;
@@ -64,7 +148,10 @@ function MonthGrid({
 
   function move(next: Cursor) {
     refocus.current = true;
-    setCursor({ year: clampYear(next.year), month: next.month });
+    setCursor({
+      year: Math.min(lastYear, Math.max(firstYear, next.year)),
+      month: next.month,
+    });
   }
   function step(months: number) {
     const index = cursor.year * 12 + cursor.month + months;
@@ -94,51 +181,79 @@ function MonthGrid({
         <IconButton
           icon="chevron-left"
           label="Previous year"
-          disabled={cursor.year <= FIRST_YEAR}
+          disabled={years || cursor.year <= firstYear}
           onClick={() => setCursor({ ...cursor, year: cursor.year - 1 })}
         />
-        <span className="wb-month-year" id={title} aria-live="polite">
+        <button
+          ref={yearButton}
+          type="button"
+          className="wb-month-year"
+          aria-expanded={years}
+          aria-label={`${cursor.year}, choose year`}
+          onClick={() => setYears(!years)}
+        >
           {cursor.year}
-        </span>
+          <Glyph name="chevron-down" size={16} />
+        </button>
         <IconButton
           icon="chevron-right"
           label="Next year"
-          disabled={cursor.year >= LAST_YEAR}
+          disabled={years || cursor.year >= lastYear}
           onClick={() => setCursor({ ...cursor, year: cursor.year + 1 })}
         />
       </div>
-      {/* biome-ignore lint/a11y/useSemanticElements: a month grid has no native element. */}
-      <div
-        className="wb-month-grid"
-        role="group"
-        aria-labelledby={title}
-        onKeyDown={onKeyDown}
-      >
-        {MONTH_NAMES.map((name, month) => {
-          const cell = monthValue(cursor.year, month);
-          const blocked = min !== undefined && cell < min;
-          return (
-            <button
-              key={name}
-              ref={(element) => {
-                cells.current[month] = element;
-              }}
-              type="button"
-              className="wb-month-cell"
-              tabIndex={cursor.month === month ? 0 : -1}
-              aria-label={`${name} ${cursor.year}`}
-              aria-pressed={cell === selected}
-              aria-current={cell === today ? "date" : undefined}
-              aria-disabled={blocked || undefined}
-              onClick={() => {
-                if (!blocked) onPick(cell);
-              }}
-            >
-              {name.slice(0, 3)}
-            </button>
-          );
-        })}
-      </div>
+      {years ? (
+        <YearList
+          from={firstYear}
+          to={lastYear}
+          selected={cursor.year}
+          onPick={(year) => {
+            refocus.current = true;
+            setCursor({ year, month: cursor.month });
+            setYears(false);
+          }}
+          onClose={() => {
+            setYears(false);
+            yearButton.current?.focus();
+          }}
+        />
+      ) : (
+        // biome-ignore lint/a11y/useSemanticElements: a month grid has no native element.
+        <div
+          key={cursor.year}
+          className="wb-month-grid"
+          role="group"
+          aria-label={`Months of ${cursor.year}`}
+          onKeyDown={onKeyDown}
+        >
+          {MONTH_NAMES.map((name, month) => {
+            const cell = monthValue(cursor.year, month);
+            const blocked =
+              (min !== undefined && cell < min) ||
+              (max !== undefined && cell > max);
+            return (
+              <button
+                key={name}
+                ref={(element) => {
+                  cells.current[month] = element;
+                }}
+                type="button"
+                className="wb-month-cell"
+                tabIndex={cursor.month === month ? 0 : -1}
+                aria-label={`${name} ${cursor.year}`}
+                aria-pressed={cell === selected}
+                aria-current={cell === today ? "date" : undefined}
+                aria-disabled={blocked || undefined}
+                onClick={() => {
+                  if (!blocked) onPick(cell);
+                }}
+              >
+                {name.slice(0, 3)}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -153,6 +268,8 @@ type MonthFieldProps = {
   error?: string | undefined;
   /** The earliest month the picker allows, as `YYYY-MM`. */
   min?: string | undefined;
+  /** The latest month the picker allows, as `YYYY-MM`. */
+  max?: string | undefined;
 };
 
 /**
@@ -168,6 +285,7 @@ export function MonthField({
   disabled,
   error,
   min,
+  max,
 }: MonthFieldProps) {
   const [open, setOpen] = useState(false);
   // While the field has focus it shows what the owner typed, so "May 20" is
@@ -221,6 +339,7 @@ export function MonthField({
           <MonthGrid
             value={value}
             min={min}
+            max={max}
             onPick={(month) => {
               onChange(month);
               setEdit(null);

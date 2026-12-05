@@ -8,6 +8,7 @@ import type { DraftController } from "../lib/draft/controller";
 import type { FieldPath } from "../lib/draft/types";
 import { moveEditorItem } from "../lib/editor/components";
 import { editEditorField, readEditorField } from "../lib/editor/fields";
+import { currentMonth } from "../lib/editor/month";
 import { sectionSpriteUrl } from "../lib/editor/sections";
 import {
   addWorkEntry,
@@ -46,6 +47,7 @@ function DraftMonthField({
       value={readEditorField(state, path)}
       disabled={disabled}
       min={min}
+      max={currentMonth()}
       error={error ?? (raw ? "Enter a month, like May 2024." : undefined)}
       onChange={(value) => editEditorField(controller, path, value)}
     />

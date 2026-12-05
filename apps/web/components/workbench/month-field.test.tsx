@@ -26,10 +26,12 @@ const sent: string[] = [];
 function Harness({
   initial = "",
   min,
+  max,
   error,
 }: {
   initial?: string;
   min?: string;
+  max?: string;
   error?: string;
 }) {
   const [value, setValue] = useState(initial);
@@ -38,6 +40,7 @@ function Harness({
       label="End date"
       value={value}
       min={min}
+      max={max}
       error={error}
       onChange={(next) => {
         sent.push(next);
@@ -235,5 +238,89 @@ describe("MonthField picker", () => {
     expect(document.querySelector('[role="dialog"]')).not.toBeNull();
     act(() => cell("March 2024").click());
     expect(sent).toEqual(["2024-03"]);
+  });
+});
+
+describe("MonthField limits and year list", () => {
+  const yearButton = () => {
+    const found = document.querySelector<HTMLButtonElement>(".wb-month-year");
+    if (!found) throw new Error("No year button");
+    return found;
+  };
+  const option = (year: number) => {
+    const found = document.querySelector<HTMLElement>(
+      `.wb-month-year-option[data-year="${year}"]`,
+    );
+    if (!found) throw new Error(`No year ${year}`);
+    return found;
+  };
+
+  it("disables months after max and stops at its year", () => {
+    render(<Harness initial="2026-05" max="2026-07" />);
+    open();
+    expect(cell("July 2026").getAttribute("aria-disabled")).toBeNull();
+    expect(cell("August 2026").getAttribute("aria-disabled")).toBe("true");
+    act(() => cell("August 2026").click());
+    expect(sent).toEqual([]);
+    const next = document.querySelector<HTMLButtonElement>(
+      'button[aria-label="Next year"]',
+    );
+    expect(next?.disabled).toBe(true);
+    key("PageDown");
+    expect(focused()).toBe("May 2026");
+  });
+
+  it("opens the current month, not a later one, when max is earlier than today", () => {
+    render(<Harness max="2026-10" />);
+    open();
+    expect(focused()).toBe("October 2026");
+  });
+
+  it("opens a year list from the year, newest first, on the selected year", () => {
+    render(<Harness initial="1994-03" max="2026-12" />);
+    open();
+    expect(yearButton().getAttribute("aria-expanded")).toBe("false");
+    act(() => yearButton().click());
+    expect(yearButton().getAttribute("aria-expanded")).toBe("true");
+    const years = [
+      ...document.querySelectorAll<HTMLElement>(".wb-month-year-option"),
+    ].map((item) => Number(item.dataset.year));
+    expect(years[0]).toBe(2026);
+    expect(years.at(-1)).toBe(1900);
+    expect(option(1994).getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(option(1994));
+  });
+
+  it("moves through years with the keys and picks one back into the month grid", () => {
+    render(<Harness initial="1994-03" max="2026-12" />);
+    open();
+    act(() => yearButton().click());
+    key("ArrowUp");
+    expect(document.activeElement).toBe(option(1995));
+    key("PageDown");
+    expect(document.activeElement).toBe(option(1985));
+    key("Home");
+    expect(document.activeElement).toBe(option(2026));
+    key("End");
+    expect(document.activeElement).toBe(option(1900));
+    key("ArrowUp");
+    act(() => option(1901).click());
+    expect(document.querySelector(".wb-month-year-option")).toBeNull();
+    expect(yearButton().textContent).toBe("1901");
+    expect(focused()).toBe("March 1901");
+    act(() => cell("May 1901").click());
+    expect(sent.at(-1)).toBe("1901-05");
+  });
+
+  it("closes the year list on Escape without closing the picker", () => {
+    render(<Harness initial="2024-05" />);
+    open();
+    act(() => yearButton().click());
+    key("Escape");
+    expect(document.querySelector(".wb-month-year-option")).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(document.activeElement).toBe(yearButton());
+    key("Escape");
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 });
