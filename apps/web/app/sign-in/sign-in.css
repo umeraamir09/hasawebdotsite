@@ -1,5 +1,7 @@
 /* Sign-in page. Split layout: the form on white, a pixel-town scene on lime.
-   Tokens, pixel corners and buttons come from landing.css (.landing). */
+   Tokens, pixel corners and buttons come from landing.css (.landing).
+   At 720px and below the scene is omitted and the form is centered in the
+   visible viewport. The scene photo is only offered from 721px up. */
 
 body:has(.signin) {
   background: #ffffff;
@@ -105,6 +107,9 @@ body:has(.signin) {
   overflow: hidden;
   background: #7fb82b;
 }
+.signin-scene picture {
+  display: contents;
+}
 .signin-scene img {
   position: absolute;
   inset: 0;
@@ -132,5 +137,26 @@ body:has(.signin) {
   }
   .signin-scene img {
     object-position: center 58%;
+  }
+}
+
+/* Phones. 768px tablets keep the scene above the form. */
+@media (max-width: 720px) {
+  .signin {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    min-height: 100dvh;
+  }
+  .signin-panel {
+    justify-content: safe center;
+    align-items: center;
+    min-height: 100dvh;
+    padding: max(24px, env(safe-area-inset-top, 0px))
+      max(20px, env(safe-area-inset-right, 0px))
+      max(24px, env(safe-area-inset-bottom, 0px))
+      max(20px, env(safe-area-inset-left, 0px));
+  }
+  .signin-scene {
+    display: none;
   }
 }

@@ -17,6 +17,11 @@ import {
 } from "../lib/auth-client";
 import { Sprite } from "./landing/sprite";
 
+// Under 721px the page uses this instead of the scene photo, so the
+// photo is not requested.
+const SCENE_FALLBACK =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
 function ProviderIcon({ provider }: { provider: Provider }) {
   if (provider === "github")
     return <img src="/auth/github.svg" alt="" width="24" height="24" />;
@@ -83,6 +88,12 @@ export function SignIn() {
 
   return (
     <main className="landing signin">
+      <link
+        rel="preload"
+        as="image"
+        href="/auth/signin-scene.jpg"
+        media="(min-width: 721px)"
+      />
       <section className="signin-panel" aria-labelledby="sign-in-title">
         <div className="signin-form">
           <Link
@@ -145,7 +156,11 @@ export function SignIn() {
         </div>
       </section>
       <aside className="signin-scene" aria-hidden="true">
-        <img src="/auth/signin-scene.jpg" alt="" width="1024" height="1024" />
+        <picture>
+          {/* Kept in step with the 720px phone layout in sign-in.css. */}
+          <source media="(min-width: 721px)" srcSet="/auth/signin-scene.jpg" />
+          <img alt="" src={SCENE_FALLBACK} width="1024" height="1024" />
+        </picture>
       </aside>
     </main>
   );
