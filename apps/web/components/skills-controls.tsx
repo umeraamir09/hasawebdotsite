@@ -214,7 +214,7 @@ function Controls({
           </Button>
           {removing === "selected" && (
             <ConfirmRemoval
-              label="Confirm selected skills removal"
+              title={`Remove ${selected.length} skills?`}
               confirm={`Remove ${selected.length} skills`}
               keep="Keep skills"
               onConfirm={() => {
@@ -305,7 +305,7 @@ function Controls({
                   />
                   {removing === entry.id && (
                     <ConfirmRemoval
-                      label="Confirm skill removal"
+                      title={`Remove ${entry.name.trim() || "this skill"}?`}
                       confirm="Confirm remove skill"
                       keep="Keep skill"
                       onConfirm={() => {
@@ -375,7 +375,7 @@ function Controls({
                   />
                   {removing === `category:${category.id}` && (
                     <ConfirmRemoval
-                      label="Confirm category removal"
+                      title={`Remove ${category.name.trim() || "this category"}?`}
                       confirm="Confirm remove category"
                       keep="Keep category"
                       onConfirm={() => {

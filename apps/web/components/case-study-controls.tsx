@@ -206,7 +206,7 @@ export function CaseStudyPanel({
       </Button>
       {removing && (
         <ConfirmRemoval
-          label="Confirm case study removal"
+          title="Remove this case study?"
           confirm="Confirm remove case study"
           keep="Keep case study"
           onConfirm={() => {

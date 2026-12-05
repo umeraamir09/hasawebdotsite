@@ -169,7 +169,7 @@ export function WorkExperienceControls({
                 )}
                 {removing === entry.id && (
                   <ConfirmRemoval
-                    label="Confirm role removal"
+                    title={`Remove ${entry.role.trim() || "this role"}?`}
                     confirm="Confirm remove role"
                     keep="Keep role"
                     onConfirm={() => {

@@ -148,6 +148,3 @@
 .bulk-select select {
   font-size: 13px;
 }
-.bulk-bar .item-confirm {
-  flex-basis: 100%;
-}

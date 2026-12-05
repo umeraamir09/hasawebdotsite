@@ -131,25 +131,6 @@
 .item-list-lead img:not(.skill-logo-mark img) {
   image-rendering: pixelated;
 }
-.item-confirm {
-  min-width: 0;
-  margin: 0;
-  border: 0;
-  display: grid;
-  gap: 8px;
-  padding: 10px;
-  background: var(--pt-bg-danger-soft);
-  clip-path: var(--pt-corner-sm);
-}
-.item-confirm p {
-  margin: 0;
-  font-size: 13px;
-}
-.item-confirm-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 .item-list-check {
   flex: none;
   margin: 0 6px 0 8px;

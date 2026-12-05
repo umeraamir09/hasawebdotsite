@@ -270,7 +270,7 @@ function Controls({
                 />
                 {removing === entry.id && (
                   <ConfirmRemoval
-                    label="Confirm project removal"
+                    title={`Remove ${entry.title.trim() || "this project"}?`}
                     confirm="Confirm remove project"
                     keep="Keep project"
                     onConfirm={() => {
