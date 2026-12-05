@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   Area,
   Button,
+  Checkbox,
   Chip,
   ColorPicker,
   Dialog,
@@ -17,6 +18,7 @@ import {
   Progress,
   SectionRow,
   SegmentedControl,
+  Select,
   StatusPill,
   Toggle,
 } from "../../../components/workbench";
@@ -81,6 +83,15 @@ function Board({ scheme }: { scheme: "light" | "dark" }) {
           checked={!on}
           onCheckedChange={(next) => setOn(!next)}
         />
+        <Checkbox checked={on} onCheckedChange={setOn}>
+          I currently work here
+        </Checkbox>
+        <Checkbox checked={!on} onCheckedChange={(next) => setOn(!next)}>
+          Show my email
+        </Checkbox>
+        <Checkbox checked disabled onCheckedChange={() => {}}>
+          Locked
+        </Checkbox>
       </div>
       <div className={styles.row}>
         <StatusPill status="live">Live</StatusPill>
@@ -117,6 +128,11 @@ function Board({ scheme }: { scheme: "light" | "dark" }) {
           error="Enter a full email address"
         />
         <MonthField label="Start date" value={month} onChange={setMonth} />
+        <Select label="Time zone" defaultValue="Europe/Berlin">
+          <option value="">None</option>
+          <option value="Europe/Berlin">Europe/Berlin</option>
+          <option value="Asia/Karachi">Asia/Karachi</option>
+        </Select>
         <Area
           label="Bio"
           value={bio}

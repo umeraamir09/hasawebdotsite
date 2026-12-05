@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Area,
   Button,
+  Checkbox,
   Chip,
   Dialog,
   Field,
@@ -16,6 +17,7 @@ import {
   Progress,
   SectionRow,
   SegmentedControl,
+  Select,
   StatusPill,
   Toggle,
 } from "./index";
@@ -147,6 +149,80 @@ describe("Toggle", () => {
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     click(toggle);
     expect(toggle.getAttribute("aria-checked")).toBe("true");
+  });
+});
+
+describe("Checkbox", () => {
+  it("is a native checkbox named by its visible label", () => {
+    function Harness() {
+      const [on, setOn] = useState(false);
+      return (
+        <Checkbox checked={on} onCheckedChange={setOn}>
+          I currently work here
+        </Checkbox>
+      );
+    }
+    const view = render(<Harness />);
+    const input = view.querySelector("input");
+    expect(input?.type).toBe("checkbox");
+    expect(view.querySelector("label")?.control).toBe(input);
+    expect(view.querySelector("label")?.textContent).toBe(
+      "I currently work here",
+    );
+    click(view.querySelector("label"));
+    expect(input?.checked).toBe(true);
+    expect(view.querySelector(".wb-checkbox-mark svg")).not.toBeNull();
+  });
+
+  it("takes an aria-label when it has no visible label", () => {
+    const onCheckedChange = vi.fn();
+    const view = render(
+      <Checkbox
+        aria-label="Select React"
+        checked={false}
+        disabled
+        onCheckedChange={onCheckedChange}
+      />,
+    );
+    const input = view.querySelector("input");
+    expect(input?.getAttribute("aria-label")).toBe("Select React");
+    expect(view.querySelector("label")).toBeNull();
+    click(input);
+    expect(onCheckedChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("Select", () => {
+  it("labels a native select and announces an error", () => {
+    const onChange = vi.fn();
+    const view = render(
+      <Select label="Time zone" value="" error="Pick one" onChange={onChange}>
+        <option value="">None</option>
+        <option value="Europe/Berlin">Europe/Berlin</option>
+      </Select>,
+    );
+    const select = view.querySelector("select");
+    expect(view.querySelector("label")?.control).toBe(select);
+    expect(view.querySelector("label")?.textContent).toBe("Time zone");
+    expect(select?.getAttribute("aria-invalid")).toBe("true");
+    const described = select?.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(described)?.textContent).toBe("Pick one");
+  });
+
+  it("keeps a hidden label as the accessible name", () => {
+    const view = render(
+      <Select
+        label="Move selected skills"
+        hideLabel
+        value=""
+        onChange={() => {}}
+      >
+        <option value="">Set category</option>
+      </Select>,
+    );
+    const label = view.querySelector("label");
+    expect(label?.className).toBe("wb-visually-hidden");
+    expect(label?.control).toBe(view.querySelector("select"));
   });
 });
 
