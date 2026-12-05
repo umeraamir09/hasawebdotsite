@@ -18,6 +18,7 @@ import {
 } from "@hasaweb/components/model";
 import { caseStudyPath, type DraftDoc } from "@hasaweb/schema";
 import {
+  type CSSProperties,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -31,6 +32,7 @@ import {
   subscribeGraphRevision,
 } from "../lib/editor/github-graph";
 import { resolveDraftSkillLogos } from "../lib/editor/skill-logos";
+import "./editor-preview.css";
 
 export type PreviewDevice = "desktop" | "mobile";
 function casePath(
@@ -348,6 +350,9 @@ export function EditorPreview({
           : "Updating preview..."}
     </span>
   );
+  // Until the first draft shows, the frame is blank. A failed first load
+  // leaves the status message instead of a placeholder that never resolves.
+  const waiting = state.displayed === null && state.kind !== "rejected";
   if (shell)
     return (
       <section
@@ -376,6 +381,15 @@ export function EditorPreview({
             }}
             sandbox="allow-scripts allow-same-origin allow-downloads"
           />
+          {waiting && (
+            <PreviewSkeleton
+              style={{
+                width: FRAME_WIDTH[width],
+                height: fit.height || undefined,
+                transform: fit.scale < 1 ? `scale(${fit.scale})` : undefined,
+              }}
+            />
+          )}
         </div>
       </section>
     );
@@ -425,5 +439,59 @@ export function EditorPreview({
         />
       </section>
     </section>
+  );
+}
+
+// The portfolio page the editor builds: header and navigation, the profile
+// card with its cover, avatar, actions, name, links and bio, then Skills and
+// a project card. It is laid out at the frame's real width and scaled the
+// same way, so it lines up with the page that replaces it.
+function PreviewSkeleton({ style }: { style: CSSProperties }) {
+  const block = (shape: string, key?: number) => (
+    <span key={key} className="preview-skeleton-block" data-shape={shape} />
+  );
+  return (
+    <div className="preview-skeleton" aria-hidden="true" style={style}>
+      <div className="preview-skeleton-header">
+        {block("brand")}
+        <div className="preview-skeleton-nav">
+          {[0, 1, 2, 3].map((key) => block("nav", key))}
+        </div>
+      </div>
+      <div className="preview-skeleton-profile">
+        {block("cover")}
+        <div className="preview-skeleton-identity">
+          {block("avatar")}
+          <div className="preview-skeleton-actions">
+            {block("button")}
+            {block("button")}
+          </div>
+        </div>
+        {block("name")}
+        <div className="preview-skeleton-links">
+          {[0, 1, 2, 3].map((key) => block("chip", key))}
+        </div>
+        {block("bio")}
+        {block("meta")}
+      </div>
+      <div className="preview-skeleton-section">
+        {block("heading")}
+        {block("line")}
+      </div>
+      <div className="preview-skeleton-section">
+        {block("heading")}
+        <div className="preview-skeleton-project">
+          {block("shot")}
+          <div className="preview-skeleton-project-text">
+            {block("project-title")}
+            {block("line")}
+            {block("line-short")}
+            {block("tag")}
+            {block("label")}
+            {block("line-short")}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
