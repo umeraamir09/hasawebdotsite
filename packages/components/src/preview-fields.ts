@@ -25,6 +25,8 @@ export type MountRichField = (options: {
   host: HTMLElement;
   document: RichDocument;
   label: string;
+  // Shown while the field is empty. The label when absent.
+  placeholder?: string | undefined;
   editable: boolean;
   // A case study body: it takes images, which `upload` sends to the editor.
   // It resolves with the uploaded asset's id, or rejects with the message to
@@ -202,6 +204,7 @@ export function attachCanvasFields(options: {
         host,
         document,
         label: view?.getAttribute("aria-label") ?? "Section body",
+        placeholder: view?.getAttribute("data-placeholder") ?? undefined,
         editable,
         images: isCaseStudyField(path) && slot.hasAttribute("data-rich-images"),
         upload: (file) => options.upload(path, file),

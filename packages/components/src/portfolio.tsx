@@ -378,12 +378,15 @@ function EditableRichText({
   editing,
   field,
   label,
+  placeholder = label,
   document,
   images,
 }: {
   editing: FieldEditing;
   field: CanvasField;
   label: string;
+  // Shown while the field is empty. The label when absent.
+  placeholder?: string;
   document: RichTextDocument | CaseStudyDocument;
   images?: ((id: string, alt: string) => DisplayAsset) | undefined;
 }) {
@@ -406,7 +409,7 @@ function EditableRichText({
         aria-label={label}
         aria-multiline="true"
         data-rich-view=""
-        data-placeholder={label}
+        data-placeholder={placeholder}
         data-empty={hasRichContent(document) ? undefined : ""}
       >
         {document.content.map((node, index) => (
@@ -1048,6 +1051,7 @@ export function PortfolioCaseStudy({
             editing={editing}
             field={caseStudyBodyField(body.componentId, body.entryId)}
             label="Case study"
+            placeholder="Start typing"
             document={document}
             images={images ?? (() => ({ state: "unavailable" }))}
           />
