@@ -145,7 +145,17 @@ html:has(.owner-editor) body {
 }
 .editor-save-state {
   display: flex;
+  align-items: center;
+  gap: 8px;
   padding-right: 4px;
+}
+/* Phones have no room for the pill in the top bar, so it gets its own row
+   under it. */
+.editor-save-strip {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: 0 12px 4px;
 }
 .editor-open-preview {
   text-decoration: none;
@@ -305,6 +315,21 @@ html:has(.owner-editor) body {
 .owner-editor[data-layout="compact"] .editor-panel-header {
   margin-inline: -16px;
   padding: 8px 16px;
+}
+/* The open sheet covers the row under the top bar, so the state shows at
+   the top of the sheet instead. */
+.editor-panel .editor-save-strip {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  align-items: center;
+  height: 36px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  background: var(--wb-bg-panel);
+}
+.owner-editor[data-layout="compact"] .editor-panel .editor-panel-header {
+  top: 36px;
 }
 /* The top bar shows the save state; the panel's live status keeps
    announcing it. */
@@ -669,7 +694,6 @@ html:has(.owner-editor) body {
   padding: 6px 4px;
 }
 .owner-editor[data-layout="compact"] .editor-address > .wb-icon,
-.owner-editor[data-layout="compact"] .editor-save-state,
 .owner-editor[data-layout="compact"] .editor-open-preview {
   display: none;
 }

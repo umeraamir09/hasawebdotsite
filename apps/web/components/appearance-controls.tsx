@@ -19,6 +19,7 @@ import {
   loadCatalogFont,
 } from "../lib/editor/catalog-fonts";
 import { useImageSwatches } from "../lib/editor/image-swatches";
+import { DraftUnavailable } from "./draft-unavailable";
 import {
   ColorPicker,
   Icon,
@@ -35,8 +36,7 @@ const HEX = /^#?([0-9a-f]{6})$/i;
 // a preset drops the custom color, which restores that preset's palette.
 function saveAppearance(controller: DraftController, next: Appearance): void {
   const draft = controller.store.getState().working;
-  if (!draft) throw new Error("Open your draft before changing appearance.");
-  controller.update({ ...draft, appearance: next });
+  if (draft) controller.update({ ...draft, appearance: next });
 }
 function withoutCustom(appearance: Appearance): Appearance {
   const { customColor: _, ...rest } = appearance;
@@ -93,7 +93,7 @@ export function AppearanceControls({
   useEffect(() => {
     for (const font of appearanceCatalog.fonts) loadCatalogFont(font);
   }, []);
-  if (!appearance) return null;
+  if (!appearance) return <DraftUnavailable controller={controller} />;
   const save = (next: Appearance) => {
     if (!disabled) saveAppearance(controller, next);
   };

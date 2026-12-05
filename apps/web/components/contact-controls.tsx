@@ -42,6 +42,9 @@ export function ContactControls({
   const [testNotice, setTestNotice] = useState("");
   const [testError, setTestError] = useState("");
 
+  const [attempt, setAttempt] = useState(0);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a Retry changes `attempt` to read the recipient again.
   useEffect(() => {
     live.current = true;
     readRecipient(ownerId).then(
@@ -56,7 +59,7 @@ export function ContactControls({
     return () => {
       live.current = false;
     };
-  }, [ownerId]);
+  }, [ownerId, attempt]);
 
   async function run(work: () => Promise<RecipientStatus>, success: string) {
     setBusy(true);
@@ -116,7 +119,21 @@ export function ContactControls({
     >
       <h3 className="section-editor-kicker">Recipient</h3>
       {!status && !loadFailed && <p>Loading your recipient...</p>}
-      {loadFailed && <p role="alert">{recipientMessages.unavailable}</p>}
+      {loadFailed && (
+        <div className="draft-unavailable" role="alert">
+          <p>{recipientMessages.unavailable}</p>
+          <Button
+            kind="secondary"
+            size="s"
+            onClick={() => {
+              setLoadFailed(false);
+              setAttempt(attempt + 1);
+            }}
+          >
+            Retry
+          </Button>
+        </div>
+      )}
       {status && (
         <p
           className="contact-recipient"
