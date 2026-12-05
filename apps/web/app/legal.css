@@ -1,0 +1,69 @@
+/* /privacy and /terms. Tokens and the logo come from landing.css (.landing). */
+
+.legal {
+  display: flex;
+  flex-direction: column;
+}
+.legal-header,
+.legal-main,
+.legal-footer {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding-inline: 24px;
+}
+.legal-header {
+  padding-block: 28px;
+}
+.legal-main {
+  flex: 1;
+  padding-block: 24px 64px;
+}
+.legal-article h1 {
+  font-size: 40px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.legal-updated {
+  margin-top: 8px;
+  color: var(--pt-text-secondary);
+}
+.legal-article h2 {
+  margin-top: 40px;
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.legal-article p,
+.legal-article ul {
+  margin-top: 12px;
+  color: var(--pt-ink);
+}
+.legal-article ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+.legal-article li + li {
+  margin-top: 6px;
+}
+.legal-article a,
+.legal-footer a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.legal-footer {
+  padding-block: 24px 40px;
+  border-top: 2px solid var(--pt-ink);
+}
+.legal-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  color: var(--pt-text-secondary);
+}
+.legal-footer a:hover {
+  color: var(--pt-ink);
+}
