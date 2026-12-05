@@ -56,6 +56,34 @@ describe("skill logo client", () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
+  it("shares one request between callers and drops it when all of them leave", async () => {
+    let answer: (response: Response) => void = () => {};
+    const send = vi.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise<Response>((resolve, reject) => {
+          answer = resolve;
+          init.signal?.addEventListener("abort", () =>
+            reject(init.signal?.reason),
+          );
+        }),
+    );
+    vi.stubGlobal("fetch", send);
+    const first = resolveSkillLogo("owner-8", { name: "Figma" }, signal());
+    const second = resolveSkillLogo("owner-8", { name: "figma" }, signal());
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    answer(Response.json({ logo: { iconId: "logos:figma", svg: SVG } }));
+    expect((await first)?.iconId).toBe("logos:figma");
+    expect((await second)?.iconId).toBe("logos:figma");
+
+    const gone = new AbortController();
+    const left = resolveSkillLogo("owner-8", { name: "Sketch" }, gone.signal);
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+    const request = send.mock.calls[1]?.[1] as RequestInit;
+    gone.abort();
+    await expect(left).rejects.toBeDefined();
+    expect(request.signal?.aborted).toBe(true);
+  });
+
   it("sends nothing for none, for a name with no letters, or an empty draft", async () => {
     const send = vi.fn();
     vi.stubGlobal("fetch", send);

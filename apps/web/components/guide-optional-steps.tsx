@@ -26,6 +26,7 @@ import {
 import { matchSkills } from "../lib/guide/skill-suggestions";
 import { DraftField } from "./draft-field";
 import { ImageSlot } from "./image-slot";
+import { SkillLogoMark } from "./skill-logo-mark";
 import { Area, Button, Icon, IconButton, Popover } from "./workbench";
 import "./profile-editor.css";
 
@@ -127,6 +128,11 @@ export function GuideSkills({
                   aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
                   onKeyDown={keys(entry.id)}
                 >
+                  <SkillLogoMark
+                    ownerId={controller.identity.ownerId}
+                    name={entry.name}
+                    iconId={entry.iconId}
+                  />
                   {entry.name || "Unnamed skill"}
                 </button>
                 <button
@@ -210,7 +216,15 @@ export function GuideSkills({
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => add(name)}
           >
-            <Icon name="plus" size={16} />
+            <SkillLogoMark
+              ownerId={controller.identity.ownerId}
+              name={name}
+              fallback={
+                <span className="skill-logo-slot">
+                  <Icon name="plus" size={16} />
+                </span>
+              }
+            />
             {name}
             {name === highlighted && (
               <span className="guide-kbd" aria-hidden="true">

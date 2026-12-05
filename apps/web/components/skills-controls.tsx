@@ -19,6 +19,7 @@ import {
 import { ConfirmRemoval } from "./confirm-removal";
 import { DraftField } from "./draft-field";
 import { ItemList } from "./item-list";
+import { SkillLogoMark } from "./skill-logo-mark";
 import { SkillLogoPicker } from "./skill-logo-picker";
 import { QuickAdd } from "./skill-quick-add";
 import { useRemovalToast } from "./use-removal-toast";
@@ -93,6 +94,7 @@ function Controls({
         disabled={inactive}
         entered={entries.map((entry) => entry.name)}
         suggest
+        ownerId={controller.identity.ownerId}
         data-add-skill
         onAdd={(name) => {
           const id = addNamedSkill(
@@ -245,7 +247,15 @@ function Controls({
             return {
               id: entry.id,
               label,
-              lead: sprite,
+              lead: (
+                <SkillLogoMark
+                  ownerId={controller.identity.ownerId}
+                  name={entry.name}
+                  iconId={entry.iconId}
+                  size={24}
+                  fallback={sprite}
+                />
+              ),
               attributes: { "data-skill-id": entry.id },
               removeLabel: "Remove skill",
               select: {

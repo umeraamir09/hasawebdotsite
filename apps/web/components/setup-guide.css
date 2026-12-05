@@ -623,6 +623,9 @@ button.guide-kbd:disabled {
   clip-path: var(--pt-corner-sm);
 }
 .guide-token-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 26px;
   padding: 0 6px;
   border: 0;

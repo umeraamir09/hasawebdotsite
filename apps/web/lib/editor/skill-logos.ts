@@ -63,6 +63,40 @@ async function call(
   return response.json();
 }
 
+/**
+ * The answer this page already has for a skill: a logo, null for none, or
+ * undefined when it has not asked yet.
+ */
+export function rememberedSkillLogo(
+  ownerId: string,
+  entry: Entry,
+): SkillLogo | null | undefined {
+  const key = skillLogoKey(entry);
+  return key === null ? null : known(`${ownerId}\n${key}`);
+}
+
+// Lookups in flight, keyed like `answers`. Every caller for one key shares a
+// request, and the request is dropped once no caller is waiting for it.
+const inFlight = new Map<
+  string,
+  { result: Promise<SkillLogo | null>; abort: AbortController; waiting: number }
+>();
+// At most CONCURRENCY lookups run at once across the page; the rest queue.
+let running = 0;
+const queued: Array<() => void> = [];
+async function gated<T>(signal: AbortSignal, work: () => Promise<T>) {
+  if (running >= CONCURRENCY)
+    await new Promise<void>((resolve) => queued.push(resolve));
+  running++;
+  try {
+    signal.throwIfAborted();
+    return await work();
+  } finally {
+    running--;
+    queued.shift()?.();
+  }
+}
+
 /** The logo the server would draw for this skill, or null for none. */
 export async function resolveSkillLogo(
   ownerId: string,
@@ -74,20 +108,60 @@ export async function resolveSkillLogo(
   const memory = `${ownerId}\n${key}`;
   const remembered = known(memory);
   if (remembered !== undefined) return remembered;
-  const body = {
-    name: entry.name,
-    ...(entry.iconId ? { iconId: entry.iconId } : {}),
-  };
-  const logo = resolveSchema.parse(
-    await call(
-      ownerId,
-      "resolve",
-      { method: "POST", body: JSON.stringify(body) },
-      signal,
-    ),
-  ).logo;
-  answers.set(memory, { logo, at: Date.now() });
-  return logo;
+  signal.throwIfAborted();
+  let lookup = inFlight.get(memory);
+  if (!lookup) {
+    const abort = new AbortController();
+    const body = {
+      name: entry.name,
+      ...(entry.iconId ? { iconId: entry.iconId } : {}),
+    };
+    const result = gated(abort.signal, async () => {
+      const logo = resolveSchema.parse(
+        await call(
+          ownerId,
+          "resolve",
+          { method: "POST", body: JSON.stringify(body) },
+          abort.signal,
+        ),
+      ).logo;
+      answers.set(memory, { logo, at: Date.now() });
+      return logo;
+    }).finally(() => {
+      if (inFlight.get(memory)?.abort === abort) inFlight.delete(memory);
+    });
+    lookup = { result, abort, waiting: 0 };
+    inFlight.set(memory, lookup);
+  }
+  const shared = lookup;
+  shared.waiting++;
+  return new Promise((resolve, reject) => {
+    let left = false;
+    const leave = () => {
+      if (left) return false;
+      left = true;
+      signal.removeEventListener("abort", stop);
+      shared.waiting--;
+      return true;
+    };
+    const stop = () => {
+      if (!leave()) return;
+      if (shared.waiting === 0) {
+        shared.abort.abort();
+        inFlight.delete(memory);
+      }
+      reject(signal.reason);
+    };
+    signal.addEventListener("abort", stop, { once: true });
+    shared.result.then(
+      (logo) => {
+        if (leave()) resolve(logo);
+      },
+      (cause: unknown) => {
+        if (leave()) reject(cause);
+      },
+    );
+  });
 }
 
 /** Icons whose name contains the query, best match first. */

@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { matchSkills } from "../lib/guide/skill-suggestions";
+import { SkillLogoMark } from "./skill-logo-mark";
 import { Icon } from "./workbench";
 
 // A text input that adds on Enter. With `suggest` it offers matching skill
@@ -13,6 +14,7 @@ export function QuickAdd({
   disabled,
   entered,
   suggest,
+  ownerId,
   onAdd,
   ...rest
 }: {
@@ -21,6 +23,8 @@ export function QuickAdd({
   disabled: boolean;
   entered: readonly string[];
   suggest: boolean;
+  // Suggestions show each skill's logo when this is set.
+  ownerId?: string | undefined;
   onAdd: (name: string) => boolean;
   [attribute: `data-${string}`]: boolean | undefined;
 }) {
@@ -110,6 +114,13 @@ export function QuickAdd({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => add(name)}
             >
+              {ownerId && (
+                <SkillLogoMark
+                  ownerId={ownerId}
+                  name={name}
+                  fallback={<span className="skill-logo-slot" />}
+                />
+              )}
               {name}
             </div>
           ))}

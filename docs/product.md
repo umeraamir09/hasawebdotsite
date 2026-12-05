@@ -141,6 +141,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 - Each entry names a skill or technology. Owners may organize entries under named categories, such as Languages or Tools.
 - Owners add, edit, remove, and order entries and categories. The published component displays their chosen grouping and order.
 - A skill shows a logo beside its name when one of four open icon sets has it (Iconify's `logos`, `devicon`, `skill-icons` and `simple-icons`, in that order). The editor matches the name automatically, so "JS" and "Postgres" find JavaScript and PostgreSQL. A skill with no match shows its name alone.
+- The editor's skill list, its suggestions and the setup guide's skill step show each skill's logo beside its name.
 - For each skill the owner can see the logo in use, search the four sets for another, choose Automatic again, or choose No logo. Owners cannot upload logos.
 - The published page contains the logo itself, so visitors' browsers contact no third party. Logos that are black or white follow the page's colors and stay visible in light and dark.
 - The MVP does not include proficiency ratings, percentage bars, or automatic skill extraction.

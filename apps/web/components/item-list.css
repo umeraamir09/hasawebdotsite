@@ -128,7 +128,7 @@
     transition: none;
   }
 }
-.item-list-lead img {
+.item-list-lead img:not(.skill-logo-mark img) {
   image-rendering: pixelated;
 }
 .item-confirm {
