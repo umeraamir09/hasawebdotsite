@@ -225,7 +225,7 @@ export function PortfolioAvatar({
             <BlueRosesDecoration frame="/portfolio-platform/a47c1fbf0dc973fc-avatar-blue-roses.webp" />
           )}
           {decoration === "ghost" && (
-            <GhostDecoration frame="/portfolio-platform/3dbf84e4366ab42c-avatar-ghost.webp" />
+            <GhostDecoration frame="/portfolio-platform/25f3d0d4cd0ee0fb-avatar-ghost.webp" />
           )}
         </div>
       </div>
