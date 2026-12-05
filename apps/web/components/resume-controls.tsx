@@ -8,6 +8,8 @@ import {
   uploadResume,
 } from "../lib/assets/browser";
 import type { DraftController } from "../lib/draft/controller";
+import { Button, Glyph, Progress, useToast } from "./workbench";
+import "./profile-images.css";
 
 type UploadState =
   | { kind: "idle" }
@@ -52,6 +54,8 @@ export function ResumeUpload({
   const attempt = useRef<AbortController | null>(null);
   const generation = useRef(0);
   const [upload, setUpload] = useState<UploadState>({ kind: "idle" });
+  const [over, setOver] = useState(false);
+  const toast = useToast();
   const pending = upload.kind === "uploading" || upload.kind === "failed";
   useLayoutEffect(() => {
     controller.store.setState((current) => ({
@@ -110,8 +114,10 @@ export function ResumeUpload({
         );
       }
       setUpload({ kind: "complete" });
+      toast({ message: "Resume uploaded" });
     } catch (cause) {
-      if (expected === generation.current)
+      if (expected === generation.current) {
+        toast({ message: "Upload failed", tone: "error" });
         setUpload({
           kind: "failed",
           blob,
@@ -120,6 +126,7 @@ export function ResumeUpload({
               ? cause.message
               : "The upload could not finish. Retry the upload.",
         });
+      }
     }
   }
   async function select(selected: File) {
@@ -133,100 +140,168 @@ export function ResumeUpload({
     }
   }
   const busy = upload.kind === "uploading";
+  const tile =
+    upload.kind === "uploading"
+      ? "uploading"
+      : upload.kind === "failed" || upload.kind === "error"
+        ? "error"
+        : over
+          ? "over"
+          : file
+            ? "filled"
+            : "empty";
   return (
     <section
-      className="resume-upload"
+      className="profile-image-control"
       aria-label="Resume PDF"
       data-publication-field="resume"
     >
       <h3>Resume PDF</h3>
-      <p className="editor-muted" data-resume-state={file ? "ready" : "empty"}>
-        {file
-          ? "A PDF is attached to your draft. Visitors see it after Publish."
-          : "No PDF attached."}
-      </p>
-      <div className="profile-image-actions">
-        <label className="profile-image-file" htmlFor={`${id}-file`}>
-          {file ? "Replace resume PDF" : "Upload resume PDF"}
-        </label>
-        <input
-          ref={input}
-          id={`${id}-file`}
-          type="file"
-          accept="application/pdf,.pdf"
-          disabled={disabled || busy}
-          aria-describedby={`${id}-formats`}
-          onChange={(event) => {
-            const selected = event.target.files?.[0];
-            event.target.value = "";
-            if (selected) void select(selected);
-          }}
-        />
-        {file && (
-          <>
-            <a
-              href={privateImageUrl(file.assetId, "resume")}
-              download="resume.pdf"
-            >
-              Download draft PDF
-            </a>
-            <button
-              type="button"
-              disabled={disabled || busy}
-              onClick={() => {
-                cancel();
-                try {
-                  setResumeFile(controller, null);
-                } catch {
-                  setUpload({
-                    kind: "error",
-                    message:
-                      "The resume could not be removed. Reload the editor and retry.",
-                  });
-                }
-              }}
-            >
-              Remove resume PDF
-            </button>
-          </>
-        )}
-      </div>
-      <p id={`${id}-formats`} className="profile-image-note">
-        One PDF, up to 10 MiB.
-      </p>
-      <div aria-live="polite" role="status">
-        {upload.kind === "uploading" && (
-          <>
-            <label htmlFor={`${id}-progress`}>
+      {/* The tile is the file input's label: a click, a drop or Enter on the
+          focused input picks a file. */}
+      <label
+        htmlFor={`${id}-file`}
+        className="profile-image-preview profile-image-preview-resume"
+        data-state={tile}
+        onDragOver={(event) => {
+          if (disabled || busy || !event.dataTransfer.types.includes("Files"))
+            return;
+          event.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(event) => {
+          setOver(false);
+          const dropped = event.dataTransfer.files[0];
+          if (disabled || busy || !dropped) return;
+          event.preventDefault();
+          void select(dropped);
+        }}
+      >
+        {upload.kind === "uploading" ? (
+          <span className="profile-image-state">
+            <Glyph name="sparkle" />
+            <span>
               {upload.progress < 100
                 ? `Uploading ${upload.progress}%`
                 : "Confirming upload..."}
-            </label>
-            <progress id={`${id}-progress`} value={upload.progress} max="100" />
-            <button type="button" onClick={cancel}>
-              Cancel upload
-            </button>
-          </>
+            </span>
+            <Progress
+              label="Resume upload"
+              value={Math.round(upload.progress / 10)}
+              max={10}
+              valueText={`${upload.progress}%`}
+            />
+          </span>
+        ) : (
+          <span className="profile-image-state">
+            <Glyph
+              name={
+                tile === "error"
+                  ? "x"
+                  : tile === "over"
+                    ? "download"
+                    : file
+                      ? "file"
+                      : "upload"
+              }
+            />
+            <span data-resume-state={file ? "ready" : "empty"}>
+              {tile === "over"
+                ? "Drop it"
+                : file
+                  ? "resume.pdf"
+                  : "No PDF attached."}
+            </span>
+            <span className="profile-image-formats" id={`${id}-formats`}>
+              PDF · 10 MiB
+            </span>
+          </span>
+        )}
+        {tile === "filled" ? (
+          <span className="profile-image-edit" aria-hidden="true">
+            <Glyph name="pencil" size={16} />
+          </span>
+        ) : null}
+      </label>
+      <input
+        ref={input}
+        id={`${id}-file`}
+        type="file"
+        className="wb-visually-hidden"
+        aria-label={file ? "Replace resume PDF" : "Upload resume PDF"}
+        aria-describedby={`${id}-formats`}
+        accept="application/pdf,.pdf"
+        disabled={disabled || busy}
+        onChange={(event) => {
+          const selected = event.target.files?.[0];
+          event.target.value = "";
+          if (selected) void select(selected);
+        }}
+      />
+      {file && (
+        <div className="profile-image-actions">
+          <a
+            className="wb-button"
+            data-kind="ghost"
+            data-size="m"
+            href={privateImageUrl(file.assetId, "resume")}
+            download="resume.pdf"
+          >
+            <Glyph name="download" size={16} />
+            Download draft PDF
+          </a>
+          <Button
+            kind="ghost"
+            icon="trash"
+            disabled={disabled || busy}
+            onClick={() => {
+              cancel();
+              try {
+                setResumeFile(controller, null);
+              } catch {
+                setUpload({
+                  kind: "error",
+                  message:
+                    "The resume could not be removed. Reload the editor and retry.",
+                });
+              }
+            }}
+          >
+            Remove resume PDF
+          </Button>
+        </div>
+      )}
+      <div className="profile-image-status" aria-live="polite" role="status">
+        {upload.kind === "uploading" && (
+          <Button size="s" kind="ghost" onClick={cancel}>
+            Cancel upload
+          </Button>
         )}
         {upload.kind === "complete" && (
           <p>Upload complete. Your draft resume is ready.</p>
         )}
       </div>
       {(upload.kind === "failed" || upload.kind === "error") && (
-        <div role="alert">
+        <div className="profile-image-status" role="alert">
           <p>{upload.message}</p>
           {upload.kind === "failed" && (
             <>
-              <button
-                type="button"
+              <Button
+                size="s"
                 disabled={disabled}
                 onClick={() => void send(upload.blob)}
               >
                 Retry upload
-              </button>
-              <button type="button" disabled={disabled} onClick={cancel}>
+              </Button>
+              <Button
+                size="s"
+                kind="ghost"
+                disabled={disabled}
+                onClick={cancel}
+              >
                 Cancel upload
-              </button>
+              </Button>
             </>
           )}
         </div>

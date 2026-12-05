@@ -17,12 +17,12 @@ import {
   setSkillsCategory,
 } from "../lib/editor/skills";
 import { ConfirmRemoval } from "./confirm-removal";
-import { DraftTextField } from "./draft-text-field";
+import { DraftField } from "./draft-field";
 import { ItemList } from "./item-list";
 import { SkillLogoPicker } from "./skill-logo-picker";
 import { QuickAdd } from "./skill-quick-add";
 import { useRemovalToast } from "./use-removal-toast";
-import { Button } from "./workbench";
+import { Button, Select } from "./workbench";
 
 export function SkillsControls(props: {
   controller: DraftController;
@@ -153,9 +153,10 @@ function Controls({
             {selected.length === entries.length ? "Clear" : "Select all"}
           </Button>
           {categories.length > 0 && (
-            <select
+            <Select
               className="bulk-select"
-              aria-label="Move selected skills to a category"
+              label="Move selected skills to a category"
+              hideLabel
               disabled={inactive}
               value=""
               onChange={(event) => {
@@ -180,7 +181,7 @@ function Controls({
                   {category.name || `Category ${index + 1}`}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
           <Button
             size="s"
@@ -255,7 +256,7 @@ function Controls({
               onRemove: () => setRemoving(entry.id),
               children: (
                 <>
-                  <DraftTextField
+                  <DraftField
                     controller={controller}
                     disabled={inactive}
                     label="Skill name"
@@ -267,37 +268,26 @@ function Controls({
                     }
                   />
                   {categories.length > 0 && (
-                    <div className="wb-field">
-                      <label
-                        className="wb-field-label"
-                        htmlFor={`${prefix}-${entry.id}-category`}
-                      >
-                        Category (optional)
-                      </label>
-                      <div className="wb-field-box">
-                        <select
-                          id={`${prefix}-${entry.id}-category`}
-                          className="wb-field-input"
-                          disabled={inactive}
-                          value={entry.categoryId ?? ""}
-                          onChange={(event) =>
-                            setSkillCategory(
-                              controller,
-                              componentId,
-                              entry.id,
-                              event.target.value || null,
-                            )
-                          }
-                        >
-                          <option value="">Uncategorized</option>
-                          {categories.map((category, categoryIndex) => (
-                            <option key={category.id} value={category.id}>
-                              {category.name || `Category ${categoryIndex + 1}`}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
+                    <Select
+                      label="Category (optional)"
+                      disabled={inactive}
+                      value={entry.categoryId ?? ""}
+                      onChange={(event) =>
+                        setSkillCategory(
+                          controller,
+                          componentId,
+                          entry.id,
+                          event.target.value || null,
+                        )
+                      }
+                    >
+                      <option value="">Uncategorized</option>
+                      {categories.map((category, categoryIndex) => (
+                        <option key={category.id} value={category.id}>
+                          {category.name || `Category ${categoryIndex + 1}`}
+                        </option>
+                      ))}
+                    </Select>
                   )}
                   <SkillLogoPicker
                     controller={controller}
@@ -363,7 +353,7 @@ function Controls({
               onRemove: () => setRemoving(`category:${category.id}`),
               children: (
                 <>
-                  <DraftTextField
+                  <DraftField
                     controller={controller}
                     disabled={inactive}
                     label="Category name"

@@ -18,11 +18,11 @@ import {
 } from "../lib/editor/work-experience";
 import { CanvasFocus } from "./canvas-focus";
 import { ConfirmRemoval } from "./confirm-removal";
-import { DraftTextField } from "./draft-text-field";
+import { DraftField } from "./draft-field";
 import { ItemList } from "./item-list";
 import { useRemovalToast } from "./use-removal-toast";
 import { WorkLogoControl } from "./work-logo-control";
-import { Button, MonthField } from "./workbench";
+import { Button, Checkbox, MonthField } from "./workbench";
 
 const REVERSED = "End date must not precede start date.";
 
@@ -121,7 +121,7 @@ export function WorkExperienceControls({
             onRemove: () => setRemoving(entry.id),
             children: (
               <>
-                <DraftTextField
+                <DraftField
                   controller={controller}
                   disabled={inactive}
                   label="Organization link (optional)"
@@ -142,24 +142,15 @@ export function WorkExperienceControls({
                     !start ? "Add a start date before Publish." : undefined
                   }
                 />
-                <div className="editor-check">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={entry.current}
-                      disabled={inactive}
-                      onChange={(event) =>
-                        setCurrentRole(
-                          controller,
-                          componentId,
-                          entry.id,
-                          event.target.checked,
-                        )
-                      }
-                    />{" "}
-                    I currently work here
-                  </label>
-                </div>
+                <Checkbox
+                  checked={entry.current}
+                  disabled={inactive}
+                  onCheckedChange={(checked) =>
+                    setCurrentRole(controller, componentId, entry.id, checked)
+                  }
+                >
+                  I currently work here
+                </Checkbox>
                 {!entry.current && (
                   <DraftMonthField
                     controller={controller}

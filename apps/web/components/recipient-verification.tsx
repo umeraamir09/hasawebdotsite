@@ -9,6 +9,7 @@ import {
   verificationToken,
   verifyRecipient,
 } from "../lib/editor/contact-recipient";
+import { Button } from "./workbench";
 
 type View =
   | { kind: "loading" }
@@ -111,13 +112,13 @@ export function RecipientVerification() {
               "Confirm the address that receives your contact form messages. It stays private."
             )}
           </p>
-          <button
-            type="button"
+          <Button
+            kind="primary"
             disabled={view.kind === "confirming"}
             onClick={() => confirm(view.ownerId, view.status)}
           >
             {view.kind === "confirming" ? "Confirming..." : "Confirm address"}
-          </button>
+          </Button>
         </>
       )}
       {view.kind === "confirmed" && (

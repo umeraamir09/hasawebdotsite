@@ -1,6 +1,7 @@
 export { ColorPicker } from "./color-picker";
 export {
   Button,
+  Checkbox,
   Chip,
   FilterChip,
   IconButton,
@@ -9,7 +10,7 @@ export {
   Toggle,
 } from "./controls";
 export { Dialog } from "./dialog";
-export { Area, Field } from "./field";
+export { Area, Field, Select } from "./field";
 export {
   Glyph,
   type GlyphName,

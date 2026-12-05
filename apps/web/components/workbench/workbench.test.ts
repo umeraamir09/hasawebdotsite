@@ -285,6 +285,8 @@ const NON_TEXT_PAIRS: [string, string[], string][] = [
   ],
   ["text-primary", ["pt:bg-fill-hover"], "toggle knob off"],
   ["pt:border-strong", ["pt:bg-fill"], "done progress segment"],
+  ["pt:border-strong", ["bg-panel", "pt:bg-page"], "checkbox edge"],
+  ["pt:ink", ["pt:bg-accent"], "check on a checked checkbox"],
   ["line-control", ["bg-panel", "bg-raised", "bg-sunken"], "control edge"],
   [
     "danger-base",

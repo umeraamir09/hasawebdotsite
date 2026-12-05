@@ -1,5 +1,5 @@
 import { type ComponentProps, type ReactNode, useId } from "react";
-import { Icon, type IconName } from "./icons";
+import { Icon, type IconName, PixelIcon } from "./icons";
 import "../pixel/pixel.css";
 import "./workbench.css";
 
@@ -103,6 +103,63 @@ export function Area({
             {value.length}/{maxLength}
           </span>
         ) : null}
+      </div>
+      {error ? (
+        <p className="wb-field-error" id={errorId}>
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+type SelectProps = Omit<ComponentProps<"select">, "id" | "multiple"> & {
+  label: string;
+  /** Keeps the label for screen readers only, for a compact select in a
+      toolbar. */
+  hideLabel?: boolean | undefined;
+  error?: string | undefined;
+};
+
+/** Select: the Field box around a native select, with a pixel chevron. The
+    browser's own list keeps keyboard, touch and screen reader behavior. */
+export function Select({
+  label,
+  hideLabel = false,
+  error,
+  className,
+  children,
+  "aria-describedby": describedBy,
+  ...props
+}: SelectProps) {
+  const id = useId();
+  const errorId = `${id}-error`;
+  return (
+    <div
+      className={["wb-field", className].filter(Boolean).join(" ")}
+      data-invalid={error ? "" : undefined}
+    >
+      <label
+        className={hideLabel ? "wb-visually-hidden" : "wb-field-label"}
+        htmlFor={id}
+      >
+        {label}
+      </label>
+      <div className="wb-field-box wb-select">
+        <select
+          {...props}
+          id={id}
+          className="wb-field-input"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={
+            [describedBy, error ? errorId : undefined]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
+        >
+          {children}
+        </select>
+        <PixelIcon name="chevron-down" size={16} />
       </div>
       {error ? (
         <p className="wb-field-error" id={errorId}>
