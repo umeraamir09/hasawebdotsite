@@ -11,6 +11,12 @@
   min-height: 100dvh;
   background: var(--wb-bg-canvas);
 }
+/* The portaled project popover keeps the guide's type and frame, without
+   the screen's page fill or minimum height. */
+.wb-overlay-root.setup-guide {
+  min-height: 0;
+  background: transparent;
+}
 
 .guide-loading {
   margin: 0;

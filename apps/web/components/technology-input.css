@@ -85,19 +85,12 @@
   color: var(--wb-text-tertiary);
 }
 
-/* Suggestions float over what follows, so typing never moves the panel. */
+/* The field is the anchor. The list itself is portaled and positioned
+   against the viewport, so a card or panel cannot clip it. */
 .technology-field {
   position: relative;
 }
-.technology-field:has(.technology-options:not([hidden])) {
-  z-index: 3;
-}
 .technology-options {
-  position: absolute;
-  z-index: 3;
-  top: calc(100% + 4px);
-  right: 0;
-  left: 0;
   display: grid;
   gap: 2px;
   padding: 6px;

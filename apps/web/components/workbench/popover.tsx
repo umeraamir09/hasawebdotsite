@@ -1,6 +1,7 @@
 "use client";
 
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
+import { AnchoredSurface } from "../anchored-overlay";
 import { focusableWithin } from "./focus";
 import { usePopup } from "./popup";
 import "../pixel/pixel.css";
@@ -22,6 +23,12 @@ type PopoverProps = {
   trigger: (props: PopoverTriggerProps) => ReactNode;
   children: ReactNode;
   align?: "start" | "end";
+  /**
+   * "auto" portals the panel and flips it above the trigger when the
+   * viewport, or a fixed bar, cannot show it below. The default stays in
+   * place under the trigger.
+   */
+  placement?: "auto" | undefined;
   open?: boolean | undefined;
   onOpenChange?: ((open: boolean) => void) | undefined;
   /** Picks the element that takes focus on open. The default is the first focusable one. */
@@ -38,6 +45,7 @@ export function Popover({
   trigger,
   children,
   align = "end",
+  placement,
   open: controlledOpen,
   onOpenChange,
   initialFocus,
@@ -61,18 +69,47 @@ export function Popover({
         "aria-haspopup": "dialog",
       })}
       {open ? (
-        <div
-          ref={panelRef}
-          id={id}
-          role="dialog"
-          aria-label={label}
-          tabIndex={-1}
-          className="wb-popover"
-          data-align={align}
-          onKeyDown={closeOnEscape}
-        >
-          {children}
-        </div>
+        placement === "auto" ? (
+          <AnchoredSurface
+            open
+            anchorRef={triggerRef}
+            align={align}
+            gap={8}
+            width="content"
+            panelRef={panelRef}
+            id={id}
+            role="dialog"
+            aria-label={label}
+            tabIndex={-1}
+            className="wb-popover"
+            data-align={align}
+            onKeyDown={closeOnEscape}
+            onReady={() => {
+              const panel = panelRef.current;
+              if (panel)
+                (
+                  initialFocus?.(panel) ??
+                  focusableWithin(panel)[0] ??
+                  panel
+                ).focus();
+            }}
+          >
+            {children}
+          </AnchoredSurface>
+        ) : (
+          <div
+            ref={panelRef}
+            id={id}
+            role="dialog"
+            aria-label={label}
+            tabIndex={-1}
+            className="wb-popover"
+            data-align={align}
+            onKeyDown={closeOnEscape}
+          >
+            {children}
+          </div>
+        )
       ) : null}
     </span>
   );

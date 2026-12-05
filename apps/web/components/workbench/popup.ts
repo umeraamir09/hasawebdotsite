@@ -44,7 +44,7 @@ export function usePopup<Panel extends HTMLElement>({
     triggerRef.current?.focus();
   }
   const closeFromOutside = useEffectEvent((target: EventTarget | null) => {
-    if (!(target instanceof Node) || !anchorRef.current?.contains(target))
+    if (!insidePopup(target, anchorRef.current, panelRef.current))
       setOpen(false);
   });
   const focusInto = useEffectEvent(focusOnOpen);
@@ -70,4 +70,23 @@ export function usePopup<Panel extends HTMLElement>({
     triggerRef,
     closeOnEscape,
   };
+}
+
+// A portaled panel is not a DOM child of its anchor. A portaled suggestion
+// list is not a child of the panel either; the combobox inside the popup
+// points at it with aria-controls.
+function insidePopup(
+  target: EventTarget | null,
+  anchor: HTMLElement | null,
+  panel: HTMLElement | null,
+) {
+  if (!(target instanceof Node)) return false;
+  if (anchor?.contains(target) || panel?.contains(target)) return true;
+  if (!(target instanceof Element)) return false;
+  const overlay = target.closest("[data-anchored-overlay]");
+  if (!(overlay instanceof HTMLElement) || overlay.id === "") return false;
+  const owner = document.querySelector(
+    `[aria-controls~="${CSS.escape(overlay.id)}"]`,
+  );
+  return Boolean(owner && (anchor?.contains(owner) || panel?.contains(owner)));
 }

@@ -443,6 +443,7 @@ function ProjectCard({
     <Popover
       label={label}
       align="start"
+      placement="auto"
       open={open === key}
       onOpenChange={(next) => setOpen(next ? key : null)}
       trigger={(props) => (
@@ -594,6 +595,7 @@ function ProjectCard({
       <Popover
         label="Remove project"
         align="end"
+        placement="auto"
         open={open === "remove"}
         onOpenChange={(next) => setOpen(next ? "remove" : null)}
         trigger={(props) => (
