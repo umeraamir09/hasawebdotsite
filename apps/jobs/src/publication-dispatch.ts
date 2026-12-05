@@ -721,7 +721,39 @@ async function transfer(
     status: "transferring" satisfies Candidate["status"],
   };
 }
-export async function runPublicationBatch(env: DispatchEnv, id: string) {
+// A queue message runs steps back to back for up to this long before it hands
+// the candidate to a new message. Each step stays bounded; chaining only
+// saves the queue hop and the lease round trips between steps.
+export const PUBLICATION_CHAIN_MS = 10_000;
+const PUBLICATION_CHAIN_STEPS = 64;
+
+/**
+ * Runs one bounded step of a candidate. With a budget, it keeps claiming and
+ * running the next step until the candidate settles, the budget runs out or
+ * another worker holds the lease; it wakes the queue only when work remains.
+ */
+export async function runPublicationBatch(
+  env: DispatchEnv,
+  id: string,
+  budgetMs = 0,
+) {
+  const started = Date.now();
+  for (let steps = 1; ; steps++) {
+    const result = await runPublicationStep(env, id);
+    if (
+      !result.claimed ||
+      !result.checkpoint ||
+      ["ready", "cleaned"].includes(result.status)
+    )
+      return result;
+    if (steps >= PUBLICATION_CHAIN_STEPS || Date.now() - started >= budgetMs) {
+      await env.PUBLICATION_QUEUE.send({ candidateId: id });
+      return result;
+    }
+  }
+}
+
+async function runPublicationStep(env: DispatchEnv, id: string) {
   const tasks = publicationTasks(env.DB),
     row = await tasks.claim(id);
   if (!row) return { claimed: false };
@@ -920,8 +952,6 @@ export async function runPublicationBatch(env: DispatchEnv, id: string) {
       };
     } else throw new Error("Unexpected candidate phase");
     const checkpoint = await tasks.checkpoint(row, { ...next, pageIndex });
-    if (checkpoint && !["ready", "cleaned"].includes(next.status))
-      await env.PUBLICATION_QUEUE.send({ candidateId: id });
     return { claimed: true, checkpoint, status: next.status };
   } catch (error) {
     await tasks.retry(
