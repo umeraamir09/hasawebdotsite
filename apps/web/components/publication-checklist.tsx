@@ -35,7 +35,7 @@ import {
   siteHost,
 } from "../lib/editor/use-publication-site";
 import { AddressControl } from "./address-control";
-import { DraftTextField } from "./draft-text-field";
+import { DraftField } from "./draft-field";
 import { ComponentRemovalDialog } from "./section-removal-dialog";
 import {
   Button,
@@ -43,6 +43,7 @@ import {
   IconButton,
   type IconName,
   Progress,
+  Select,
   StatusPill,
   useToast,
 } from "./workbench";
@@ -587,24 +588,21 @@ export function PublicationCorrection({
         <IconButton icon="x" label="Close correction" onClick={onClose} />
       </div>
       {catalog && (
-        <label className="wb-field">
-          <span className="wb-field-label">Approved option</span>
-          <select
-            className="publication-correction-select"
-            disabled={disabled}
-            value={typeof value === "string" ? value : ""}
-            onChange={(event) => controller.edit(target, event.target.value)}
-          >
-            <option value="" disabled>
-              Choose an option
+        <Select
+          label="Approved option"
+          disabled={disabled}
+          value={typeof value === "string" ? value : ""}
+          onChange={(event) => controller.edit(target, event.target.value)}
+        >
+          <option value="" disabled>
+            Choose an option
+          </option>
+          {options.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.name}
             </option>
-            {options.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.name}
-              </option>
-            ))}
-          </select>
-        </label>
+          ))}
+        </Select>
       )}
       {catalog && issue.path[0] === "profile" && (
         <Button
@@ -624,12 +622,15 @@ export function PublicationCorrection({
         <>
           {(typeof value === "string" || issue.path.at(-1) === "endDate") &&
             issue.code === "required" && (
-              <DraftTextField
+              <DraftField
                 controller={controller}
                 disabled={disabled}
                 label="Required value"
                 path={target}
                 multiline
+                publicationField={
+                  target[0] === "profile" ? String(target[1]) : undefined
+                }
               />
             )}
           <Button

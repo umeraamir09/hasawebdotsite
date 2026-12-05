@@ -43,17 +43,3 @@
   min-height: 40px;
   align-items: center;
 }
-.clock-controls-zone {
-  position: relative;
-}
-.clock-controls-zone select {
-  appearance: none;
-  min-height: 40px;
-  padding-right: 24px;
-  cursor: pointer;
-}
-.clock-controls-zone > svg {
-  position: absolute;
-  right: 12px;
-  pointer-events: none;
-}

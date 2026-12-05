@@ -480,6 +480,70 @@ describe("safe output and bounded serialization", () => {
       ),
     ).toContain('data-playback="paused"');
   });
+  it("draws the strawberry bunny as decorative platform art over the portrait", () => {
+    const html = renderToStaticMarkup(
+      <PortfolioAvatar
+        asset={{ state: "missing" }}
+        decoration="strawberry-bunny"
+      />,
+    );
+    expect(html).toContain('data-decoration="strawberry-bunny"');
+    // One image, drawn as the frame and the two bunny poses.
+    const art =
+      /src="\/portfolio-platform\/[a-f0-9]{16}-avatar-strawberry-bunny\.webp"/g;
+    expect(html).toMatch(
+      /<div class="pf-avatar-bunny" aria-hidden="true"><img class="pf-avatar-bunnyFrame" src=/,
+    );
+    expect(html.match(art)).toHaveLength(3);
+    expect(html).toContain(
+      '<div class="pf-avatar-bunnyBody"><img class="pf-avatar-bunnyNibble"',
+    );
+    expect(html).toContain("pf-avatar-bunnyBite");
+    // Published pages allow no inline styles, and the art is not hoisted
+    // into an image preload.
+    expect(html).not.toContain("style=");
+    expect(html).not.toContain("<link");
+    expect(html).not.toContain("data-playback");
+    expect(
+      renderToStaticMarkup(
+        <PortfolioAvatar
+          asset={{ state: "missing" }}
+          decoration="strawberry-bunny"
+          still
+        />,
+      ),
+    ).toContain('data-playback="paused"');
+  });
+  it("draws the straw hat as decorative platform art over the portrait", () => {
+    const html = renderToStaticMarkup(
+      <PortfolioAvatar asset={{ state: "missing" }} decoration="straw-hat" />,
+    );
+    expect(html).toContain('data-decoration="straw-hat"');
+    // One image holds both hats; each pose draws it once.
+    const frame =
+      /src="\/portfolio-platform\/[a-f0-9]{16}-avatar-straw-hat\.webp"/g;
+    expect(html).toMatch(
+      /<div class="pf-avatar-strawHat" aria-hidden="true"><div class="pf-avatar-strawHatShade"><\/div><svg class="pf-avatar-strawHatStrap"/,
+    );
+    expect(html.match(frame)).toHaveLength(2);
+    expect(html).toContain('<div class="pf-avatar-strawHatSun">');
+    expect(html).toContain('<div class="pf-avatar-strawHatStorm">');
+    expect(html).toContain('class="pf-avatar-strawHatRain"');
+    // Published pages allow no inline styles, and the frame is not hoisted
+    // into an image preload.
+    expect(html).not.toContain("style=");
+    expect(html).not.toContain("<link");
+    expect(html).not.toContain("data-playback");
+    expect(
+      renderToStaticMarkup(
+        <PortfolioAvatar
+          asset={{ state: "missing" }}
+          decoration="straw-hat"
+          still
+        />,
+      ),
+    ).toContain('data-playback="paused"');
+  });
   it("renders Face Reveal as one button over both owner images, starting on the avatar", () => {
     const avatar = {
       state: "ready",
@@ -523,6 +587,8 @@ describe("safe output and bounded serialization", () => {
               hands: "pf-avatar-decoration",
               "blue-roses": "pf-avatar-roses",
               ghost: "pf-avatar-ghost",
+              "strawberry-bunny": "pf-avatar-bunny",
+              "straw-hat": "pf-avatar-strawHat",
             }[decoration],
           ),
         );
@@ -619,7 +685,14 @@ describe("safe output and bounded serialization", () => {
     expect(["none", ...DECORATION_IDS]).toEqual(decorationModelSchema.options);
     const source = draft();
     expect(projectPortfolio(source, options).profile.decoration).toBe("none");
-    for (const id of ["cat", "hands", "blue-roses", "ghost"] as const) {
+    for (const id of [
+      "cat",
+      "hands",
+      "blue-roses",
+      "ghost",
+      "strawberry-bunny",
+      "straw-hat",
+    ] as const) {
       source.profile.decorationId = id;
       const { profile } = projectPortfolio(source, options);
       expect(profile.decoration).toBe(id);

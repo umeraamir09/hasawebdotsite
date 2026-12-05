@@ -24,7 +24,7 @@ import {
   useState,
 } from "react";
 import { useFlip } from "./use-flip";
-import { Glyph, IconButton, Menu, MenuItem } from "./workbench";
+import { Checkbox, Glyph, IconButton, Menu, MenuItem } from "./workbench";
 import "./item-list.css";
 
 export type ListItem = {
@@ -196,13 +196,12 @@ function Row({
     >
       <div className="item-list-head">
         {item.select && (
-          <input
-            type="checkbox"
+          <Checkbox
             className="item-list-check"
             aria-label={`Select ${item.label}`}
             checked={item.select.selected}
             disabled={disabled}
-            onChange={(event) => item.select?.onChange(event.target.checked)}
+            onCheckedChange={(checked) => item.select?.onChange(checked)}
           />
         )}
         <button

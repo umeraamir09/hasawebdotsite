@@ -129,9 +129,9 @@ export function GitHubSetupPanel({
       {removeFailed && (
         <p className="editor-input-note" role="alert">
           Private access couldn't be removed, so the section was kept.{" "}
-          <button type="button" onClick={() => setRemoveFailed(false)}>
+          <Button size="s" kind="ghost" onClick={() => setRemoveFailed(false)}>
             Retry
-          </button>
+          </Button>
         </p>
       )}
       {showConnect && (

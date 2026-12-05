@@ -161,6 +161,8 @@ describe("approved appearance catalog", () => {
       "hands",
       "blue-roses",
       "ghost",
+      "strawberry-bunny",
+      "straw-hat",
     ]);
     const repository = new URL("../../../", import.meta.url);
     const read = (path: string) => readFileSync(new URL(path, repository));
@@ -199,7 +201,7 @@ describe("approved appearance catalog", () => {
           read(decoration.componentAsset as string).length,
         ).toBeGreaterThan(0);
         expect(read(decoration.styleAsset as string).length).toBeGreaterThan(0);
-        expect([5000, 5440]).toContain(decoration.durationMs);
+        expect([5000, 5440, 3250, 3840]).toContain(decoration.durationMs);
       }
     }
   });

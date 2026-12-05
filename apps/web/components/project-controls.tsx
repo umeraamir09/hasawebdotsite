@@ -2,14 +2,7 @@
 
 import { entryField } from "@hasaweb/components/editable";
 import { clearSample } from "@hasaweb/schema";
-import {
-  useCallback,
-  useContext,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { privateImageUrl } from "../lib/assets/browser";
 import type { DraftController } from "../lib/draft/controller";
@@ -27,11 +20,11 @@ import {
   CaseStudyControls,
 } from "./case-study-controls";
 import { ConfirmRemoval } from "./confirm-removal";
-import { DraftTextField } from "./draft-text-field";
+import { DraftField } from "./draft-field";
 import { ImageUpload } from "./image-upload";
 import { ItemList } from "./item-list";
 import { useRemovalToast } from "./use-removal-toast";
-import { Button } from "./workbench";
+import { Area, Button } from "./workbench";
 
 export function ProjectControls(props: {
   controller: DraftController;
@@ -89,7 +82,6 @@ function Controls({
   // The live slug set changes only on a successful Publish.
   // biome-ignore lint/correctness/useExhaustiveDependencies: publicationKey is the reload signal.
   useEffect(() => loadAddresses(), [loadAddresses, publicationKey]);
-  const prefix = useId();
   const focusCanvas = useContext(CanvasFocus);
   const section = useRef<HTMLElement>(null);
   const [removing, setRemoving] = useState<string | null>(null);
@@ -148,58 +140,33 @@ function Controls({
             onRemove: () => setRemoving(entry.id),
             children: (
               <>
-                <div
-                  className="wb-field"
-                  data-invalid={rawTechnologies ? "" : undefined}
-                >
-                  <label
-                    className="wb-field-label"
-                    htmlFor={`${prefix}-${entry.id}-technologies`}
-                  >
-                    Technologies (optional, one per line)
-                  </label>
-                  <div className="wb-field-box" data-multiline="">
-                    <textarea
-                      id={`${prefix}-${entry.id}-technologies`}
-                      className="wb-field-input"
-                      rows={3}
-                      disabled={inactive}
-                      value={technologies}
-                      aria-invalid={Boolean(rawTechnologies)}
-                      aria-describedby={
-                        rawTechnologies
-                          ? `${prefix}-${entry.id}-technology-note`
-                          : undefined
-                      }
-                      onChange={(event) => {
-                        const value = event.target.value;
-                        const accepted = editEditorField(
-                          controller,
-                          technologyPath,
-                          value ? value.split("\n") : [],
-                        );
-                        if (!accepted)
-                          controller.setInput(technologyPath, value);
-                      }}
-                    />
-                  </div>
-                  {rawTechnologies && (
-                    <p
-                      className="wb-field-error"
-                      id={`${prefix}-${entry.id}-technology-note`}
-                    >
-                      Unfinished technologies stay in this browser. Shorten the
-                      draft and edit again.
-                    </p>
-                  )}
-                </div>
-                <DraftTextField
+                <Area
+                  label="Technologies (optional, one per line)"
+                  rows={3}
+                  disabled={inactive}
+                  value={technologies}
+                  error={
+                    rawTechnologies
+                      ? "Unfinished technologies stay in this browser. Shorten the draft and edit again."
+                      : undefined
+                  }
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    const accepted = editEditorField(
+                      controller,
+                      technologyPath,
+                      value ? value.split("\n") : [],
+                    );
+                    if (!accepted) controller.setInput(technologyPath, value);
+                  }}
+                />
+                <DraftField
                   controller={controller}
                   disabled={inactive}
                   label="Code URL"
                   path={[...path, "codeUrl"]}
                 />
-                <DraftTextField
+                <DraftField
                   controller={controller}
                   disabled={inactive}
                   label="Demo URL"

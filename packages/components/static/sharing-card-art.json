@@ -38,5 +38,25 @@
     "y": -79,
     "width": 158,
     "height": 158
+  },
+  "strawberry-bunny": {
+    "file": "sharing-card-strawberry-bunny.png",
+    "path": "/portfolio-platform/0a49ad56382bc5c0-sharing-card-strawberry-bunny.png",
+    "sha256": "0a49ad56382bc5c04fe0c7567637422ef5259b0d6aca2a646356c8e7010832fd",
+    "portraitSize": 112,
+    "x": -79,
+    "y": -79,
+    "width": 158,
+    "height": 158
+  },
+  "straw-hat": {
+    "file": "sharing-card-straw-hat.png",
+    "path": "/portfolio-platform/4dd95dd9e3799a53-sharing-card-straw-hat.png",
+    "sha256": "4dd95dd9e3799a534e02132c2631aa0d6a82f63aa1ed4aba97bf83bd94396dde",
+    "portraitSize": 112,
+    "x": -79,
+    "y": -79,
+    "width": 158,
+    "height": 158
   }
 }

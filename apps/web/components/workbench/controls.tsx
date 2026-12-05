@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ChangeEvent, ComponentProps, ReactNode } from "react";
 import { Glyph, type GlyphName, PixelIcon } from "./icons";
 import "../pixel/pixel.css";
 import "./workbench.css";
@@ -97,6 +97,50 @@ export function Toggle({
         if (!event.defaultPrevented) onCheckedChange(!checked);
       }}
     />
+  );
+}
+
+type CheckboxProps = Omit<
+  ComponentProps<"input">,
+  "type" | "onChange" | "children"
+> & {
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  /** The visible label. Without it, name the box with aria-label. */
+  children?: ReactNode;
+};
+
+/** Checkbox (Figma 609:452). A native checkbox sits over the drawn box at
+    full size, so clicks, keyboard and form semantics stay the browser's. */
+export function Checkbox({
+  checked,
+  onCheckedChange,
+  className,
+  children,
+  ...props
+}: CheckboxProps) {
+  const change = (event: ChangeEvent<HTMLInputElement>) =>
+    onCheckedChange(event.target.checked);
+  const mark = (
+    <span className="wb-checkbox-mark" aria-hidden="true">
+      {checked ? <PixelIcon name="check" size={18} /> : null}
+    </span>
+  );
+  return children === undefined ? (
+    <span className={join("wb-checkbox", className)}>
+      <span className="wb-checkbox-box">
+        <input {...props} type="checkbox" checked={checked} onChange={change} />
+        {mark}
+      </span>
+    </span>
+  ) : (
+    <label className={join("wb-checkbox", className)}>
+      <span className="wb-checkbox-box">
+        <input {...props} type="checkbox" checked={checked} onChange={change} />
+        {mark}
+      </span>
+      <span className="wb-checkbox-label">{children}</span>
+    </label>
   );
 }
 

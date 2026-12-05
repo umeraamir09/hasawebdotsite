@@ -568,6 +568,74 @@
   cursor: not-allowed;
 }
 
+/* Checkbox (Figma 609:452): an ink box with stepped corners and a page fill;
+   checked fills lime and shows an ink check, so the state does not rest on
+   color. The native input covers the box at full size and is transparent. */
+.wb-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--wb-text-primary);
+  font-size: 14px;
+  line-height: 20px;
+}
+label.wb-checkbox {
+  cursor: pointer;
+}
+.wb-checkbox-box {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+}
+.wb-checkbox-box::before,
+.wb-checkbox-mark {
+  position: absolute;
+  clip-path: var(--pt-corner-sm);
+}
+.wb-checkbox-box::before {
+  content: "";
+  inset: 0;
+  background: var(--pt-border-strong);
+}
+.wb-checkbox-mark {
+  inset: 2px;
+  display: grid;
+  place-items: center;
+  background: var(--pt-bg-page);
+  color: var(--pt-ink);
+}
+.wb-checkbox-box input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.wb-checkbox-box:has(input:checked) .wb-checkbox-mark {
+  background: var(--pt-bg-accent);
+}
+.wb-checkbox-box:has(input:focus-visible) {
+  outline: 2px solid var(--pt-border-strong);
+  outline-offset: 2px;
+}
+.wb-checkbox:has(input:disabled) {
+  color: var(--wb-text-tertiary);
+  cursor: not-allowed;
+}
+.wb-checkbox-box:has(input:disabled)::before {
+  background: var(--pt-border-subtle);
+}
+.wb-checkbox-box:has(input:disabled) .wb-checkbox-mark {
+  background: var(--pt-bg-fill);
+  color: var(--wb-text-tertiary);
+}
+
 /* Field (Figma 609:373) and Area (609:411): a fill at rest, an ink edge with
    a hard shadow while focused, a red edge on error. The caret is violet. */
 .wb-field {
@@ -633,6 +701,27 @@ textarea.wb-field-input {
 }
 .wb-field-box:has(:disabled) {
   background: var(--pt-bg-chip);
+}
+/* Select: the native list in a Field box. The chevron is painted over the
+   select's right edge and lets clicks through. */
+.wb-select select {
+  appearance: none;
+  align-self: stretch;
+  padding-right: 24px;
+  margin-right: -24px;
+  cursor: pointer;
+}
+.wb-select select:disabled {
+  cursor: not-allowed;
+}
+.wb-select > .wb-icon {
+  position: relative;
+  pointer-events: none;
+  color: var(--wb-text-primary);
+}
+.wb-select option {
+  background: var(--wb-bg-raised);
+  color: var(--wb-text-primary);
 }
 .wb-field-trail,
 .wb-field-counter {

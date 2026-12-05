@@ -123,19 +123,6 @@
 .profile-image-preview-logo .profile-image-edit {
   display: none;
 }
-/* The resume upload's label button. */
-.profile-image-file {
-  display: inline-flex;
-  align-items: center;
-  height: 36px;
-  padding: 0 14px;
-  font-size: 14px;
-  font-weight: 600;
-  background: var(--pt-bg-fill);
-  color: var(--pt-text-primary);
-  clip-path: var(--pt-corner-sm);
-  cursor: pointer;
-}
 /* Crop dialog: the pixel Dialog with an ink frame and a pixel slider. */
 .image-crop-stage {
   height: 340px;

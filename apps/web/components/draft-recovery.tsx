@@ -9,7 +9,7 @@ import {
 import type { RecoveryCoordinator } from "../lib/draft/recovery-coordinator";
 import { DraftStatus } from "./draft-status";
 import "./draft-status.css";
-import { Button } from "./workbench";
+import { Button, Checkbox } from "./workbench";
 
 const display = (value: unknown) =>
   value === undefined
@@ -231,18 +231,16 @@ export function DraftRecovery({ recovery }: { recovery: RecoveryCoordinator }) {
                   .join(" / ")}{" "}
                 · {item.kind}
               </legend>
-              <label>
-                <input
-                  type="checkbox"
-                  disabled={state.busy || !item.selectable}
-                  checked={state.selected.includes(item.id)}
-                  onChange={(event) =>
-                    run(() => recovery.select(item.id, event.target.checked))
-                  }
-                />
+              <Checkbox
+                disabled={state.busy || !item.selectable}
+                checked={state.selected.includes(item.id)}
+                onCheckedChange={(checked) =>
+                  run(() => recovery.select(item.id, checked))
+                }
+              >
                 Apply this change
                 {item.conflicting ? " (both versions changed)" : ""}
-              </label>
+              </Checkbox>
               {!item.selectable && (
                 <p>
                   This entry or setup step is no longer available. These values
