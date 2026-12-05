@@ -20,7 +20,11 @@ import type { ContactBindings } from "./contact-routes";
 import { type GitHubBindings, processGitHubRefresh } from "./github-routes";
 import { ownerRouter } from "./owner-api";
 import type { PublicationCacheEnv } from "./publication-cache";
-import { type DispatchEnv, runPublicationBatch } from "./publication-dispatch";
+import {
+  type DispatchEnv,
+  PUBLICATION_CHAIN_MS,
+  runPublicationBatch,
+} from "./publication-dispatch";
 import type { PublicationBindings } from "./publication-routes";
 import { withdrawUnpublished } from "./publication-unpublish";
 import { withdrawPublication } from "./publication-withdrawal";
@@ -104,7 +108,11 @@ export default {
         }
         try {
           if (wake.success) {
-            await runPublicationBatch(env, wake.data.candidateId);
+            await runPublicationBatch(
+              env,
+              wake.data.candidateId,
+              PUBLICATION_CHAIN_MS,
+            );
             await withdrawPublication(env, wake.data.candidateId);
           } else if (unpublish.success)
             await withdrawUnpublished(env, unpublish.data.withdrawalId);
