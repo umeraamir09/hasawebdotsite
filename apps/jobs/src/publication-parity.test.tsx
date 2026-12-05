@@ -636,6 +636,8 @@ describe("bounded publication markup", () => {
       />,
     ).replace(/<link rel="preload"[^>]*\/>/g, "");
     expect(expected.match(/<figcaption>/g)).toHaveLength(1);
+    // The page's title is its h1, so the body's top heading is an h2.
+    expect(expected).toContain("<h2><span>Why</span></h2>");
     expect(expected).toContain("The mixer &amp; me</figcaption>");
     expect(
       await prepare(

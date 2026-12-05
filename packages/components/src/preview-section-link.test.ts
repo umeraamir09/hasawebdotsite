@@ -203,4 +203,33 @@ describe("editor preview section links", () => {
       });
     });
   });
+
+  describe("case study page", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("lands on the body when a case study opens, and has no section outline", async () => {
+      vi.stubGlobal("matchMedia", () => ({ matches: false }));
+      const scroll = vi.fn();
+      vi.stubGlobal("scrollTo", scroll);
+      vi.stubGlobal("scrollY", 0);
+      const root = document.createElement("main");
+      document.body.append(root);
+      detach = await show(root);
+      // The page as the editor renders it once the case study model arrives.
+      root.innerHTML = `<section data-component="text" data-component-id="case-0"><div class="pf-case-head"><h1>Mixer</h1></div><div data-rich-field="components.p.entries.e.caseStudy.body"></div></section>`;
+      const body = root.querySelector<HTMLElement>("[data-rich-field]");
+      if (!body) throw new Error("fixture body");
+      body.getBoundingClientRect = () => ({ top: 900 }) as DOMRect;
+      const page = (path: string) =>
+        deliver({ protocol: 1, channel, kind: "page", path });
+
+      page("/projects/mixer");
+      expect(scroll).toHaveBeenCalledWith({ top: 884, behavior: "instant" });
+      expect(root.querySelector("section")?.tabIndex).toBe(-1);
+      // The same page again, as after the parent reconnects, stays put.
+      page("/projects/mixer");
+      expect(scroll).toHaveBeenCalledTimes(1);
+      root.remove();
+    });
+  });
 });

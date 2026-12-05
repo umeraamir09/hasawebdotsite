@@ -258,9 +258,13 @@ type RichNode =
 function RichNodeView({
   node,
   images,
+  page = false,
 }: {
   node: RichNode;
   images?: ((id: string, alt: string) => DisplayAsset) | undefined;
+  // A case study page's body, whose h1 is the page title. Stored heading
+  // level 2 is an h2 there and an h3 under a text section's h2.
+  page?: boolean;
 }): ReactNode {
   switch (node.type) {
     case "image": {
@@ -291,12 +295,17 @@ function RichNodeView({
       const content = <RichTextRuns content={node.content} />;
       switch (node.attrs.level) {
         case 2:
+          if (page) return <h2>{content}</h2>;
           return <h3>{content}</h3>;
         case 3:
+          if (page) return <h3>{content}</h3>;
           return <h4>{content}</h4>;
         case 4:
+          if (page) return <h4>{content}</h4>;
           return <h5>{content}</h5>;
         case 5:
+          if (page) return <h5>{content}</h5>;
+          return <h6>{content}</h6>;
         case 6:
           return <h6>{content}</h6>;
       }
@@ -336,14 +345,16 @@ function RichNodeView({
 export function RichText({
   document,
   images,
+  page = false,
 }: {
   document: RichTextDocument | CaseStudyDocument;
   images?: ((id: string, alt: string) => DisplayAsset) | undefined;
+  page?: boolean;
 }) {
   return (
     <div className="pf-rich-text">
       {document.content.map((node, index) => (
-        <RichNodeView key={index} node={node} images={images} />
+        <RichNodeView key={index} node={node} images={images} page={page} />
       ))}
     </div>
   );
@@ -397,7 +408,12 @@ function EditableRichText({
         data-empty={hasRichContent(document) ? undefined : ""}
       >
         {document.content.map((node, index) => (
-          <RichNodeView key={index} node={node} images={images} />
+          <RichNodeView
+            key={index}
+            node={node}
+            images={images}
+            page={images !== undefined}
+          />
         ))}
       </div>
     </div>
@@ -1007,7 +1023,7 @@ export function PortfolioCaseStudy({
             images={images ?? (() => ({ state: "unavailable" }))}
           />
         ) : (
-          <RichText document={document} images={images} />
+          <RichText document={document} images={images} page />
         )}
       </PortfolioFrame>
     </>

@@ -979,17 +979,20 @@ main:focus {
   border: 2px dashed var(--pf-border);
   border-radius: 20px;
 }
-.pf-case-head ~ .pf-rich-text {
+.pf-section:has(> .pf-case-head) .pf-rich-text {
   gap: 20px;
   max-width: 720px;
 }
-.pf-case-head ~ .pf-rich-text h3 {
+.pf-section:has(> .pf-case-head) .pf-rich-text :is(h2, h3, h4, h5, h6) {
+  margin: 8px 0 0;
+  color: var(--pf-ink);
+}
+.pf-section:has(> .pf-case-head) .pf-rich-text h2 {
   margin-top: 12px;
   font-size: 1.75rem;
   line-height: 34px;
 }
-.pf-case-head ~ .pf-rich-text h4 {
-  margin-top: 8px;
+.pf-section:has(> .pf-case-head) .pf-rich-text h3 {
   font-size: 1.375rem;
   line-height: 28px;
   font-weight: 500;
@@ -999,7 +1002,7 @@ main:focus {
     font-size: 1.75rem;
     line-height: 34px;
   }
-  .pf-case-head ~ .pf-rich-text h3 {
+  .pf-section:has(> .pf-case-head) .pf-rich-text h2 {
     font-size: 1.375rem;
     line-height: 28px;
   }

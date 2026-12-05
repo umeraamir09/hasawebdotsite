@@ -10,7 +10,9 @@ import { sectionIcons, sectionTitle } from "./sections";
 // dashed box and tag on hover, and a solid box, tag and move up, move down and
 // remove actions on the selection. It lives beside the preview root, so the
 // renderer's markup stays exactly what visitors get.
-const SECTION = "[data-component-id], [data-component=profile]";
+// As in preview-transport.ts: a case study page's section has no outline.
+const SECTION =
+  "[data-component-id]:not(:has(> .pf-case-head)), [data-component=profile]";
 const SVG = "http://www.w3.org/2000/svg";
 const GAP = 4;
 // The tag's height in preview-overlay.css.

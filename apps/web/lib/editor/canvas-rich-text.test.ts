@@ -118,6 +118,35 @@ describe("canvas rich text", () => {
     expect(document.head.querySelector("style")).toBeNull();
   });
 
+  it("draws a case study's top heading as an h2 under the page's h1", () => {
+    mount(
+      {
+        type: "doc",
+        content: [
+          {
+            type: "heading",
+            attrs: { level: 2 },
+            content: [{ type: "text", text: "Why" }],
+          },
+          { type: "paragraph" },
+        ],
+      },
+      { upload: async () => "11111111-1111-4111-8111-111111111111" },
+    );
+    expect(field.dom.querySelector("h2")?.textContent).toBe("Why");
+    expect(field.dom.querySelector("h3")).toBeNull();
+    // A pasted h1 is the biggest heading the body stores.
+    const editor = editorOf() as unknown as Editor;
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    paste({ "text/html": "<h1>Pasted</h1><p>After</p>" });
+    expect(
+      caseStudyRichTextContentSchema
+        .parse(changes.at(-1))
+        .content.filter((node) => node.type === "heading")
+        .map((node) => node.attrs.level),
+    ).toEqual([2, 2]);
+  });
+
   it("keeps a heading's stored level when it is copied inside the body", () => {
     mount({
       type: "doc",

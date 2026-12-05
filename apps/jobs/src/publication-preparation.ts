@@ -24,6 +24,9 @@ const view = z.enum([
   "group",
   "skill",
   "rich",
+  // A case study body: the page's title is its h1, so stored heading level
+  // 2 is an h2 here and an h3 in a text section.
+  "case-rich",
   "link",
 ]);
 export const commandSchema = z.discriminatedUnion("kind", [
@@ -464,7 +467,7 @@ export async function advancePreparation(
                   } satisfies Command,
                 ])
               : []),
-            ...wrap("rich", [each("rich", `${p}.caseStudy.body.content`)]),
+            ...wrap("rich", [each("case-rich", `${p}.caseStudy.body.content`)]),
           ],
           { id: `case-${command.index}`, component: "text" },
         ),
@@ -879,7 +882,8 @@ export async function advancePreparation(
       );
       break;
     }
-    case "rich": {
+    case "rich":
+    case "case-rich": {
       const type = await value(".type");
       if (type === "image") {
         // The description is the visible caption; the picture has no alt
@@ -929,14 +933,8 @@ export async function advancePreparation(
               .min(2)
               .max(6)
               .parse(await value(".attrs.level"));
-            name =
-              level === 2
-                ? "h3"
-                : level === 3
-                  ? "h4"
-                  : level === 4
-                    ? "h5"
-                    : "h6";
+            const tags = ["h2", "h3", "h4", "h5", "h6", "h6"] as const;
+            name = tags[level - (command.view === "case-rich" ? 2 : 1)] ?? "h6";
             break;
           }
           case "bulletList":

@@ -27,6 +27,10 @@ const channelSchema = z.string().min(1).max(128);
 // One image file on the wire. The editor checks its type and size before it
 // uploads; this only bounds a message.
 export const UPLOAD_FILE_MAX = 16_777_216;
+// The canvas sections the owner can select. A case study page's section is
+// the page itself, not a section of the portfolio, so it has no outline.
+const SECTION =
+  "[data-component-id]:not(:has(> .pf-case-head)), [data-component=profile]";
 const requestSchema = z.string().min(1).max(64);
 const sequenceSchema = z
   .number()
@@ -479,13 +483,19 @@ export function attachPreviewReceiver(options: {
       if (document.documentElement.dataset.colorMode !== message.mode)
         toggle?.click();
     } else if (message.kind === "page") {
+      // Opening a case study lands on its body, where the owner writes,
+      // below the project details at the top of the page.
+      const opened = message.path !== requested && message.path !== "/";
+      requested = message.path;
       options.target.show?.(message.path);
       rendered();
-      pendingHeading =
-        message.heading === undefined
-          ? null
-          : { index: message.heading, mode: message.reveal ?? "smooth" };
-      revealHeading();
+      pendingScroll =
+        message.heading !== undefined
+          ? { target: message.heading, mode: message.reveal ?? "smooth" }
+          : opened && message.path !== "/resume"
+            ? { target: "body", mode: "instant" }
+            : null;
+      scrollCaseStudy();
     } else if (
       message.kind === "uploaded" ||
       message.kind === "upload-failed"
@@ -501,19 +511,23 @@ export function attachPreviewReceiver(options: {
   // After each render: sections take focus, and the outline, fields and
   // scheme catch up.
   function rendered() {
-    for (const section of options.root.querySelectorAll<HTMLElement>(
-      "[data-component-id], [data-component=profile]",
-    ))
+    for (const section of options.root.querySelectorAll<HTMLElement>(SECTION))
       section.tabIndex = 0;
     overlay?.refresh();
     fields?.refresh();
     reportScheme();
-    revealHeading();
+    scrollCaseStudy();
   }
   // A heading the outline chose, revealed once its page shows.
-  let pendingHeading: { index: number; mode: PreviewReveal } | null = null;
-  function revealHeading() {
-    if (!pendingHeading) return;
+  // The page the parent last asked for, and where to scroll once it shows:
+  // a heading of the case study body by index, or the body itself.
+  let requested: string | undefined;
+  let pendingScroll: {
+    target: number | "body";
+    mode: PreviewReveal;
+  } | null = null;
+  function scrollCaseStudy() {
+    if (!pendingScroll) return;
     const slot = options.root.querySelector<HTMLElement>(
       '[data-rich-field$=".caseStudy.body"]',
     );
@@ -522,12 +536,15 @@ export function attachPreviewReceiver(options: {
       view && !view.hidden
         ? view
         : slot?.querySelector<HTMLElement>("[data-rich-editor]");
-    const heading = body?.querySelectorAll<HTMLElement>(
-      ":scope > :is(h2, h3, h4, h5, h6)",
-    )[pendingHeading.index];
+    const heading =
+      pendingScroll.target === "body"
+        ? slot
+        : body?.querySelectorAll<HTMLElement>(
+            ":scope > :is(h2, h3, h4, h5, h6)",
+          )[pendingScroll.target];
     if (!heading) return;
-    const { mode } = pendingHeading;
-    pendingHeading = null;
+    const { mode } = pendingScroll;
+    pendingScroll = null;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({
       top: Math.max(
@@ -627,7 +644,7 @@ export function attachPreviewReceiver(options: {
     event.preventDefault();
     const section = options.root
       .querySelector<HTMLElement>(`#${CSS.escape(id)}`)
-      ?.closest<HTMLElement>("[data-component-id], [data-component=profile]");
+      ?.closest<HTMLElement>(SECTION);
     if (!section || !displayed) return true;
     const componentId = section.dataset.componentId;
     const selection: PreviewSelection | null = componentId
@@ -676,9 +693,7 @@ export function attachPreviewReceiver(options: {
       event.target.closest("a, button, input, textarea, select, form")
     )
       return;
-    const element = event.target.closest<HTMLElement>(
-      "[data-component-id], [data-component=profile]",
-    );
+    const element = event.target.closest<HTMLElement>(SECTION);
     if (!element) return;
     if (selectSection(element) && event instanceof KeyboardEvent)
       event.preventDefault();
