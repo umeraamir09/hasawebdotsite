@@ -22,8 +22,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "hasaweb",
-      "database_id": "dffec39b-467e-420d-a9c9-f1f2b18598f7",
+      "database_name": "hasaweb-weur",
+      "database_id": "b3c9eaa9-80e0-4101-a744-a508013b88bb",
       "migrations_dir": "../../packages/db/migrations"
     }
   ],

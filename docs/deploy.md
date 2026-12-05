@@ -12,7 +12,7 @@ The production configs are `apps/web/wrangler.production.jsonc`, `apps/site/wran
 | `hasaweb-site` | `*.hasaweb.site`, including `assets.hasaweb.site` | Published portfolios and their uploads |
 | `hasaweb-jobs` | none (reached through service bindings, queues and cron) | Owner API, publication, email, cleanup |
 
-Storage: one D1 database `hasaweb`, three private R2 buckets (`hasaweb-sites`, `hasaweb-assets`, `hasaweb-draft`) and three queues (`hasaweb-publication`, `hasaweb-contact`, `hasaweb-github`). No bucket is public. `site` serves uploads on `assets.hasaweb.site` after checking the published manifest, which is what makes unpublish and deletion remove them.
+Storage: one D1 database `hasaweb-weur` (Western Europe), three private R2 buckets (`hasaweb-sites`, `hasaweb-assets`, `hasaweb-draft`) and three queues (`hasaweb-publication`, `hasaweb-contact`, `hasaweb-github`). No bucket is public. `site` serves uploads on `assets.hasaweb.site` after checking the published manifest, which is what makes unpublish and deletion remove them.
 
 ## Free plan limits that matter
 
@@ -62,10 +62,10 @@ If it lists more than one account, set the right one for this terminal session w
 ## 4. Create storage and queues
 
 ```bash
-pnpm exec wrangler d1 create hasaweb --location=weur
+pnpm exec wrangler d1 create hasaweb-weur --location=weur
 ```
 
-Pick the location closest to most of your users (`wnam`, `enam`, `weur`, `eeur`, `apac`, `oc`). The output prints a `database_id`. Paste it in place of `REPLACE_WITH_D1_DATABASE_ID` in all three `wrangler.production.jsonc` files.
+Always pass `--location`. Without it D1 picks a region on its own, and every query from a far-away Worker pays the round trip (from Lahore, about 200 ms per query to western North America). A database cannot move later; moving means exporting into a new one. The output prints a `database_id`. Paste it in place of `REPLACE_WITH_D1_DATABASE_ID` in all three `wrangler.production.jsonc` files.
 
 ```bash
 pnpm exec wrangler r2 bucket create hasaweb-sites
