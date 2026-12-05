@@ -11,6 +11,8 @@
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true },
+  // Run next to D1 and R2 in Western Europe instead of next to the visitor.
+  "placement": { "mode": "smart" },
   "vars": {
     "APP_ENV": "production",
     "APP_ORIGIN": "https://hasaweb.site",
@@ -31,8 +33,8 @@
     }
   ],
   "r2_buckets": [
-    { "binding": "SITES_BUCKET", "bucket_name": "hasaweb-sites" },
-    { "binding": "PUBLIC_ASSETS_BUCKET", "bucket_name": "hasaweb-assets" }
+    { "binding": "SITES_BUCKET", "bucket_name": "hasaweb-sites-weur" },
+    { "binding": "PUBLIC_ASSETS_BUCKET", "bucket_name": "hasaweb-assets-weur" }
   ],
   "queues": {
     "producers": [
