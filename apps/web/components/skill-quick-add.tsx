@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { matchSkills } from "../lib/guide/skill-suggestions";
+import { AnchoredSurface, revealOption } from "./anchored-overlay";
 import { SkillLogoMark } from "./skill-logo-mark";
 import { Icon } from "./workbench";
 
@@ -29,11 +30,17 @@ export function QuickAdd({
   [attribute: `data-${string}`]: boolean | undefined;
 }) {
   const id = useId();
+  const field = useRef<HTMLDivElement>(null);
   const [text, setText] = useState("");
   const [active, setActive] = useState(0);
   const [closed, setClosed] = useState(false);
   const options = suggest && !closed ? matchSkills(text, entered, 5) : [];
   const highlighted = options[Math.min(active, options.length - 1)];
+  const highlightedIndex = highlighted ? options.indexOf(highlighted) : -1;
+  useEffect(() => {
+    if (highlightedIndex < 0) return;
+    revealOption(document.getElementById(`${id}-option-${highlightedIndex}`));
+  }, [highlightedIndex, id]);
 
   function add(name: string) {
     if (!onAdd(name)) return;
@@ -42,7 +49,7 @@ export function QuickAdd({
     setClosed(false);
   }
   return (
-    <div className="quick-add">
+    <div className="quick-add" ref={field}>
       <div className="quick-add-box">
         <Icon name="plus" size={16} />
         <label htmlFor={id} className="wb-visually-hidden">
@@ -57,11 +64,12 @@ export function QuickAdd({
           {...(suggest && {
             role: "combobox",
             "aria-expanded": options.length > 0,
-            "aria-controls": `${id}-options`,
+            "aria-controls": options.length > 0 ? `${id}-options` : undefined,
             "aria-autocomplete": "list" as const,
-            "aria-activedescendant": highlighted
-              ? `${id}-option-${options.indexOf(highlighted)}`
-              : undefined,
+            "aria-activedescendant":
+              highlightedIndex >= 0
+                ? `${id}-option-${highlightedIndex}`
+                : undefined,
           })}
           autoComplete="off"
           disabled={disabled}
@@ -95,12 +103,18 @@ export function QuickAdd({
         )}
       </div>
       {suggest && (
-        <div
+        <AnchoredSurface
+          open={options.length > 0}
+          anchorRef={field}
+          width="anchor"
+          layer="above"
           id={`${id}-options`}
           role="listbox"
           aria-label="Suggested skills"
+          data-anchored-overlay=""
           className="quick-add-options"
-          hidden={options.length === 0}
+          onPointerDown={(event) => event.stopPropagation()}
+          onMouseDown={(event) => event.preventDefault()}
         >
           {options.map((name, index) => (
             // biome-ignore lint/a11y/useKeyWithClickEvents: options are chosen from the combobox with the arrow keys and Enter.
@@ -111,7 +125,6 @@ export function QuickAdd({
               tabIndex={-1}
               aria-selected={name === highlighted}
               className="quick-add-option"
-              onMouseDown={(event) => event.preventDefault()}
               onClick={() => add(name)}
             >
               {ownerId && (
@@ -124,7 +137,7 @@ export function QuickAdd({
               {name}
             </div>
           ))}
-        </div>
+        </AnchoredSurface>
       )}
     </div>
   );

@@ -33,8 +33,7 @@
   background: var(--pt-bg-surface-raised);
   box-shadow: inset 0 0 0 2px var(--pt-text-primary);
 }
-.item-list-row:has(.wb-menu),
-.item-list-row:has(.technology-options:not([hidden])) {
+.item-list-row:has(.wb-menu) {
   z-index: 2;
 }
 .item-list-head {

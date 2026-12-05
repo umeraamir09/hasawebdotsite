@@ -558,6 +558,49 @@ describe("Popover", () => {
     });
     expect(byRole("dialog", "Publish checklist")).toBeTruthy();
   });
+
+  it("ports an auto panel outside a clipping parent", () => {
+    const rect = {
+      x: 40,
+      y: 200,
+      top: 200,
+      right: 180,
+      bottom: 244,
+      left: 40,
+      width: 140,
+      height: 44,
+      toJSON() {
+        return {};
+      },
+    };
+    const original = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = () => rect;
+    try {
+      render(
+        <div className="workbench">
+          <div data-clip="" style={{ overflow: "hidden" }}>
+            <Popover
+              label="Technologies"
+              placement="auto"
+              align="start"
+              trigger={(props) => <Button {...props}>Technologies</Button>}
+            >
+              <Button>Add one</Button>
+            </Popover>
+          </div>
+        </div>,
+      );
+      click(byRole("button", "Technologies"));
+      const panel = byRole("dialog", "Technologies");
+      const clip = document.querySelector("[data-clip]");
+      expect(clip?.contains(panel)).toBe(false);
+      expect(panel.closest(".wb-overlay-root")).toBeTruthy();
+      expect(panel.style.visibility).toBe("visible");
+      expect(active()).toBe(byRole("button", "Add one"));
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = original;
+    }
+  });
 });
 
 describe("Menu", () => {

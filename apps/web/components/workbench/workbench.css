@@ -960,6 +960,25 @@ textarea.wb-field-input {
   padding: 0;
 }
 
+/* A portaled popover or suggestion list. The root covers the viewport but
+   does not take hits, so the page under it still scrolls and receives
+   clicks. Suggestion lists use data-layer="above" so they paint over the
+   popover that opened them. */
+.wb-overlay-root {
+  position: fixed;
+  z-index: 35;
+  inset: 0;
+  min-height: 0;
+  background: transparent;
+  pointer-events: none;
+}
+.wb-overlay-root[data-layer="above"] {
+  z-index: 36;
+}
+.wb-overlay-root > * {
+  pointer-events: auto;
+}
+
 /* Popover (Figma 414:9500) and Menu (611:665): an ink-edged panel on a hard
    shadow. */
 .wb-popover-anchor {

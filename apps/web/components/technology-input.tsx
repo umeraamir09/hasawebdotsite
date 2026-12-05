@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { DraftController } from "../lib/draft/controller";
 import type { FieldPath } from "../lib/draft/types";
 import { editEditorField } from "../lib/editor/fields";
 import { matchSkills, splitTyped } from "../lib/guide/skill-suggestions";
+import { AnchoredSurface, revealOption } from "./anchored-overlay";
 import { SkillLogoMark } from "./skill-logo-mark";
 import { Icon } from "./workbench";
 import "./technology-input.css";
@@ -26,6 +27,7 @@ export function TechnologyInput({
 }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLDivElement>(null);
   const [text, setText] = useState("");
   const [active, setActive] = useState(0);
   const [closed, setClosed] = useState(false);
@@ -39,7 +41,12 @@ export function TechnologyInput({
   const listed = technologies.filter((name) => name.trim());
   const options = closed ? [] : matchSkills(text, listed, 5, skills);
   const highlighted = options[Math.min(active, options.length - 1)];
+  const highlightedIndex = highlighted ? options.indexOf(highlighted) : -1;
   const { ownerId } = controller.identity;
+  useEffect(() => {
+    if (highlightedIndex < 0) return;
+    revealOption(document.getElementById(`${id}-option-${highlightedIndex}`));
+  }, [highlightedIndex, id]);
 
   function save(next: string[]) {
     const accepted = editEditorField(controller, path, next);
@@ -80,7 +87,7 @@ export function TechnologyInput({
       <label htmlFor={id} className="wb-field-label">
         Technologies
       </label>
-      <div className="technology-field">
+      <div className="technology-field" ref={field}>
         {/* biome-ignore lint/a11y/noStaticElementInteractions: a click on the box's empty space focuses its input, which keyboard users reach directly. */}
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: as above. */}
         <div
@@ -119,11 +126,11 @@ export function TechnologyInput({
             placeholder={listed.length === 0 ? "Add a technology" : ""}
             role="combobox"
             aria-expanded={options.length > 0}
-            aria-controls={`${id}-options`}
+            aria-controls={options.length > 0 ? `${id}-options` : undefined}
             aria-autocomplete="list"
             aria-activedescendant={
-              highlighted
-                ? `${id}-option-${options.indexOf(highlighted)}`
+              highlightedIndex >= 0
+                ? `${id}-option-${highlightedIndex}`
                 : undefined
             }
             autoComplete="off"
@@ -161,12 +168,18 @@ export function TechnologyInput({
             }}
           />
         </div>
-        <div
+        <AnchoredSurface
+          open={options.length > 0}
+          anchorRef={field}
+          width="anchor"
+          layer="above"
           id={`${id}-options`}
           role="listbox"
           aria-label="Suggested technologies"
+          data-anchored-overlay=""
           className="technology-options"
-          hidden={options.length === 0}
+          onPointerDown={(event) => event.stopPropagation()}
+          onMouseDown={(event) => event.preventDefault()}
         >
           {options.map((name, index) => (
             // biome-ignore lint/a11y/useKeyWithClickEvents: options are chosen from the combobox with the arrow keys and Enter.
@@ -177,7 +190,6 @@ export function TechnologyInput({
               tabIndex={-1}
               aria-selected={name === highlighted}
               className="technology-option"
-              onMouseDown={(event) => event.preventDefault()}
               onClick={() => commit(name)}
             >
               <SkillLogoMark
@@ -188,7 +200,7 @@ export function TechnologyInput({
               {name}
             </div>
           ))}
-        </div>
+        </AnchoredSurface>
       </div>
       {message && (
         <p className="wb-field-error" role="alert">
