@@ -1,6 +1,7 @@
 import { Buffer } from "node:buffer";
 import {
   codeLinkLabel,
+  formatMonth,
   type IconName,
   linkPlatform,
   organizationInitial,
@@ -12,7 +13,7 @@ import {
   frameInputSchema,
   renderFragment,
 } from "@hasaweb/render";
-import { caseStudyPath } from "@hasaweb/schema";
+import { caseStudyPath, monthSchema } from "@hasaweb/schema";
 import { z } from "zod";
 
 const path = z.string().max(4096);
@@ -175,6 +176,13 @@ const wrap = (
 const field = (name: FrameName, path: string, fallback = "") =>
   wrap(name, [text(path, fallback)]);
 const empty = (message: string) => wrap("muted", [literal(message)]);
+// Dates are at most seven characters, so one read holds the whole value.
+const month = (value: string | number | null, fallback: string): Command[] =>
+  typeof value !== "string" || !value
+    ? [literal(fallback)]
+    : monthSchema.safeParse(value).success
+      ? wrap("time", [literal(formatMonth(value))], { dateTime: value })
+      : [literal(value)];
 const icon = (name: IconName) => wrap("icon", [], { icon: name });
 function markup(input: unknown): string {
   const result = renderFragment(input);
@@ -772,11 +780,11 @@ export async function advancePreparation(
                   : wrap("span", [name]),
               ),
               ...wrap("dates", [
-                text(`${p}.startDate`, "Start date not added"),
+                ...month(await value(".startDate"), "Start date not added"),
                 literal(" – "),
                 ...(current
                   ? [literal("Present")]
-                  : [text(`${p}.endDate`, "End date not added")]),
+                  : month(await value(".endDate"), "End date not added")),
               ]),
             ]),
             ...field("muted", `${p}.role`, "Role not added"),

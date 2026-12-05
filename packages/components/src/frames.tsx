@@ -1,4 +1,4 @@
-import { isSafeLink, timeZoneSchema } from "@hasaweb/schema";
+import { isSafeLink, monthSchema, timeZoneSchema } from "@hasaweb/schema";
 import { createElement, type ReactNode } from "react";
 import { z } from "zod";
 import { GRAPH_SOURCE_PATH } from "./graph";
@@ -65,6 +65,7 @@ export const frameSchema = z.enum([
   "work-body",
   "work-head",
   "dates",
+  "time",
   "contact-layout",
   "contact-details",
   "h1",
@@ -102,6 +103,8 @@ export const frameInputSchema = z.strictObject({
   // The clock's IANA zone, and whether it names the zone (no location shown).
   timeZone: timeZoneSchema.optional(),
   zone: z.boolean().optional(),
+  // The month a `time` frame shows, as `YYYY-MM`.
+  dateTime: monthSchema.optional(),
 });
 export type FrameInput = z.infer<typeof frameInputSchema>;
 const definitions: Record<FrameName, { tag: string; className?: string }> = {
@@ -152,6 +155,7 @@ const definitions: Record<FrameName, { tag: string; className?: string }> = {
   "work-body": { tag: "div", className: "pf-work-body" },
   "work-head": { tag: "div", className: "pf-work-head" },
   dates: { tag: "p", className: "pf-dates" },
+  time: { tag: "time" },
   "contact-layout": { tag: "div", className: "pf-contact-layout" },
   "contact-details": { tag: "div", className: "pf-contact-details" },
   h1: { tag: "h1" },
@@ -207,6 +211,7 @@ export function PortfolioFrame({
             ...(frame.zone ? { "data-zone": "" } : {}),
           }
         : {}),
+      ...(frame.name === "time" ? { dateTime: frame.dateTime } : {}),
       ...(frame.name === "marquee"
         ? { style: { "--pf-count": String(frame.count ?? 0) } }
         : {}),

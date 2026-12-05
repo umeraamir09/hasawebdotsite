@@ -416,14 +416,14 @@ export async function assertPublishedWork(page, html) {
   assert.deepEqual(rows[0].links, []);
   assert.equal(rows[0].organization, "Acme");
   assert.equal(rows[0].initial, "A");
-  assert.match(rows[0].text, /2018-06 – 2018-09/);
+  assert.match(rows[0].text, /Jun 2018 – Sep 2018/);
   assert.deepEqual(rows[1].links, [FIXTURE_SITE]);
   // The fetched site icon is a published asset, not a link to the site.
   assert.equal(rows[0].logo, undefined);
   assert.equal(rows[1].initial, "");
   assert.match(rows[1].logo, /\/assets\/[0-9a-f-]{36}$/);
   assert.equal(new URL(rows[1].logo).hostname.includes("icons-fixture"), false);
-  assert.match(rows[1].text, /2020-01 – Present/);
+  assert.match(rows[1].text, /Jan 2020 – Present/);
   assert.equal(rows[1].description, "Built things.\nLed a team.");
   assert.doesNotMatch(html, /Education/);
   return rows;
