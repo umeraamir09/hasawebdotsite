@@ -34,7 +34,9 @@ export async function buildPublicationPlatform(directory) {
         ? "font"
         : file.startsWith("avatar-blue-roses")
           ? "blue-roses"
-          : "cat",
+          : file.startsWith("avatar-ghost")
+            ? "ghost"
+            : "cat",
       path,
     );
   }

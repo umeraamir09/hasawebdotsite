@@ -379,6 +379,23 @@
       "durationMs": 5000,
       "reviewPath": "/catalog/avatar-decorations#blue-roses",
       "source": "Original hasaweb.site art: generated rose frame, inline SVG butterfly"
+    },
+    {
+      "id": "ghost",
+      "name": "Ghost",
+      "implementation": "webp-svg-css",
+      "component": "PortfolioAvatar",
+      "variant": "ghost",
+      "asset": "apps/web/public/assets/avatar-ghost.webp",
+      "publicPath": "/assets/avatar-ghost.webp",
+      "sha256": "13fe296775460462c8aad0a2c8850fb8b0a03b4708421bf7e758ac3ba5e98e1c",
+      "width": 528,
+      "height": 528,
+      "componentAsset": "packages/components/src/ghost.tsx",
+      "styleAsset": "packages/components/src/ghost.css",
+      "durationMs": 5440,
+      "reviewPath": "/catalog/avatar-decorations#ghost",
+      "source": "Original hasaweb.site art: vector ghost frame, inline SVG mouth"
     }
   ],
   "decorationPlayback": {

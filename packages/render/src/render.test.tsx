@@ -450,6 +450,36 @@ describe("safe output and bounded serialization", () => {
       ),
     ).toContain('data-playback="paused"');
   });
+  it("draws the ghost as decorative platform art over the portrait", () => {
+    const html = renderToStaticMarkup(
+      <PortfolioAvatar asset={{ state: "missing" }} decoration="ghost" />,
+    );
+    expect(html).toContain('data-decoration="ghost"');
+    // One frame image, drawn as the still tail and the moving head.
+    const frame =
+      /src="\/portfolio-platform\/[a-f0-9]{16}-avatar-ghost\.webp"/g;
+    expect(html).toMatch(
+      /<div class="pf-avatar-ghost" aria-hidden="true"><img class="pf-avatar-ghostTail" src=/,
+    );
+    expect(html.match(frame)).toHaveLength(2);
+    expect(html).toContain('<div class="pf-avatar-ghostHead">');
+    expect(html).toContain("pf-avatar-ghostWail");
+    expect(html).toContain("pf-avatar-ghostGasp");
+    // Published pages allow no inline styles, and the frame is not hoisted
+    // into an image preload.
+    expect(html).not.toContain("style=");
+    expect(html).not.toContain("<link");
+    expect(html).not.toContain("data-playback");
+    expect(
+      renderToStaticMarkup(
+        <PortfolioAvatar
+          asset={{ state: "missing" }}
+          decoration="ghost"
+          still
+        />,
+      ),
+    ).toContain('data-playback="paused"');
+  });
   it("renders Face Reveal as one button over both owner images, starting on the avatar", () => {
     const avatar = {
       state: "ready",
@@ -492,6 +522,7 @@ describe("safe output and bounded serialization", () => {
               cat: "pf-avatar-catDecoration",
               hands: "pf-avatar-decoration",
               "blue-roses": "pf-avatar-roses",
+              ghost: "pf-avatar-ghost",
             }[decoration],
           ),
         );
@@ -588,7 +619,7 @@ describe("safe output and bounded serialization", () => {
     expect(["none", ...DECORATION_IDS]).toEqual(decorationModelSchema.options);
     const source = draft();
     expect(projectPortfolio(source, options).profile.decoration).toBe("none");
-    for (const id of ["cat", "hands", "blue-roses"] as const) {
+    for (const id of ["cat", "hands", "blue-roses", "ghost"] as const) {
       source.profile.decorationId = id;
       const { profile } = projectPortfolio(source, options);
       expect(profile.decoration).toBe(id);

@@ -28,5 +28,15 @@
     "y": -79,
     "width": 158,
     "height": 158
+  },
+  "ghost": {
+    "file": "sharing-card-ghost.png",
+    "path": "/portfolio-platform/3b02788447e84b51-sharing-card-ghost.png",
+    "sha256": "3b02788447e84b51825b511496a13b52569e8b6d0125ebb263f69f9214665e66",
+    "portraitSize": 112,
+    "x": -79,
+    "y": -79,
+    "width": 158,
+    "height": 158
   }
 }

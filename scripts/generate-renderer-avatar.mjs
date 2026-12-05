@@ -23,6 +23,7 @@ const platformAssets = Object.fromEntries(
     "avatar-ginger-cat-clean-loop.webp",
     "avatar-ginger-cat-clean-still.webp",
     "avatar-blue-roses.webp",
+    "avatar-ghost.webp",
     ...catalog.fonts.map(fontFile),
   ].map((name) => [name, hashed(name)]),
 );
@@ -58,15 +59,16 @@ const art = source
 const output = `/* biome-ignore-all lint/a11y/noSvgWithoutTitle: Source artwork is decorative and hidden from assistive technology. */
 import { AssetImage } from "./asset";
 import { BlueRosesDecoration } from "./blue-roses";
+import { GhostDecoration } from "./ghost";
 import type { DisplayAsset } from "./model";
 ${classNames(helpers)}
 // Phase 38: with Face Reveal the portrait is the source's native button with
 // both owner images and the product labels; the shared platform script
 // (site.ts) toggles it. Decorations play without a pause control; reduced
 // motion shows their stills. \`still\` always draws the still, as the editor's
-// decoration gallery shows it. Blue roses is platform art (blue-roses.tsx),
-// not part of the imported source.
-export function PortfolioAvatar({ asset, decoration = "none", faceReveal, still = false }: { asset: DisplayAsset; decoration?: "none" | "cat" | "hands" | "blue-roses"; faceReveal?: DisplayAsset | undefined; still?: boolean }) {
+// decoration gallery shows it. Blue roses and the ghost are platform art
+// (blue-roses.tsx, ghost.tsx), not part of the imported source.
+export function PortfolioAvatar({ asset, decoration = "none", faceReveal, still = false }: { asset: DisplayAsset; decoration?: "none" | "cat" | "hands" | "blue-roses" | "ghost"; faceReveal?: DisplayAsset | undefined; still?: boolean }) {
 return <div className="pf-avatar-envelope"><div className="pf-avatar-slot"><div className="pf-avatar-frame" data-decoration={decoration} data-playback={decoration !== "none" && still ? "paused" : undefined}>
 {faceReveal ? <button type="button" className="pf-avatar-portraitButton" data-face-reveal="" data-photo="false" data-erasing="false" aria-label="Reveal face">
 <AssetImage asset={asset} kind="avatar" className="pf-avatar-portrait pf-avatar-illustration" />
@@ -75,6 +77,7 @@ return <div className="pf-avatar-envelope"><div className="pf-avatar-slot"><div 
 {faceReveal && <span className="pf-avatar-revealCue" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" focusable="false"><path d="M4 7.5h11l-3-3M16 12.5H5l3 3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></span>}
 ${Object.entries(platformAssets).reduce((text, [name, url]) => text.replaceAll(`/assets/${name}`, url), classNames(art))}
 {decoration === "blue-roses" && <BlueRosesDecoration frame="${platformAssets["avatar-blue-roses.webp"]}" />}
+{decoration === "ghost" && <GhostDecoration frame="${platformAssets["avatar-ghost.webp"]}" />}
 </div></div></div>;
 }
 `;
@@ -82,13 +85,15 @@ writeFileSync("packages/components/src/avatar.tsx", output);
 const prefix = (css) => css.replace(/\.([A-Za-z][\w-]*)/g, ".pf-avatar-$1");
 writeFileSync(
   "packages/components/static/avatar.css",
-  `${prefix(readFileSync("apps/web/components/profile-avatar-slot.module.css", "utf8"))}\n${prefix(readFileSync("apps/web/components/profile-avatar.module.css", "utf8"))}\n.pf-avatar-portraitButton .pf-image { width:100%;height:100%;aspect-ratio:1; border:0; border-radius:0; }\n${readFileSync("packages/components/src/blue-roses.css", "utf8")}`,
+  `${prefix(readFileSync("apps/web/components/profile-avatar-slot.module.css", "utf8"))}\n${prefix(readFileSync("apps/web/components/profile-avatar.module.css", "utf8"))}\n.pf-avatar-portraitButton .pf-image { width:100%;height:100%;aspect-ratio:1; border:0; border-radius:0; }\n${readFileSync("packages/components/src/blue-roses.css", "utf8")}
+${readFileSync("packages/components/src/ghost.css", "utf8")}`,
 );
 mkdirSync("packages/components/static", { recursive: true });
 for (const name of [
   "avatar-ginger-cat-clean-loop.webp",
   "avatar-ginger-cat-clean-still.webp",
   "avatar-blue-roses.webp",
+  "avatar-ghost.webp",
 ])
   copyFileSync(
     `apps/web/public/assets/${name}`,
