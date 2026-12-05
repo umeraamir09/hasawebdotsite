@@ -150,6 +150,7 @@ export const decorationModelSchema = z.enum([
   "hands",
   "blue-roses",
   "ghost",
+  "strawberry-bunny",
 ]);
 export type DecorationModel = z.infer<typeof decorationModelSchema>;
 export function displayDecoration(saved: string | undefined): DecorationModel {

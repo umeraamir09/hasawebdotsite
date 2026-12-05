@@ -62,12 +62,13 @@ Fonts apply to the whole portfolio, case studies and resume page, independent of
 | Hands, `hands` | Inline SVG and CSS: curled, palm and nails poses, hearts and sparkles over six seconds |
 | Blue roses, `blue-roses` | A still WebP frame of roses on a thorny vine (528 × 528, 1.4 times the portrait) with an inline SVG butterfly and sparkles in CSS over five seconds |
 | Ghost, `ghost` | A still WebP ghost (528 × 528, 1.4 times the portrait) drawn twice: the tail stays put and the head sinks down the portrait's left side and rises over 5.44 seconds, with an inline SVG mouth |
+| Strawberry bunny, `strawberry-bunny` | One WebP (528 × 1584) holding three 1.4-times-the-portrait squares: the strawberry frame and two poses of a bunny. Over 3.25 seconds the bunny nibbles seven times, rises and takes a big bite |
 
 The editor chooses a decoration from a gallery that reads this list: "None" first, then each entry in catalog order, every tile showing the owner's banner and avatar wearing that decoration as a still (`PortfolioAvatar` with `still`). An entry may name a `category`. Once the catalog has more than eight entries the gallery adds a search field and one filter chip per category.
 
-All four sit above the portrait and ignore pointer events. Portraits are 124 px on desktop and 104 px at widths up to 760 px. Decorative art is hidden from assistive technology.
+All five sit above the portrait and ignore pointer events. Portraits are 124 px on desktop and 104 px at widths up to 760 px. Decorative art is hidden from assistive technology.
 
-**Motion policy.** The selected decoration autoplays, independent of Face Reveal. Portfolio animations have no pause or play control. Reduced motion shows the cat still, stationary hands, the butterfly resting on the roses or the risen ghost without switching the portrait, stops shimmer and skips the reveal wipe, and preference changes apply immediately.
+**Motion policy.** The selected decoration autoplays, independent of Face Reveal. Portfolio animations have no pause or play control. Reduced motion shows the cat still, stationary hands, the butterfly resting on the roses, the risen ghost or the nibbling bunny without switching the portrait, stops shimmer and skips the reveal wipe, and preference changes apply immediately.
 
 ### Source reference component
 
@@ -84,3 +85,7 @@ Blue roses is platform art, not part of the imported reference. The markup is `p
 ### Ghost
 
 The ghost is platform art built the same way: `packages/components/src/ghost.tsx` and `ghost.css`, added to the generated files by `scripts/generate-renderer-avatar.mjs`. The frame image is vector art rendered to WebP. Its rows 235 to 295 (of 528) are one repeated row of the body. The component draws the image twice: a copy clipped below row 236 is the tail and stays put, and a copy clipped above it is the head, which moves down 11% of the art box and turns 4 degrees. Because the rows it slides over are identical, the join doesn't show. A replacement frame needs the same straight stretch at the same rows, or the cut and travel in `ghost.css` must change with it. Every animation starts on the risen pose with the wailing mouth, which the gallery still, reduced motion and the sharing card show. Replacing the frame means updating its digest in the catalog and rerunning `pnpm generate:renderer-assets` and `pnpm generate:sharing-card-art`. A publication retains the frame only when the ghost is its saved decoration.
+
+### Strawberry bunny
+
+The strawberry bunny is platform art: `packages/components/src/strawberry-bunny.tsx` and `strawberry-bunny.css`, added to the generated files by `scripts/generate-renderer-avatar.mjs`. Its WebP is three art-box squares stacked top to bottom: the strawberries, the bunny nibbling, and the same bunny biting with its eyes shut and ears folded back. The component draws the image three times with `object-fit: cover` and picks a square with `object-position`, so no copy reaches outside the art box. Both bunny copies share a parent that squashes and stretches from the bunny's feet, and the biting pose replaces the nibbling one for the last third of a second. Every animation starts on the nibbling pose, which the gallery still, reduced motion and the sharing card show. The art was generated on a green screen and keyed; the two poses come from one generated image and are aligned on their feet. Replacing it means keeping the three squares in that order, updating the digest in the catalog and rerunning `pnpm generate:renderer-assets` and `pnpm generate:sharing-card-art`. A publication retains the image only when the strawberry bunny is its saved decoration.
