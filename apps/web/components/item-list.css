@@ -33,7 +33,8 @@
   background: var(--pt-bg-surface-raised);
   box-shadow: inset 0 0 0 2px var(--pt-text-primary);
 }
-.item-list-row:has(.wb-menu) {
+.item-list-row:has(.wb-menu),
+.item-list-row:has(.technology-options:not([hidden])) {
   z-index: 2;
 }
 .item-list-head {
@@ -128,27 +129,8 @@
     transition: none;
   }
 }
-.item-list-lead img {
+.item-list-lead img:not(.skill-logo-mark img) {
   image-rendering: pixelated;
-}
-.item-confirm {
-  min-width: 0;
-  margin: 0;
-  border: 0;
-  display: grid;
-  gap: 8px;
-  padding: 10px;
-  background: var(--pt-bg-danger-soft);
-  clip-path: var(--pt-corner-sm);
-}
-.item-confirm p {
-  margin: 0;
-  font-size: 13px;
-}
-.item-confirm-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 .item-list-check {
   flex: none;

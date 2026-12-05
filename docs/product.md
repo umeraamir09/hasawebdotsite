@@ -129,6 +129,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 
 - The project component is optional. A lightweight CMS lets owners create, edit, delete, and order project entries without editing code.
 - Each project has a title and summary, with fields for an image, technologies, individual contribution, code link, and working demo link. The editor prompts owners to explain what they personally built. Images and code/demo links are optional.
+- Technologies are pills inside one field, each with its logo when one of the skill logo sets has it. A comma, Enter or a pasted list adds them. While typing, the field suggests the owner's own skills first, then common names.
 - Project cards display the entered information in a consistent layout. Visitors can open supplied code and demo links and follow a case-study link when one exists.
 - Each project can have an optional case study at its own public URL. Owners write it on its page in the editor's canvas, with headings, paragraphs, lists, links, bold, italic, and uploaded images. An image's description shows as its caption. Opening the page scrolls to where the owner writes. While the page is open, the panel lists its headings and jumps to each one.
 - A case study page opens with the project's title, summary, technologies, what the owner built, its links and its image, then the written story. Case studies use the portfolio's theme and typography and provide navigation back to the portfolio. Project cards and case studies publish together with the rest of the portfolio.
@@ -141,6 +142,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 - Each entry names a skill or technology. Owners may organize entries under named categories, such as Languages or Tools.
 - Owners add, edit, remove, and order entries and categories. The published component displays their chosen grouping and order.
 - A skill shows a logo beside its name when one of four open icon sets has it (Iconify's `logos`, `devicon`, `skill-icons` and `simple-icons`, in that order). The editor matches the name automatically, so "JS" and "Postgres" find JavaScript and PostgreSQL. A skill with no match shows its name alone.
+- The editor's skill list, its suggestions and the setup guide's skill step show each skill's logo beside its name.
 - For each skill the owner can see the logo in use, search the four sets for another, choose Automatic again, or choose No logo. Owners cannot upload logos.
 - The published page contains the logo itself, so visitors' browsers contact no third party. Logos that are black or white follow the page's colors and stay visible in light and dark.
 - The MVP does not include proficiency ratings, percentage bars, or automatic skill extraction.
@@ -152,7 +154,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 - Dates are months, stored as `YYYY-MM`. The date field shows `May 2024` and accepts `2024-05`, `May 2024`, `may 24` and `05/2024`. A calendar button opens a month picker. Choosing the year opens a scrolling list of years, newest first. Months after the current month cannot be picked, and in the End date picker neither can months before the start date. The portfolio and preview show `Jan 2020 – Present` or `Jun 2018 – Sep 2018`, each month in a `time` element.
 - A current role displays an ongoing date range instead of requiring an end date. Date validation prevents an end date before the start date.
 - Owners add, edit, delete, and order entries. Visitors see the saved role, organization, dates, and description and can follow an organization link when supplied.
-- Each entry shows a logo in a circle beside the organization. The owner can upload one, or fetch the icon of the organization's site by its link. An uploaded logo wins over the fetched icon. Without either, or when the link changed after the icon was fetched, the circle shows the organization's first letter.
+- Each entry shows a logo beside the organization. Entering or changing the organization's link fetches its site icon once typing pauses, and the owner can fetch it again or upload a logo instead. An uploaded logo wins over the fetched icon. Logos and icons show as supplied, in their own shape and with their transparency, never cropped to a circle or set on a backdrop. Without either, or when the link changed after the icon was fetched, the entry shows the organization's first letter in a circle.
 - The organization name is the heading and links to the organization's site, with a chevron, when a link is supplied. There is no employment-type line.
 - The fetched icon is copied into the owner's own storage. Visitors never contact the organization's site to load it.
 - Education is intentionally excluded from the MVP component library.

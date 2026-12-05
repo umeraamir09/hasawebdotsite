@@ -3,20 +3,42 @@
   gap: 12px;
 }
 
+/* The connected account: a card with the GitHub mark, the handle and its
+   two icon actions. */
 .github-account {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
+  min-height: 52px;
+  padding: 6px 6px 6px 10px;
+  background: var(--pt-bg-fill);
+  clip-path: var(--pt-corner-sm);
+}
+
+.github-account-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: var(--pt-bg-inverse);
+  color: var(--pt-text-inverse);
+  clip-path: var(--pt-corner-sm);
 }
 
 .github-account a {
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  color: var(--wb-text-primary);
   font-weight: 600;
+  text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.github-account a:hover {
+  text-decoration: underline;
 }
 
 .github-account-actions {
@@ -25,7 +47,32 @@
   gap: 4px;
 }
 
-.github-controls .github-connect {
+.github-status {
+  margin: 0;
+  color: var(--wb-text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Connect and switch share one shape: a full-width button with the mark. */
+.github-controls .github-action {
   justify-content: center;
   width: 100%;
+}
+
+/* Holds the panel's place while the graph status loads. */
+.github-loading {
+  height: 52px;
+  background: var(--pt-bg-fill);
+  clip-path: var(--pt-corner-sm);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .github-loading {
+    animation: github-loading 1.2s ease-in-out infinite alternate;
+  }
+}
+@keyframes github-loading {
+  to {
+    opacity: 0.5;
+  }
 }

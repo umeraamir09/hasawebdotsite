@@ -51,16 +51,17 @@ export async function checkContactRecipientJourney({
       const sent = email.state.sent.length;
       await panel()
         .getByRole("button", {
-          name: "Use my account email (alice@draft.example.test)",
+          name: "Use my account email alice@draft.example.test",
         })
         .click();
-      await panel().getByText("Confirmed.").waitFor();
+      await panel().getByText("Confirmed", { exact: true }).waitFor();
       assert.equal(await state(), "verified");
       assert.equal(email.state.sent.length, sent);
 
       // Another address sends a link and leaves the form unverified.
       const inbox = "alice-editor@example.test";
-      await panel().getByLabel("Use a different address").fill(inbox);
+      await panel().getByRole("button", { name: "Change" }).click();
+      await panel().getByLabel("New address").fill(inbox);
       await panel()
         .getByRole("button", { name: "Send confirmation link" })
         .click();
@@ -76,9 +77,8 @@ export async function checkContactRecipientJourney({
       assert.ok(!saved[0].draft.includes(inbox));
 
       // The browser checks the format first; the server also needs a domain.
-      await panel()
-        .getByLabel("Use a different address")
-        .fill("nope@localhost");
+      await panel().getByRole("button", { name: "Change" }).click();
+      await panel().getByLabel("New address").fill("nope@localhost");
       await panel()
         .getByRole("button", { name: "Send confirmation link" })
         .click();
@@ -145,7 +145,7 @@ export async function checkContactRecipientJourney({
         name: "Send test message",
         exact: true,
       });
-      await panel().getByText("Confirmed.").waitFor();
+      await panel().getByText("Confirmed", { exact: true }).waitFor();
       const before = email.to("alice@draft.example.test").length;
       await send.click();
       await delivery.getByText("Test message sent.").waitFor();

@@ -548,7 +548,7 @@ export const mountRichField: MountRichField = (options) => {
         role: "textbox",
         "aria-label": options.label,
         "aria-multiline": "true",
-        "data-placeholder": options.label,
+        "data-placeholder": options.placeholder ?? options.label,
       },
       // Typing scrolls the caret clear of the docked format bar.
       scrollMargin: { top: 16, right: 0, bottom: 96, left: 0 },

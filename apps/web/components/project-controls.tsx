@@ -23,8 +23,9 @@ import { ConfirmRemoval } from "./confirm-removal";
 import { DraftField } from "./draft-field";
 import { ImageUpload } from "./image-upload";
 import { ItemList } from "./item-list";
+import { TechnologyInput } from "./technology-input";
 import { useRemovalToast } from "./use-removal-toast";
-import { Area, Button } from "./workbench";
+import { Button } from "./workbench";
 
 export function ProjectControls(props: {
   controller: DraftController;
@@ -119,11 +120,6 @@ function Controls({
             { id: entry.id },
           ];
           const technologyPath = [...path, "technologies"];
-          const rawTechnologies = state.inputs[JSON.stringify(technologyPath)];
-          const technologies =
-            typeof rawTechnologies?.value === "string"
-              ? rawTechnologies.value
-              : entry.technologies.join("\n");
           return {
             id: entry.id,
             label: entry.title || `Project ${index + 1}`,
@@ -140,25 +136,11 @@ function Controls({
             onRemove: () => setRemoving(entry.id),
             children: (
               <>
-                <Area
-                  label="Technologies (optional, one per line)"
-                  rows={3}
+                <TechnologyInput
+                  controller={controller}
+                  path={technologyPath}
+                  technologies={entry.technologies}
                   disabled={inactive}
-                  value={technologies}
-                  error={
-                    rawTechnologies
-                      ? "Unfinished technologies stay in this browser. Shorten the draft and edit again."
-                      : undefined
-                  }
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    const accepted = editEditorField(
-                      controller,
-                      technologyPath,
-                      value ? value.split("\n") : [],
-                    );
-                    if (!accepted) controller.setInput(technologyPath, value);
-                  }}
                 />
                 <DraftField
                   controller={controller}
@@ -270,7 +252,7 @@ function Controls({
                 />
                 {removing === entry.id && (
                   <ConfirmRemoval
-                    label="Confirm project removal"
+                    title={`Remove ${entry.title.trim() || "this project"}?`}
                     confirm="Confirm remove project"
                     keep="Keep project"
                     onConfirm={() => {

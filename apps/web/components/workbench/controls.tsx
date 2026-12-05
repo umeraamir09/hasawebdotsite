@@ -7,6 +7,8 @@ type ButtonProps = ComponentProps<"button"> & {
   kind?: "primary" | "accent" | "secondary" | "outline" | "ghost" | "danger";
   size?: "m" | "s";
   icon?: GlyphName | undefined;
+  /** Spins a loader in place of the icon and disables the button. */
+  loading?: boolean | undefined;
 };
 
 /** Button (Figma 607:419). */
@@ -14,11 +16,14 @@ export function Button({
   kind = "secondary",
   size = "m",
   icon,
+  loading = false,
   type = "button",
   className,
   children,
+  disabled,
   ...props
 }: ButtonProps) {
+  const glyph = loading ? "loader" : icon;
   return (
     <button
       {...props}
@@ -26,8 +31,11 @@ export function Button({
       className={join("wb-button", className)}
       data-kind={kind}
       data-size={size}
+      data-loading={loading ? "" : undefined}
+      aria-busy={loading || undefined}
+      disabled={disabled || loading}
     >
-      {icon ? <Glyph name={icon} size={size === "s" ? 14 : 16} /> : null}
+      {glyph ? <Glyph name={glyph} size={size === "s" ? 14 : 16} /> : null}
       {children}
     </button>
   );
@@ -45,6 +53,8 @@ type IconButtonProps = Omit<ComponentProps<"button">, "children"> & {
     | "accent"
     | "outline"
     | "raised";
+  /** Spins a loader in place of the icon and disables the button. */
+  loading?: boolean | undefined;
 };
 
 /** IconButton (Figma 607:526). "raised" is the outline kind. */
@@ -52,8 +62,10 @@ export function IconButton({
   icon,
   label,
   kind = "ghost",
+  loading = false,
   type = "button",
   className,
+  disabled,
   ...props
 }: IconButtonProps) {
   return (
@@ -63,8 +75,11 @@ export function IconButton({
       aria-label={label}
       className={join("wb-icon-button", className)}
       data-kind={kind}
+      data-loading={loading ? "" : undefined}
+      aria-busy={loading || undefined}
+      disabled={disabled || loading}
     >
-      <Glyph name={icon} size={20} />
+      <Glyph name={loading ? "loader" : icon} size={20} />
     </button>
   );
 }

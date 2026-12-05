@@ -38,8 +38,13 @@
   overflow-wrap: anywhere;
 }
 .quick-add {
+  position: relative;
   display: grid;
   gap: 4px;
+}
+/* Open suggestions lift the field above the rows that follow it. */
+.quick-add:has(.quick-add-options:not([hidden])) {
+  z-index: 3;
 }
 .quick-add-box {
   display: flex;
@@ -70,17 +75,30 @@
   font-size: 12px;
   color: var(--pt-text-secondary);
 }
+/* Suggestions float over what follows, so typing never moves the panel. */
 .quick-add-options {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
   display: grid;
   gap: 2px;
   padding: 6px;
-  background: var(--pt-bg-surface);
+  background: var(--pt-bg-popover);
+  box-shadow: inset 0 0 0 2px var(--pt-border-strong);
   clip-path: var(--pt-corner-md);
 }
 .quick-add-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 8px 10px;
   font-size: 14px;
   cursor: pointer;
+}
+.quick-add-options[hidden] {
+  display: none;
 }
 .quick-add-option[aria-selected="true"] {
   background: var(--pt-bg-fill);
@@ -144,7 +162,4 @@
 }
 .bulk-select select {
   font-size: 13px;
-}
-.bulk-bar .item-confirm {
-  flex-basis: 100%;
 }

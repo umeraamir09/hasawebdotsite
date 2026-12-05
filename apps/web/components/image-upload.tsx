@@ -264,6 +264,8 @@ export function ImageUpload({
   onRemove,
   onDescription,
   onPendingChange,
+  uploadButton = false,
+  actions,
 }: {
   label: string;
   purpose: UploadPurpose;
@@ -282,6 +284,10 @@ export function ImageUpload({
   onRemove(): void;
   onDescription(value: string): void;
   onPendingChange?(pending: boolean): void;
+  // Adds an Upload button beside the tile, for tiles too small to read as one.
+  uploadButton?: boolean;
+  // More buttons for the actions row.
+  actions?: ReactNode;
 }) {
   const id = useId();
   const [unavailable, setUnavailable] = useState<string | null>(null);
@@ -398,6 +404,19 @@ export function ImageUpload({
         onChange={upload.choose}
       />
       <div className="profile-image-actions">
+        {uploadButton && (
+          <Button
+            kind="secondary"
+            size="s"
+            icon="upload"
+            loading={busy}
+            disabled={disabled}
+            onClick={() => file.current?.click()}
+          >
+            {value ? `Replace ${noun}` : `Upload ${noun}`}
+          </Button>
+        )}
+        {actions}
         {providerPortfolioId && (
           <Button
             kind="ghost"

@@ -505,8 +505,12 @@ button.guide-kbd:disabled {
   flex-direction: column;
   gap: 16px;
 }
+/* The list is its own stacking context, so a row's popover can only rise
+   above what follows (the step's Back and Continue buttons) when the list
+   does. 1 stays under the sticky top bar's 10. */
 .guide-link-rows {
   position: relative;
+  z-index: 1;
   isolation: isolate;
   margin: 0;
   padding: 2px;
@@ -623,6 +627,9 @@ button.guide-kbd:disabled {
   clip-path: var(--pt-corner-sm);
 }
 .guide-token-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 26px;
   padding: 0 6px;
   border: 0;
@@ -1148,17 +1155,20 @@ button.guide-kbd:disabled {
   ):focus-visible {
   outline-offset: -5px;
 }
+/* Outside the pixel editor --wb-bg-raised is the dark of the link rows and
+   fields, so a popover takes the popover fill and its fields the page's. */
 .setup-guide .wb-popover {
-  border: 0;
-  border-radius: 0;
-  background: var(--pt-bg-popover);
+  --frame-fill: var(--pt-bg-popover);
+  --frame-edge: var(--pt-border-strong);
   box-shadow: none;
-  clip-path: var(--pt-corner-md);
 }
 .setup-guide .wb-field-box {
   border-radius: 0;
   background: var(--pt-bg-fill);
   clip-path: var(--pt-corner-sm);
+}
+.setup-guide .wb-popover .wb-field-box {
+  background: var(--pt-bg-page);
 }
 /* The stepped clip would cut an outline at the corners, so focus and
    errors draw inside the shape, as on the answer fields. */

@@ -18,7 +18,12 @@ type Entry = {
 };
 
 // The uploaded logo, else the favicon of the organization's current site, else
-// the initial. The preview is the circle the published page draws.
+// the initial. Changing the site fetches its icon once typing pauses; the owner
+// can upload a logo in its place. Logos keep their own shape and transparency.
+const AUTO_FETCH_MS = 1200;
+// Sites fetched on their own during this page's life, so a site without an
+// icon is asked once, however often its row remounts.
+const autoFetched = new Set<string>();
 export function WorkLogoControl({
   controller,
   componentId,
@@ -39,12 +44,33 @@ export function WorkLogoControl({
     entry.favicon && entry.favicon.sourceUrl === site ? entry.favicon : null;
   const canFetch = site.startsWith("https://") && isWebUrl(site);
   const busy = disabled || fetching;
-  async function fetchIcon() {
+  // Only a link the owner changes here fetches on its own. A saved link
+  // without an icon keeps the Use site icon button.
+  const savedSite = useRef(site);
+  const fetchOnEntry =
+    !disabled &&
+    canFetch &&
+    site !== savedSite.current &&
+    !entry.logo &&
+    !siteIcon &&
+    !autoFetched.has(site);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refetches when the site changes, not on each render.
+  useEffect(() => {
+    if (!fetchOnEntry) return;
+    const timer = setTimeout(() => {
+      autoFetched.add(site);
+      void fetchIcon({ quiet: true });
+    }, AUTO_FETCH_MS);
+    return () => clearTimeout(timer);
+  }, [fetchOnEntry, site]);
+  async function fetchIcon({ quiet = false } = {}) {
     request.current?.abort();
     const current = new AbortController();
     request.current = current;
+    // A fetch the owner asked for stands in for the automatic one.
+    autoFetched.add(site);
     setFetching(true);
-    setMessage("");
+    if (!quiet) setMessage("");
     try {
       const result = await requestFavicon({
         url: site,
@@ -52,15 +78,16 @@ export function WorkLogoControl({
         signal: current.signal,
       });
       if (current.signal.aborted) return;
-      if (!result.found) setMessage("No icon found for this site.");
-      else if (
+      if (!result.found) {
+        if (!quiet) setMessage("No icon found for this site.");
+      } else if (
         !setWorkLogo(controller, componentId, entry.id, {
           favicon: { assetId: result.id, sourceUrl: result.sourceUrl },
         })
       )
         setMessage("Draft is full. Shorten text or remove content.");
     } catch (cause) {
-      if (!current.signal.aborted)
+      if (!current.signal.aborted && !quiet)
         setMessage(
           cause instanceof Error
             ? cause.message
@@ -116,30 +143,40 @@ export function WorkLogoControl({
         onRemove={() => {
           setWorkLogo(controller, componentId, entry.id, { logo: null });
         }}
+        uploadButton
+        actions={
+          <>
+            <Button
+              kind="ghost"
+              size="s"
+              icon="refresh"
+              loading={fetching}
+              disabled={disabled || !canFetch}
+              onClick={() => void fetchIcon()}
+            >
+              {siteIcon ? "Refresh site icon" : "Use site icon"}
+            </Button>
+            {entry.favicon && (
+              <Button
+                kind="ghost"
+                size="s"
+                icon="x"
+                disabled={busy}
+                onClick={() => {
+                  setWorkLogo(controller, componentId, entry.id, {
+                    favicon: null,
+                  });
+                  setMessage("");
+                }}
+              >
+                Remove site icon
+              </Button>
+            )}
+          </>
+        }
       />
-      <div className="profile-image-actions">
-        <Button
-          kind="ghost"
-          disabled={busy || !canFetch}
-          onClick={() => void fetchIcon()}
-        >
-          {siteIcon ? "Refresh site icon" : "Use site icon"}
-        </Button>
-        {entry.favicon && (
-          <Button
-            kind="ghost"
-            disabled={busy}
-            onClick={() => {
-              setWorkLogo(controller, componentId, entry.id, { favicon: null });
-              setMessage("");
-            }}
-          >
-            Remove site icon
-          </Button>
-        )}
-      </div>
       <p role="status" className="section-editor-status">
-        {fetching ? "Fetching icon..." : message}
+        {message}
       </p>
     </div>
   );
