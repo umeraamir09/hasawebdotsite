@@ -18,11 +18,13 @@ import {
   recipientMessages,
   requestRecipient,
 } from "../lib/editor/contact-recipient";
-import { Button, Field } from "./workbench";
+import { Button, Field, Glyph, StatusPill } from "./workbench";
+import "./contact-controls.css";
 
 // Recipient settings for the contact form (Phase 43). The recipient is not
 // draft content: it changes immediately and never appears on the portfolio.
-// The contact section's panel and the Settings page both show it.
+// The contact section's panel and the Settings page both show it: a card
+// with the address and its state, a form to replace it, and a test send.
 export function ContactControls({
   ownerId,
   disabled,
@@ -34,6 +36,8 @@ export function ContactControls({
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState("");
+  // The address form is open to replace a recipient the owner already has.
+  const [changing, setChanging] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const live = useRef(true);
@@ -61,22 +65,26 @@ export function ContactControls({
     };
   }, [ownerId, attempt]);
 
+  // Resolves true when the change went through.
   async function run(work: () => Promise<RecipientStatus>, success: string) {
     setBusy(true);
     setError("");
     setNotice("");
     try {
       const next = await work();
-      if (!live.current) return;
+      if (!live.current) return false;
       setStatus(next);
       setNotice(success);
       setEmail("");
+      setChanging(false);
+      return true;
     } catch (failure) {
-      if (!live.current) return;
+      if (!live.current) return false;
       const code = failure instanceof RecipientError ? failure.code : null;
       if (failure instanceof RecipientError && failure.status)
         setStatus(failure.status);
       setError(recipientMessages[code ?? "unavailable"]);
+      return false;
     } finally {
       if (live.current) setBusy(false);
     }
@@ -112,13 +120,24 @@ export function ContactControls({
     recipient?.state === "verified" &&
     account !== null &&
     recipient.email.toLowerCase() === account.toLowerCase();
+  const resend =
+    recipient?.state === "pending" || recipient?.state === "unverified";
+  const editing = !recipient || changing;
+  const pill =
+    recipient?.state === "verified"
+      ? { status: "live" as const, text: "Confirmed" }
+      : recipient?.state === "pending"
+        ? { status: "pending" as const, text: "Check inbox" }
+        : { status: "issue" as const, text: "Not confirmed" };
   return (
     <section
       aria-label="Contact form controls"
       className="section-editor contact-controls"
     >
       <h3 className="section-editor-kicker">Recipient</h3>
-      {!status && !loadFailed && <p>Loading your recipient...</p>}
+      {!status && !loadFailed && (
+        <div className="contact-card contact-card-loading" aria-hidden="true" />
+      )}
       {loadFailed && (
         <div className="draft-unavailable" role="alert">
           <p>{recipientMessages.unavailable}</p>
@@ -134,59 +153,76 @@ export function ContactControls({
           </Button>
         </div>
       )}
-      {status && (
-        <p
-          className="contact-recipient"
-          data-recipient-state={recipient?.state ?? "none"}
+      {status && recipient && (
+        <div
+          className="contact-card contact-recipient"
+          data-recipient-state={recipient.state}
         >
-          {recipient?.state === "verified" && (
-            <>
-              Messages go to <strong>{recipient.email}</strong>. Confirmed.
-            </>
+          <span className="contact-card-mark" aria-hidden="true">
+            <Glyph name="mail" size={18} />
+          </span>
+          <span className="contact-card-body">
+            <span className="wb-visually-hidden">Messages go to </span>
+            <strong className="contact-card-email">{recipient.email}</strong>
+            <StatusPill status={pill.status}>{pill.text}</StatusPill>
+          </span>
+          {!changing && (
+            <Button
+              kind="ghost"
+              size="s"
+              icon="pencil"
+              disabled={disabled || busy}
+              onClick={() => setChanging(true)}
+            >
+              Change
+            </Button>
           )}
-          {recipient?.state === "pending" && (
-            <>
-              We sent a confirmation link to <strong>{recipient.email}</strong>.
-              Open it to confirm. The form can't be published until then.
-            </>
-          )}
-          {recipient?.state === "unverified" && (
-            <>
-              <strong>{recipient.email}</strong> isn't confirmed. Send a new
-              link to confirm it. The form can't be published until then.
-            </>
-          )}
-        </p>
+        </div>
       )}
-      {status && account && !usingAccount && (
+      {status && !recipient && (
+        <div
+          className="contact-card contact-recipient"
+          data-recipient-state="none"
+        >
+          <span className="contact-card-mark" aria-hidden="true">
+            <Glyph name="mail" size={18} />
+          </span>
+          <span className="contact-card-body">
+            <span className="contact-card-empty">No recipient</span>
+            <StatusPill status="issue">Needed to publish</StatusPill>
+          </span>
+        </div>
+      )}
+      {status && recipient && resend && !changing && (
         <Button
           kind="secondary"
-          icon="user"
-          disabled={disabled || busy}
+          icon="mail"
+          className="contact-wide"
+          loading={busy}
+          disabled={disabled}
           onClick={() =>
             run(
-              () => chooseAccountRecipient(ownerId),
-              "Your account email is now the recipient.",
+              () => requestRecipient(ownerId, recipient.email),
+              "Confirmation link sent. Check that inbox.",
             )
           }
         >
-          Use my account email ({account})
+          Send a new link
         </Button>
       )}
-      {status && (
+      {status && editing && (
         <form
           className="contact-recipient-form"
           onSubmit={(event) => {
             event.preventDefault();
-            const value = email.trim() || recipient?.email || "";
             void run(
-              () => requestRecipient(ownerId, value),
+              () => requestRecipient(ownerId, email.trim()),
               "Confirmation link sent. Check that inbox.",
             );
           }}
         >
           <Field
-            label={recipient ? "Use a different address" : "Recipient address"}
+            label={recipient ? "New address" : "Recipient address"}
             lead="mail"
             type="email"
             autoComplete="email"
@@ -195,45 +231,80 @@ export function ContactControls({
             disabled={disabled || busy}
             onChange={(event) => setEmail(event.target.value)}
           />
-          <Button
-            type="submit"
-            kind="primary"
-            disabled={
-              disabled ||
-              busy ||
-              (!email.trim() &&
-                recipient?.state !== "pending" &&
-                recipient?.state !== "unverified")
-            }
-          >
-            {email.trim() || !recipient || recipient.state === "verified"
-              ? "Send confirmation link"
-              : "Send a new link"}
-          </Button>
+          <div className="contact-form-actions">
+            <Button
+              type="submit"
+              kind="primary"
+              loading={busy}
+              disabled={disabled || !email.trim()}
+            >
+              Send confirmation link
+            </Button>
+            {recipient && (
+              <Button
+                kind="ghost"
+                disabled={busy}
+                onClick={() => {
+                  setChanging(false);
+                  setEmail("");
+                }}
+              >
+                Cancel
+              </Button>
+            )}
+          </div>
+          {account && !usingAccount && (
+            <button
+              type="button"
+              className="contact-suggestion"
+              disabled={disabled || busy}
+              onClick={() =>
+                void run(
+                  () => chooseAccountRecipient(ownerId),
+                  "Your account email is now the recipient.",
+                )
+              }
+            >
+              <Glyph name="user" size={16} />
+              <span>
+                Use my account email <strong>{account}</strong>
+              </span>
+            </button>
+          )}
         </form>
       )}
       <p role="status" className="section-editor-status">
-        {busy ? "Working..." : notice}
+        {busy ? "" : notice}
       </p>
-      {error && <p role="alert">{error}</p>}
-      <section aria-label="Message delivery">
+      {error && (
+        <p role="alert" className="contact-error">
+          {error}
+        </p>
+      )}
+      <section aria-label="Message delivery" className="contact-delivery">
         <h3 className="section-editor-kicker">Delivery</h3>
         <Button
           kind="secondary"
           icon="mail"
-          disabled={disabled || testing || recipient?.state !== "verified"}
+          className="contact-wide"
+          loading={testing}
+          disabled={disabled || recipient?.state !== "verified"}
           onClick={() => void sendTest()}
         >
-          Send test message
+          {testing ? "Sending..." : "Send test message"}
         </Button>
         <p
           role="status"
           className="section-editor-status"
           data-test-message-status=""
         >
-          {testing ? "Sending a test message..." : testNotice}
+          {testing ? "" : testNotice}
         </p>
-        {testError && <p role="alert">{testError}</p>}
+        {testError && (
+          <p role="alert" className="contact-error">
+            {testError}
+          </p>
+        )}
         {delivery && delivery.delivering > 0 && (
           <p className="section-editor-status">
             {delivery.delivering === 1
@@ -243,8 +314,8 @@ export function ContactControls({
         )}
         {delivery && delivery.failures.length > 0 && (
           <>
-            <h4>Undelivered messages</h4>
-            <ul aria-label="Undelivered messages">
+            <h4 className="contact-failures-title">Undelivered messages</h4>
+            <ul aria-label="Undelivered messages" className="contact-failures">
               {delivery.failures.map((failure) => (
                 <li
                   key={`${failure.acceptedAt}-${failure.failedAt}`}
