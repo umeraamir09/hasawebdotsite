@@ -12,7 +12,7 @@ The production configs are `apps/web/wrangler.production.jsonc`, `apps/site/wran
 | `hasaweb-site` | `*.hasaweb.site`, including `assets.hasaweb.site` | Published portfolios and their uploads |
 | `hasaweb-jobs` | none (reached through service bindings, queues and cron) | Owner API, publication, email, cleanup |
 
-Storage: one D1 database `hasaweb-weur` (Western Europe), three private R2 buckets (`hasaweb-sites`, `hasaweb-assets`, `hasaweb-draft`) and three queues (`hasaweb-publication`, `hasaweb-contact`, `hasaweb-github`). No bucket is public. `site` serves uploads on `assets.hasaweb.site` after checking the published manifest, which is what makes unpublish and deletion remove them.
+Storage, all in Western Europe (the Workers use Smart Placement to run next to it): one D1 database `hasaweb-weur`, three private R2 buckets (`hasaweb-sites-weur`, `hasaweb-assets-weur`, `hasaweb-draft-weur`) and three queues (`hasaweb-publication`, `hasaweb-contact`, `hasaweb-github`). No bucket is public. `site` serves uploads on `assets.hasaweb.site` after checking the published manifest, which is what makes unpublish and deletion remove them.
 
 ## Free plan limits that matter
 
@@ -68,15 +68,15 @@ pnpm exec wrangler d1 create hasaweb-weur --location=weur
 Always pass `--location`. Without it D1 picks a region on its own, and every query from a far-away Worker pays the round trip (from Lahore, about 200 ms per query to western North America). A database cannot move later; moving means exporting into a new one. The output prints a `database_id`. Paste it in place of `REPLACE_WITH_D1_DATABASE_ID` in all three `wrangler.production.jsonc` files.
 
 ```bash
-pnpm exec wrangler r2 bucket create hasaweb-sites
+pnpm exec wrangler r2 bucket create hasaweb-sites-weur --location weur
 ```
 
 ```bash
-pnpm exec wrangler r2 bucket create hasaweb-assets
+pnpm exec wrangler r2 bucket create hasaweb-assets-weur --location weur
 ```
 
 ```bash
-pnpm exec wrangler r2 bucket create hasaweb-draft
+pnpm exec wrangler r2 bucket create hasaweb-draft-weur --location weur
 ```
 
 ```bash
