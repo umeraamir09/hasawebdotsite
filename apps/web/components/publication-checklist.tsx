@@ -10,6 +10,7 @@ import {
 import { appearanceCatalog } from "@hasaweb/theme";
 import { useEffect, useId, useRef, useState } from "react";
 import { useStore } from "zustand";
+import { track } from "../lib/analytics-client";
 import type { DraftController } from "../lib/draft/controller";
 import { getAt, resolveField } from "../lib/draft/planner";
 import {
@@ -234,6 +235,7 @@ export function PublicationChecklist({
     setCopied(false);
     setOperation(null);
     let notified = false;
+    const republish = live;
     try {
       const next = await publishSavedDraft(
         controller,
@@ -256,22 +258,27 @@ export function PublicationChecklist({
       if (next.kind === "blocked") setResult(next);
       else {
         setOperation(next.operation);
-        if (next.operation.stage === "published")
+        if (next.operation.stage === "published") {
+          track("portfolio_published", { republish });
           setCelebrated(next.operation.revision);
+        }
         if (!notified) onPublished?.();
         void refreshSite();
       }
     } catch (cause) {
-      if (alive.current)
+      if (cause instanceof Error && cause.name === "AbortError") return;
+      const code =
+        cause instanceof DraftFailure || cause instanceof PublishFailure
+          ? cause.code
+          : "publication_unavailable";
+      if (alive.current) {
+        track("publication_failed", { code });
         setError(
-          publicationMessages[
-            cause instanceof DraftFailure || cause instanceof PublishFailure
-              ? cause.code
-              : "publication_unavailable"
-          ] ??
+          publicationMessages[code] ??
             publicationMessages.publication_unavailable ??
             "Retry publication.",
         );
+      }
     } finally {
       publishing.current = null;
       if (alive.current) setPublishingNow(false);

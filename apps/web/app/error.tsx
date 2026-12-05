@@ -1,9 +1,20 @@
 "use client";
 
+import { useEffect } from "react";
 import { RouteMessage } from "../components/route-message";
 import { Button } from "../components/workbench";
+import { captureRouteError } from "../lib/analytics-client";
 
-export default function RouteError({ retry }: { retry: () => void }) {
+export default function RouteError({
+  error,
+  retry,
+}: {
+  error: Error & { digest?: string };
+  retry: () => void;
+}) {
+  useEffect(() => {
+    captureRouteError(error);
+  }, [error]);
   return (
     <RouteMessage
       title="Something went wrong"

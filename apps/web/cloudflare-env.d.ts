@@ -1,6 +1,9 @@
 interface CloudflareEnv {
   APP_ENV: string;
   APP_ORIGIN?: string;
+  // Public PostHog project key. Missing or blank turns analytics off.
+  POSTHOG_KEY?: string;
+  POSTHOG_HOST?: string;
   // Phase 42E owner-entry activation gate; see lib/owner-entry-gate.ts.
   OWNER_ENTRY_ACTIVATION?: string;
   GITHUB_CLIENT_ID?: string;

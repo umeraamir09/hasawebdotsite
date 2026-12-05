@@ -19,6 +19,7 @@
     "APP_ENV": "production",
     "APP_ORIGIN": "https://hasaweb.site",
     "ASSET_ORIGIN": "https://assets.hasaweb.site",
+    "POSTHOG_HOST": "https://eu.i.posthog.com",
     "EMAIL_FROM": "hello@hasaweb.site",
     "CLOUDFLARE_ZONE_ID": "86935ec740f2f63695422cc388bbb0bd",
     // The queue consumer routes batches by queue name.

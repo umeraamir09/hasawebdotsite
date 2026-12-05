@@ -1,0 +1,68 @@
+.analytics-feedback {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: min(320px, calc(100vw - 32px));
+  font:
+    16px / 1.4 "DM Sans",
+    sans-serif;
+  color: var(--text-primary, #20241e);
+}
+
+.analytics-feedback-toggle,
+.analytics-feedback-panel button {
+  border: 1px solid var(--border-control, #7a856e);
+  border-radius: 999px;
+  background: var(--bg-raised, #fcfdf9);
+  color: inherit;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.analytics-feedback-panel {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border-control, #7a856e);
+  border-radius: 12px;
+  background: var(--bg-raised, #fcfdf9);
+  box-shadow: 0 8px 24px rgb(32 36 30 / 12%);
+}
+
+.analytics-feedback-panel p {
+  margin: 0 0 8px;
+}
+
+.analytics-feedback-panel textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 8px;
+  padding: 8px;
+  border: 1px solid var(--border-control, #7a856e);
+  border-radius: 8px;
+  background: var(--bg-page, #f7f8f5);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+.analytics-feedback-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.analytics-feedback-actions a {
+  color: inherit;
+}
+
+.analytics-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

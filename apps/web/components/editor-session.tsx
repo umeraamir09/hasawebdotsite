@@ -797,6 +797,7 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
   return (
     <main
       className="workbench owner-editor"
+      data-ph-mask=""
       data-layout={compact ? "compact" : "wide"}
       data-editor-scope={controller.scopeKey}
     >

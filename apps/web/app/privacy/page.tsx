@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AnalyticsChoice } from "../../components/analytics-choice";
 import { LEGAL_CONTACT, LegalPage } from "../../components/landing/legal-page";
 import "../../components/pixel/pixel.css";
 import "../landing.css";
@@ -17,8 +18,9 @@ export default function PrivacyPage() {
       <p>
         hasaweb.site is a free portfolio builder. This page explains what we
         collect when you sign in, build a portfolio or visit one, what we do
-        with it, and how to delete it. We don&apos;t sell personal data, show
-        ads or run visitor analytics.
+        with it, and how to delete it. We don&apos;t sell personal data or show
+        ads. Published portfolios have no analytics. The hasaweb.site marketing
+        pages and the signed-in app use the product analytics described below.
       </p>
 
       <h2>When you join the waitlist</h2>
@@ -88,11 +90,59 @@ export default function PrivacyPage() {
         visitor&apos;s light or dark mode choice is saved in their own browser.
       </p>
 
+      <h2>Product analytics</h2>
+      <p>
+        On hasaweb.site itself (the marketing pages, sign-in, the setup guide
+        and the editor) we use PostHog, hosted in the EU, to see how the product
+        is used and what breaks. A published portfolio at username.hasaweb.site
+        is not part of this. It still sets no cookies and loads no trackers.
+      </p>
+      <p>On hasaweb.site we record:</p>
+      <ul>
+        <li>
+          Page views, the referring site, and campaign parameters from the
+          address you opened (utm_source, utm_medium and utm_campaign). The
+          referrer is kept without its query string.
+        </li>
+        <li>
+          Country and city. PostHog derives them from the connection address and
+          then discards that address. We do not store the IP address.
+        </li>
+        <li>
+          Product actions such as signing up, signing in, finishing setup,
+          publishing, unpublishing, and uploading or downloading a resume. The
+          event names the action. It does not include portfolio text, the resume
+          file, or your email address.
+        </li>
+        <li>Page load timing, and product actions that fail.</li>
+        <li>JavaScript errors and Worker errors, with a stack trace.</li>
+        <li>
+          A session recording used to debug problems. Text you type, file names
+          and the portfolio preview are masked or left out.
+        </li>
+        <li>
+          Feedback you send with the Feedback button. The note is whatever you
+          type. Please don&apos;t include your resume or personal details. We
+          read it in PostHog and can&apos;t reply from there.
+        </li>
+      </ul>
+      <p>
+        If you are signed in, events use your account&apos;s internal id. We do
+        not send your name, email address or portfolio text. A browser that
+        sends Do Not Track is left out. You can also turn product analytics off
+        for this browser. That choice stays in this browser.
+      </p>
+      <AnalyticsChoice />
+
       <h2>Service providers</h2>
       <ul>
         <li>
           Cloudflare runs our servers, database and file storage, the Turnstile
           check and the delivery network.
+        </li>
+        <li>
+          PostHog processes the product analytics above. It does not receive
+          published-portfolio traffic.
         </li>
         <li>Resend sends our emails.</li>
         <li>GitHub and Google provide sign-in.</li>

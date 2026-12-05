@@ -180,6 +180,33 @@ resend.com, Domains, Add domain `hasaweb.site`. Resend shows DNS records (on `se
 
 Cloudflare dashboard, Turnstile, Add widget. Name `hasaweb contact`, hostname `hasaweb.site` (it covers every subdomain), mode **Managed**. Copy the site key into the site config and keep the secret key for `TURNSTILE_SECRET`.
 
+### PostHog
+
+Optional. Product analytics stays off until this is set, including in local development. Create a PostHog account at [https://eu.posthog.com/signup](https://eu.posthog.com/signup) and choose the **EU** region, so it matches `POSTHOG_HOST` in the Worker configs. Do not add a payment card. On the free plan, ingestion stops at the monthly allowance instead of charging. One project is enough.
+
+In the project, copy the project API key (it starts with `phc_`). That key is public in the browser. It is still stored as a Worker secret so it is not committed.
+
+From each app directory, with the production config:
+
+```bash
+cd apps/web && pnpm exec wrangler secret put POSTHOG_KEY --config wrangler.production.jsonc
+cd ../site && pnpm exec wrangler secret put POSTHOG_KEY --config wrangler.production.jsonc
+cd ../jobs && pnpm exec wrangler secret put POSTHOG_KEY --config wrangler.production.jsonc
+```
+
+Paste the same `phc_` key each time. Web uses it for the browser and for sign-up. Site and jobs use it for Worker exceptions only. Leave it unset on any Worker you do not want to report.
+
+In the PostHog project settings, confirm these and then deploy nothing else:
+
+- **Discard client IP data** is on. GeoIP still fills country and city.
+- **Record user sessions** is on. The SDK already masks inputs, the editor, the setup guide and the portfolio preview. The first 5,000 recordings a month are free, then recording stops on the free plan.
+- Exception autocapture can stay off in the project. The app turns it on in code.
+- Web vitals can stay off in the project. The app turns them on in code.
+
+The browser shows a Feedback button once the web key is set. Responses are `feedback_submitted` events. To add a question without a code change, open Surveys, New survey, and choose a popover rather than a second feedback button. The first 1,500 responses a month are free.
+
+A US project needs `"POSTHOG_HOST": "https://us.i.posthog.com"` in all three production `vars` blocks. The default in the repo is the EU host.
+
 ### Cache purge token
 
 Cloudflare dashboard, My Profile, API Tokens, Create Token, Create Custom Token. Permissions: Zone, Cache Purge, Purge. Zone resources: Include, Specific zone, `hasaweb.site`. Nothing else. jobs uses it to purge both hosts after unpublish, suspension and account deletion. Free zones may purge by host at 5 requests a minute, which is enough for beta traffic.

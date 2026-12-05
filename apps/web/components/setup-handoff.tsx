@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { track } from "../lib/analytics-client";
 import type { RecoveryCoordinator } from "../lib/draft/recovery-coordinator";
 import { Button } from "./workbench";
 import "./setup-handoff.css";
@@ -28,12 +29,15 @@ export function SetupHandoff({
     setMessage("");
     try {
       const entered = await recovery.handoff(send);
-      if (entered.result.kind === "editor") onEntered(entered);
-      else if (entered.result.kind === "required")
+      if (entered.result.kind === "editor") {
+        track("setup_completed");
+        onEntered(entered);
+      } else if (entered.result.kind === "required")
         setMessage(
           `Complete ${entered.result.issues.join(", ")} before opening the editor.`,
         );
     } catch {
+      track("setup_failed");
       setMessage(
         "We couldn't open the editor. Your input remains available. Check required fields and saved changes, then retry.",
       );
