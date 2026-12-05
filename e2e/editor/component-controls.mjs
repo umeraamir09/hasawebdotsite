@@ -487,6 +487,14 @@ export async function checkComponentControls({
       await resize(page, { width: 1500, height: 1000 });
     },
   );
+  // A dialog moves focus into itself after it mounts. Escape and Tab only
+  // reach it once that has happened, which a slow runner can delay.
+  const dialogHasFocus = (page) =>
+    page.waitForFunction(() =>
+      document
+        .querySelector('[role="dialog"]')
+        ?.contains(document.activeElement),
+    );
   await run(
     "keyboard shortcuts switch panels, open Add section and the shortcuts list, move the section and go back",
     async () => {
@@ -512,6 +520,7 @@ export async function checkComponentControls({
         exact: true,
       });
       await gallery.waitFor();
+      await dialogHasFocus(page);
       await page.keyboard.press("Escape");
       await gallery.waitFor({ state: "hidden" });
       await page.keyboard.press("Control+/");
@@ -520,6 +529,7 @@ export async function checkComponentControls({
         exact: true,
       });
       await keys.waitFor();
+      await dialogHasFocus(page);
       await page.keyboard.press("Control+2");
       assert.equal(await region("Style").count(), 0, "dialogs keep their keys");
       await page.keyboard.press("Escape");
