@@ -95,7 +95,13 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch();
 const geometry = {};
 try {
-  for (const decoration of ["cat", "hands", "blue-roses", "ghost"]) {
+  for (const decoration of [
+    "cat",
+    "hands",
+    "blue-roses",
+    "ghost",
+    "straw-hat",
+  ]) {
     const tab = await browser.newPage({
       viewport: { width: 900, height: 900 },
       deviceScaleFactor: 3,
@@ -128,7 +134,7 @@ try {
         await Promise.all(
           [
             ...document.querySelectorAll(
-              ".pf-avatar-roses img, .pf-avatar-ghost img",
+              ".pf-avatar-roses img, .pf-avatar-ghost img, .pf-avatar-strawHat img",
             ),
           ].map((img) => img.decode()),
         );
@@ -146,6 +152,7 @@ try {
             hands: ".pf-avatar-decoration",
             "blue-roses": ".pf-avatar-roses",
             ghost: ".pf-avatar-ghost",
+            "straw-hat": ".pf-avatar-strawHat",
           }[decoration],
         );
         let [left, top, right, bottom] = [

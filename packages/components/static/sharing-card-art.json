@@ -38,5 +38,15 @@
     "y": -79,
     "width": 158,
     "height": 158
+  },
+  "straw-hat": {
+    "file": "sharing-card-straw-hat.png",
+    "path": "/portfolio-platform/e106c58089dc05b1-sharing-card-straw-hat.png",
+    "sha256": "e106c58089dc05b15194dba6efcf0299f44532346fc7552a1a66771b6345dbde",
+    "portraitSize": 112,
+    "x": -79,
+    "y": -79,
+    "width": 158,
+    "height": 158
   }
 }

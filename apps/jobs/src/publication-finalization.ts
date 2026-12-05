@@ -45,11 +45,12 @@ const platformFile = z.strictObject({
     "cat",
     "blue-roses",
     "ghost",
+    "straw-hat",
     "resume",
   ]),
 });
 const packSchema = z.strictObject({
-  files: z.array(platformFile).min(3).max(10),
+  files: z.array(platformFile).min(3).max(11),
 });
 const receiptSchema = z.strictObject({
   bucket: z.enum(["sites", "assets"]),
@@ -263,6 +264,7 @@ export async function finalizePublication(
           (file.role !== "blue-roses" ||
             selected?.decoration === "blue-roses") &&
           (file.role !== "ghost" || selected?.decoration === "ghost") &&
+          (file.role !== "straw-hat" || selected?.decoration === "straw-hat") &&
           (file.role !== "font" ||
             (font !== undefined && file.path.endsWith(`-${font}`))) &&
           (file.role !== "resume" || selected?.resume === 1),

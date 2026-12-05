@@ -290,7 +290,7 @@ Provider and deployment evidence is still needed for launch. The numeric setting
 
 | Choice | Required test input or evidence |
 | --- | --- |
-| Theme, font, and decoration catalog | Use the six theme IDs and twelve palettes, three curated fonts, Ginger cat, Hands, Blue roses and Ghost assets/geometry/playback policy, and draft defaults from the [catalog](appearance-catalog.md). Test every supported choice and reduced motion. |
+| Theme, font, and decoration catalog | Use the six theme IDs and twelve palettes, three curated fonts, Ginger cat, Hands, Blue roses, Ghost and Straw hat assets/geometry/playback policy, and draft defaults from the [catalog](appearance-catalog.md). Test every supported choice and reduced motion. |
 | Provider configuration | Test accounts for GitHub and Google, verified/shared/missing/unverified email cases, and private-contribution authorization. |
 | GitHub refresh and revocation handling | Use the confirmed six-hour on-visit TTL and daily private-activity sweep. Verify external revocation on the next refresh/sweep and explicit withdrawal immediately, without Publish. |
 | Delivery retries and submission limits | Use the confirmed thresholds in [architecture](architecture.md#contact-form-phases-4345), UTC budgets and five-attempt, 24-hour retry schedule. Test boundaries, exhaustion and longer provider retry delays within that deadline. |
