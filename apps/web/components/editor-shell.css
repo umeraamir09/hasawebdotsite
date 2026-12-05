@@ -160,7 +160,17 @@ html:has(.owner-editor) body {
 /* The open sheet covers the row under the top bar, so the state shows at
    the top of the sheet instead. */
 .editor-panel .editor-save-strip {
-  padding: 0;
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  align-items: center;
+  height: 36px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  background: var(--wb-bg-panel);
+}
+.owner-editor[data-layout="compact"] .editor-panel .editor-panel-header {
+  top: 36px;
 }
 .editor-open-preview {
   text-decoration: none;

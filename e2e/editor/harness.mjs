@@ -848,7 +848,7 @@ export async function createEditorHarness({
             ? route.abort()
             : route.continue(),
         );
-        await page.getByLabel("Name", { exact: true }).fill("Phone sheet");
+        await page.getByLabel("Role 1", { exact: true }).fill("Phone sheet");
         await sheetPill.filter({ hasText: /^Couldn't save$/ }).waitFor();
         assert.equal(
           await saveOnTop(".editor-panel .editor-save-strip .wb-status"),
