@@ -5,6 +5,7 @@ import {
   Area,
   Button,
   Chip,
+  ColorPicker,
   Dialog,
   Field,
   FilterChip,
@@ -38,6 +39,7 @@ function Board({ scheme }: { scheme: "light" | "dark" }) {
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [filter, setFilter] = useState("All");
   const [selected, setSelected] = useState("Projects");
+  const [color, setColor] = useState("#285acb");
   const [skills, setSkills] = useState(["TypeScript", "Figma"]);
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -178,6 +180,7 @@ function Board({ scheme }: { scheme: "light" | "dark" }) {
             Publish
           </Button>
         </Popover>
+        <ColorPicker label="Pick a color" value={color} onChange={setColor} />
         <Menu
           label="Section actions"
           align="start"

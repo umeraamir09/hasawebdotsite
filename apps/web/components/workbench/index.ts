@@ -1,3 +1,4 @@
+export { ColorPicker } from "./color-picker";
 export {
   Button,
   Chip,
