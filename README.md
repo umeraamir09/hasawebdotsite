@@ -1,6 +1,111 @@
-# hasaweb.site
+<p align="center">
+  <img src="apps/web/app/icon.png" width="112" alt="hasaweb.site house icon">
+</p>
 
-A free, component-based portfolio builder: owners fill a guided setup and an editor, then publish to `username.hasaweb.site`. Next.js on OpenNext plus three Cloudflare Workers, D1, R2 and Better Auth.
+<h1 align="center">hasaweb.site</h1>
+
+<p align="center">
+  A free portfolio builder for developers. Fill in a short setup guide, arrange your sections in the editor, and publish at <code>username.hasaweb.site</code>. No code, no hosting, no domain to buy.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-16.3.8-20241e?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16.3.8">
+  <img src="https://img.shields.io/badge/Cloudflare_Workers-3_Workers-20241e?style=flat-square&logo=cloudflareworkers&logoColor=f38020" alt="Cloudflare Workers">
+  <img src="https://img.shields.io/badge/D1_+_R2-storage-20241e?style=flat-square&logo=cloudflare&logoColor=f38020" alt="Cloudflare D1 and R2">
+  <img src="https://img.shields.io/badge/Better_Auth-GitHub_+_Google-20241e?style=flat-square" alt="Better Auth with GitHub and Google sign-in">
+  <img src="https://img.shields.io/badge/pnpm-12.11.2-20241e?style=flat-square&logo=pnpm&logoColor=f69220" alt="pnpm 12.11.2">
+</p>
+
+<p align="center">
+  <img src="apps/web/public/landing/town/x_hero.webp" alt="Pixel art town of small houses with mailboxes, a winding path and purple mountains" width="100%">
+</p>
+
+<p align="center">
+  <a href="docs/product.md">Product</a> ·
+  <a href="docs/roadmap.md">Roadmap</a> ·
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="docs/appearance-catalog.md">Appearance catalog</a> ·
+  <a href="AGENTS.md">Working in this repo</a>
+</p>
+
+## What an owner gets
+
+<table>
+  <tr>
+    <td width="72" align="center"><img src="apps/web/public/landing/town/s_signpost.webp" width="56" alt=""></td>
+    <td><b>A guided setup.</b> Address, profile and links are required. Skills, projects and GitHub activity are optional and can be skipped. The first editor view uses the content you just entered.</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="apps/web/public/landing/town/s_house.webp" width="56" alt=""></td>
+    <td><b>Your own subdomain.</b> Pick an address during setup. It is reserved for you and claimed when you first publish at <code>username.hasaweb.site</code>.</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="apps/web/public/landing/town/s_briefcase.webp" width="56" alt=""></td>
+    <td><b>Sections you can reorder.</b> A profile card at the top, then components you add, remove, configure and drag into order. Projects can link to their own case study page.</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="apps/web/public/landing/town/s_resume.webp" width="56" alt=""></td>
+    <td><b>A resume page</b> published next to the portfolio.</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="apps/web/public/landing/town/s_palette.webp" width="56" alt=""></td>
+    <td><b>Appearance.</b> Six preset themes, one custom color that generates matching light and dark palettes, three fonts, your own banner and avatar, and animated avatar decorations.</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="apps/web/public/landing/town/s_envelope.webp" width="56" alt=""></td>
+    <td><b>A contact form</b> that delivers visitor messages to your confirmed email.</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="apps/web/public/landing/town/s_sparkles.webp" width="56" alt=""></td>
+    <td><b>Drafts stay private.</b> Edits save as a draft. Visitors see the last version you published until you press Publish again.</td>
+  </tr>
+</table>
+
+## Themes
+
+Each theme has a light and a dark mode. Visitors can switch between them unless the owner turns the toggle off.
+
+| Theme | Light | Dark |
+| --- | --- | --- |
+| Leaf | ![#f7f8f5](https://img.shields.io/badge/-f7f8f5-f7f8f5?style=flat-square) ![#20241e](https://img.shields.io/badge/-20241e-20241e?style=flat-square) ![#bdeb70](https://img.shields.io/badge/-bdeb70-bdeb70?style=flat-square) | ![#171c16](https://img.shields.io/badge/-171c16-171c16?style=flat-square) ![#eef3e9](https://img.shields.io/badge/-eef3e9-eef3e9?style=flat-square) ![#bdeb70](https://img.shields.io/badge/-bdeb70-bdeb70?style=flat-square) |
+| Violet | ![#eadcfa](https://img.shields.io/badge/-eadcfa-eadcfa?style=flat-square) ![#7934ad](https://img.shields.io/badge/-7934ad-7934ad?style=flat-square) | ![#2d1a3d](https://img.shields.io/badge/-2d1a3d-2d1a3d?style=flat-square) ![#d19af4](https://img.shields.io/badge/-d19af4-d19af4?style=flat-square) |
+| Clay | ![#fff0d6](https://img.shields.io/badge/-fff0d6-fff0d6?style=flat-square) ![#c83b20](https://img.shields.io/badge/-c83b20-c83b20?style=flat-square) | ![#34211b](https://img.shields.io/badge/-34211b-34211b?style=flat-square) ![#ffa56b](https://img.shields.io/badge/-ffa56b-ffa56b?style=flat-square) |
+| Matcha | ![#f9f9e6](https://img.shields.io/badge/-f9f9e6-f9f9e6?style=flat-square) ![#6b770e](https://img.shields.io/badge/-6b770e-6b770e?style=flat-square) | ![#171d10](https://img.shields.io/badge/-171d10-171d10?style=flat-square) ![#bdca6a](https://img.shields.io/badge/-bdca6a-bdca6a?style=flat-square) |
+| Strawberry | ![#fff5e0](https://img.shields.io/badge/-fff5e0-fff5e0?style=flat-square) ![#b10a09](https://img.shields.io/badge/-b10a09-b10a09?style=flat-square) | ![#281315](https://img.shields.io/badge/-281315-281315?style=flat-square) ![#f5b8a6](https://img.shields.io/badge/-f5b8a6-f5b8a6?style=flat-square) |
+| Coffee | ![#faf5ea](https://img.shields.io/badge/-faf5ea-faf5ea?style=flat-square) ![#6d3b17](https://img.shields.io/badge/-6d3b17-6d3b17?style=flat-square) | ![#1c100b](https://img.shields.io/badge/-1c100b-1c100b?style=flat-square) ![#e7b272](https://img.shields.io/badge/-e7b272-e7b272?style=flat-square) |
+
+Fonts are DM Sans, Manrope and Lora. The [appearance catalog](docs/appearance-catalog.md) lists every token, font and decoration.
+
+## Avatar decorations
+
+<table>
+  <tr>
+    <td align="center"><img src="packages/components/static/sharing-card-cat.png" height="96" alt="Ginger cat decoration"><br><sub>Ginger cat</sub></td>
+    <td align="center"><img src="packages/components/static/sharing-card-hands.png" height="96" alt="Hands decoration"><br><sub>Hands</sub></td>
+    <td align="center"><img src="packages/components/static/sharing-card-blue-roses.png" height="96" alt="Blue roses decoration"><br><sub>Blue roses</sub></td>
+    <td align="center"><img src="packages/components/static/sharing-card-ghost.png" height="96" alt="Ghost decoration"><br><sub>Ghost</sub></td>
+    <td align="center"><img src="packages/components/static/sharing-card-strawberry-bunny.png" height="96" alt="Strawberry bunny decoration"><br><sub>Strawberry bunny</sub></td>
+    <td align="center"><img src="packages/components/static/sharing-card-straw-hat.png" height="96" alt="Straw hat decoration"><br><sub>Straw hat</sub></td>
+  </tr>
+</table>
+
+Each decoration sits over the portrait and plays on a loop. With reduced motion turned on, visitors see a still frame.
+
+## How it runs
+
+| Worker | Job |
+| --- | --- |
+| `apps/web` | Next.js on OpenNext: sign-in, the setup guide, the editor and previews |
+| `apps/site` | Serves published portfolios on `*.hasaweb.site` |
+| `apps/jobs` | Owner API, publication, queues and cron |
+
+Data lives in D1, uploads in R2, and sign-in uses Better Auth with GitHub and Google. The [architecture doc](docs/architecture.md) covers the contracts between them.
+
+<p align="center">
+  <img src="apps/web/public/landing/town/x_street.webp" alt="A row of six colorful pixel art houses with mailboxes and picket fences" width="100%">
+</p>
+
+# Development
 
 Start with [AGENTS.md](AGENTS.md) for how work is done here, and [docs/roadmap.md](docs/roadmap.md) for what is left.
 
