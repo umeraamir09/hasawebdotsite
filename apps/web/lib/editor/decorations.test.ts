@@ -30,6 +30,7 @@ describe("decoration gallery", () => {
       { id: "blue-roses", name: "Blue roses" },
       { id: "ghost", name: "Ghost" },
       { id: "strawberry-bunny", name: "Strawberry bunny" },
+      { id: "straw-hat", name: "Straw hat" },
     ]);
   });
 

@@ -23,6 +23,7 @@ describe("avatar decoration and Face Reveal draft changes", () => {
       "blue-roses",
       "ghost",
       "strawberry-bunny",
+      "straw-hat",
     ]);
   });
   it("selects, changes and removes a decoration by omitting the key", () => {

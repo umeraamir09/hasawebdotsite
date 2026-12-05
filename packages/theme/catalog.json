@@ -413,6 +413,23 @@
       "durationMs": 3250,
       "reviewPath": "/catalog/avatar-decorations#strawberry-bunny",
       "source": "Original hasaweb.site art: generated strawberry frame and two bunny poses in one WebP"
+    },
+    {
+      "id": "straw-hat",
+      "name": "Straw hat",
+      "implementation": "webp-svg-css",
+      "component": "PortfolioAvatar",
+      "variant": "straw-hat",
+      "asset": "apps/web/public/assets/avatar-straw-hat.webp",
+      "publicPath": "/assets/avatar-straw-hat.webp",
+      "sha256": "ec2c2bdb7632811882fe2e61fd6f4e92280910808a723fdbcafdb7c1d2cccbcb",
+      "width": 528,
+      "height": 1056,
+      "componentAsset": "packages/components/src/straw-hat.tsx",
+      "styleAsset": "packages/components/src/straw-hat.css",
+      "durationMs": 3840,
+      "reviewPath": "/catalog/avatar-decorations#straw-hat",
+      "source": "Original hasaweb.site art: generated straw and rain hats, inline SVG strap and rain"
     }
   ],
   "decorationPlayback": {

@@ -101,6 +101,7 @@ try {
     "blue-roses",
     "ghost",
     "strawberry-bunny",
+    "straw-hat",
   ]) {
     const tab = await browser.newPage({
       viewport: { width: 900, height: 900 },
@@ -134,7 +135,7 @@ try {
         await Promise.all(
           [
             ...document.querySelectorAll(
-              ".pf-avatar-roses img, .pf-avatar-ghost img, .pf-avatar-bunny img",
+              ".pf-avatar-roses img, .pf-avatar-ghost img, .pf-avatar-bunny img, .pf-avatar-strawHat img",
             ),
           ].map((img) => img.decode()),
         );
@@ -153,6 +154,7 @@ try {
             "blue-roses": ".pf-avatar-roses",
             ghost: ".pf-avatar-ghost",
             "strawberry-bunny": ".pf-avatar-bunny",
+            "straw-hat": ".pf-avatar-strawHat",
           }[decoration],
         );
         let [left, top, right, bottom] = [

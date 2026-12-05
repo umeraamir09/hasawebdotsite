@@ -514,6 +514,36 @@ describe("safe output and bounded serialization", () => {
       ),
     ).toContain('data-playback="paused"');
   });
+  it("draws the straw hat as decorative platform art over the portrait", () => {
+    const html = renderToStaticMarkup(
+      <PortfolioAvatar asset={{ state: "missing" }} decoration="straw-hat" />,
+    );
+    expect(html).toContain('data-decoration="straw-hat"');
+    // One image holds both hats; each pose draws it once.
+    const frame =
+      /src="\/portfolio-platform\/[a-f0-9]{16}-avatar-straw-hat\.webp"/g;
+    expect(html).toMatch(
+      /<div class="pf-avatar-strawHat" aria-hidden="true"><div class="pf-avatar-strawHatShade"><\/div><svg class="pf-avatar-strawHatStrap"/,
+    );
+    expect(html.match(frame)).toHaveLength(2);
+    expect(html).toContain('<div class="pf-avatar-strawHatSun">');
+    expect(html).toContain('<div class="pf-avatar-strawHatStorm">');
+    expect(html).toContain('class="pf-avatar-strawHatRain"');
+    // Published pages allow no inline styles, and the frame is not hoisted
+    // into an image preload.
+    expect(html).not.toContain("style=");
+    expect(html).not.toContain("<link");
+    expect(html).not.toContain("data-playback");
+    expect(
+      renderToStaticMarkup(
+        <PortfolioAvatar
+          asset={{ state: "missing" }}
+          decoration="straw-hat"
+          still
+        />,
+      ),
+    ).toContain('data-playback="paused"');
+  });
   it("renders Face Reveal as one button over both owner images, starting on the avatar", () => {
     const avatar = {
       state: "ready",
@@ -558,6 +588,7 @@ describe("safe output and bounded serialization", () => {
               "blue-roses": "pf-avatar-roses",
               ghost: "pf-avatar-ghost",
               "strawberry-bunny": "pf-avatar-bunny",
+              "straw-hat": "pf-avatar-strawHat",
             }[decoration],
           ),
         );
@@ -660,6 +691,7 @@ describe("safe output and bounded serialization", () => {
       "blue-roses",
       "ghost",
       "strawberry-bunny",
+      "straw-hat",
     ] as const) {
       source.profile.decorationId = id;
       const { profile } = projectPortfolio(source, options);

@@ -3,6 +3,7 @@ import { AssetImage } from "./asset";
 import { BlueRosesDecoration } from "./blue-roses";
 import { GhostDecoration } from "./ghost";
 import type { DisplayAsset } from "./model";
+import { StrawHatDecoration } from "./straw-hat";
 import { StrawberryBunnyDecoration } from "./strawberry-bunny";
 
 type HandPose = "curled" | "palm" | "nails";
@@ -98,9 +99,9 @@ function DecorationHand({ side }: { side: "left" | "right" }) {
 // both owner images and the product labels; the shared platform script
 // (site.ts) toggles it. Decorations play without a pause control; reduced
 // motion shows their stills. `still` always draws the still, as the editor's
-// decoration gallery shows it. Blue roses, the ghost and the strawberry bunny
-// are platform art (blue-roses.tsx, ghost.tsx, strawberry-bunny.tsx), not part
-// of the imported source.
+// decoration gallery shows it. Blue roses, the ghost, the strawberry bunny and
+// the straw hat are platform art (blue-roses.tsx, ghost.tsx,
+// strawberry-bunny.tsx, straw-hat.tsx), not part of the imported source.
 export function PortfolioAvatar({
   asset,
   decoration = "none",
@@ -114,7 +115,8 @@ export function PortfolioAvatar({
     | "hands"
     | "blue-roses"
     | "ghost"
-    | "strawberry-bunny";
+    | "strawberry-bunny"
+    | "straw-hat";
   faceReveal?: DisplayAsset | undefined;
   still?: boolean;
 }) {
@@ -237,6 +239,9 @@ export function PortfolioAvatar({
           )}
           {decoration === "strawberry-bunny" && (
             <StrawberryBunnyDecoration art="/portfolio-platform/6895474d1abc91fe-avatar-strawberry-bunny.webp" />
+          )}
+          {decoration === "straw-hat" && (
+            <StrawHatDecoration frame="/portfolio-platform/ec2c2bdb76328118-avatar-straw-hat.webp" />
           )}
         </div>
       </div>
