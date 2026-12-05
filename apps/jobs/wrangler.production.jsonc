@@ -11,8 +11,10 @@
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true },
-  // Run next to D1 and R2 in Western Europe instead of next to the visitor.
-  "placement": { "mode": "smart" },
+  // Run the fetch handler next to D1 (served from London) and the weur R2
+  // buckets. Queue and cron handlers are never placed, so publication queue
+  // messages call this Worker's fetch handler through PUBLICATION_RUNNER.
+  "placement": { "region": "aws:eu-west-2" },
   "vars": {
     "APP_ENV": "production",
     "APP_ORIGIN": "https://hasaweb.site",
@@ -74,6 +76,7 @@
   // hasaweb-web exists, comment this block out, deploy, deploy web, then
   // restore it and deploy jobs again (docs/deploy.md, step 9).
   "services": [
+    { "binding": "PUBLICATION_RUNNER", "service": "hasaweb-jobs" },
     {
       "binding": "PRIVATE_SOURCE",
       "service": "hasaweb-web",
