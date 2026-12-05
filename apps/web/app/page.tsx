@@ -749,6 +749,11 @@ function Home() {
               <LandingFooterAccount />
               <a href={EXAMPLE_URL}>live example</a>
             </div>
+            <div>
+              <p>legal</p>
+              <Link href="/privacy">privacy</Link>
+              <Link href="/terms">terms</Link>
+            </div>
           </nav>
         </div>
         <p className="landing-footer-note">
