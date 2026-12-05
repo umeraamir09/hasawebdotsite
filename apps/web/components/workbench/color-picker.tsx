@@ -129,7 +129,7 @@ export function ColorPicker({
   }
 
   function onAreaKey(event: KeyboardEvent) {
-    if (disabled) return;
+    if (disabled || event.altKey || event.ctrlKey || event.metaKey) return;
     const step = event.shiftKey ? 0.1 : 0.01;
     const moves: Record<string, Partial<Hsv>> = {
       ArrowLeft: { s: hsv.s - step },
@@ -148,7 +148,7 @@ export function ColorPicker({
     stepTo({ h: hsv.h, s: percent(next.s), v: percent(next.v) });
   }
   function onHueKey(event: KeyboardEvent) {
-    if (disabled) return;
+    if (disabled || event.altKey || event.ctrlKey || event.metaKey) return;
     const step = event.shiftKey ? 10 : 1;
     const hues: Record<string, number> = {
       ArrowLeft: hsv.h - step,
@@ -187,7 +187,7 @@ export function ColorPicker({
           style={{ "--color": shown } as CSSProperties}
         >
           <span className="wb-color-trigger-swatch" aria-hidden="true" />
-          <span className="wb-visually-hidden">{label}</span>
+          <span className="wb-visually-hidden">{`${label} `}</span>
           <span className="wb-color-trigger-hex">{shown.toUpperCase()}</span>
         </button>
       )}

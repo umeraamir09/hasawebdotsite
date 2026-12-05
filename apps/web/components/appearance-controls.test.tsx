@@ -102,7 +102,7 @@ describe("Style panel", () => {
     const trigger = host.querySelector<HTMLButtonElement>(
       "button[aria-haspopup=dialog]",
     );
-    expect(trigger?.textContent).toBe("Pick a color#7934AD");
+    expect(trigger?.textContent).toBe("Pick a color #7934AD");
     act(() => trigger?.click());
     const hex = host.querySelector<HTMLInputElement>(
       "input[aria-label='Hex color']",

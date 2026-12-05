@@ -102,7 +102,7 @@ const pointer = (element: HTMLElement, type: string, x: number, y: number) => {
 describe("ColorPicker", () => {
   it("opens on the area with both axes and the hue announced", () => {
     const { trigger, slider } = render("#ff0000");
-    expect(trigger.textContent).toBe("Pick a color#FF0000");
+    expect(trigger.textContent).toBe("Pick a color #FF0000");
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     expect(document.activeElement).toBe(slider("Color"));
     expect(slider("Color").getAttribute("aria-valuetext")).toBe(
