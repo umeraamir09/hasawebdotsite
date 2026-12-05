@@ -99,6 +99,11 @@ describe("Style panel", () => {
     expect(radio("custom")?.checked).toBe(true);
     expect(radio("violet")?.checked).toBe(false);
 
+    const trigger = host.querySelector<HTMLButtonElement>(
+      "button[aria-haspopup=dialog]",
+    );
+    expect(trigger?.textContent).toBe("Pick a color #7934AD");
+    act(() => trigger?.click());
     const hex = host.querySelector<HTMLInputElement>(
       "input[aria-label='Hex color']",
     );
