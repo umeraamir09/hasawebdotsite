@@ -13,9 +13,10 @@ export function DraftUnavailable({
 }: {
   controller: DraftController;
 }) {
-  const { status } = useStore(controller.store);
+  const { status, error } = useStore(controller.store);
   const [busy, setBusy] = useState(false);
-  if (status === "loading") return <p role="status">Opening your draft...</p>;
+  if (status === "loading" && !error)
+    return <p role="status">Opening your draft...</p>;
   return (
     <div className="draft-unavailable" role="alert">
       <p>Couldn't open your draft.</p>

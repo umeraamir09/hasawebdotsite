@@ -154,6 +154,11 @@ html:has(.owner-editor) body {
   justify-content: flex-end;
   padding: 0 12px 4px;
 }
+/* The open sheet covers the row under the top bar, so the state shows at
+   the top of the sheet instead. */
+.editor-panel .editor-save-strip {
+  padding: 0;
+}
 .editor-open-preview {
   text-decoration: none;
 }

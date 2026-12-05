@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useStore } from "zustand";
 import type { DraftController } from "../lib/draft/controller";
-import { draftStatusLabels } from "../lib/draft/status-labels";
+import { canRetrySave, draftStatusLabels } from "../lib/draft/status-labels";
 import {
   matchesValidationJournal,
   validationInputKey,
@@ -133,18 +133,17 @@ function DraftStatusControls({
           available. It is not saved across devices.
         </p>
       )}
-      {!state.suspended &&
-        (state.status === "failed" || state.batch || state.discardJournal) && (
-          <Button
-            kind="secondary"
-            size="s"
-            type="button"
-            disabled={busy}
-            onClick={() => void action(() => controller.retry())}
-          >
-            Retry
-          </Button>
-        )}
+      {canRetrySave(state) && (
+        <Button
+          kind="secondary"
+          size="s"
+          type="button"
+          disabled={busy}
+          onClick={() => void action(() => controller.retry())}
+        >
+          Retry
+        </Button>
+      )}
       {!managedRecovery &&
         state.recoveries
           .filter((entry) => !entry.reviewOnly)

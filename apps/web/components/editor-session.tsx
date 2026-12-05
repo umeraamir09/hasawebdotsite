@@ -21,7 +21,7 @@ import {
   createRecoveryCoordinator,
   type RecoveryCoordinator,
 } from "../lib/draft/recovery-coordinator";
-import { draftStatusLabels } from "../lib/draft/status-labels";
+import { canRetrySave, draftStatusLabels } from "../lib/draft/status-labels";
 import type { FieldPath } from "../lib/draft/types";
 import {
   moveEditorItem,
@@ -652,8 +652,8 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
           />
         </section>
       </header>
-      {compact && (
-        <div className="editor-save-strip" inert={sheetOpen}>
+      {compact && !sheetOpen && (
+        <div className="editor-save-strip">
           <SaveState controller={controller} />
         </div>
       )}
@@ -702,6 +702,11 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
         }}
       >
         {compact && <span className="editor-sheet-handle" aria-hidden="true" />}
+        {sheetOpen && (
+          <div className="editor-save-strip">
+            <SaveState controller={controller} />
+          </div>
+        )}
         {correction && (
           <PublicationCorrection
             controller={controller}
@@ -1079,7 +1084,8 @@ const SETTINGS_PATH = "/editor/settings";
 // The draft status repeats its label to assistive technology in the panel;
 // this is the visible copy. A failed save offers Retry beside the pill.
 function SaveState({ controller }: { controller: DraftController }) {
-  const { status, suspended } = useStore(controller.store);
+  const state = useStore(controller.store);
+  const { status } = state;
   const [retrying, setRetrying] = useState(false);
   return (
     <span className="editor-save-state" data-status={status}>
@@ -1094,7 +1100,7 @@ function SaveState({ controller }: { controller: DraftController }) {
       >
         {draftStatusLabels[status]}
       </StatusPill>
-      {status === "failed" && !suspended && (
+      {canRetrySave(state) && (
         <Button
           kind="secondary"
           size="s"

@@ -16,9 +16,13 @@ afterEach(() => {
   for (const unmount of mounted.splice(0)) unmount();
 });
 
-function mount(status: "loading" | "failed", retry = vi.fn()) {
+function mount(
+  status: "loading" | "failed",
+  retry = vi.fn(),
+  error: string | null = null,
+) {
   const controller = {
-    store: createStore(() => ({ status })),
+    store: createStore(() => ({ status, error })),
     retry,
   } as unknown as DraftController;
   const host = document.createElement("div");
@@ -39,6 +43,11 @@ describe("DraftUnavailable", () => {
       "Opening your draft...",
     );
     expect(host.querySelector("button")).toBeNull();
+  });
+
+  it("shows the failure when loading ends in an error", () => {
+    const { host } = mount("loading", vi.fn(), "network");
+    expect(host.querySelector("[role=alert] button")).not.toBeNull();
   });
 
   it("shows the failure with a Retry that calls the controller", async () => {

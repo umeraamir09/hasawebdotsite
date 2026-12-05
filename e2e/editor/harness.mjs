@@ -762,6 +762,12 @@ export async function createEditorHarness({
           name: "Retry",
           exact: true,
         });
+        const sheetPill = page.locator(
+          ".editor-panel .editor-save-strip .wb-status",
+        );
+        const sheetRetry = page
+          .locator(".editor-panel .editor-save-strip")
+          .getByRole("button", { name: "Retry", exact: true });
         const edit = (name) =>
           page.evaluate(
             (value) =>
@@ -815,6 +821,42 @@ export async function createEditorHarness({
           ).profile.name,
           "Phone failure",
         );
+        // With the Profile sheet open the pill stays on top of it.
+        await openSection(page, "Profile");
+        const saveOnTop = (selector) =>
+          page.evaluate((target) => {
+            const rect = document
+              .querySelector(target)
+              ?.getBoundingClientRect();
+            if (!rect) return false;
+            return Boolean(
+              document
+                .elementFromPoint(
+                  rect.x + rect.width / 2,
+                  rect.y + rect.height / 2,
+                )
+                ?.closest(target),
+            );
+          }, selector);
+        await page.route("**/api/owner/draft/*", (route) =>
+          route.request().method() === "POST"
+            ? route.abort()
+            : route.continue(),
+        );
+        await page.getByLabel("Name", { exact: true }).fill("Phone sheet");
+        await sheetPill.filter({ hasText: /^Couldn't save$/ }).waitFor();
+        assert.equal(
+          await saveOnTop(".editor-panel .editor-save-strip .wb-status"),
+          true,
+        );
+        await sheetRetry.waitFor();
+        assert.equal(
+          await saveOnTop(".editor-panel .editor-save-strip .wb-button"),
+          true,
+        );
+        await page.unrouteAll({ behavior: "wait" });
+        await sheetRetry.click();
+        await sheetPill.filter({ hasText: /^Saved$/ }).waitFor();
         await resize(page, { width: 1500, height: 1000 });
       },
     );
