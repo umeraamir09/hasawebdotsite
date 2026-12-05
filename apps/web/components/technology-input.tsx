@@ -80,113 +80,115 @@ export function TechnologyInput({
       <label htmlFor={id} className="wb-field-label">
         Technologies
       </label>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: a click on the box's empty space focuses its input, which keyboard users reach directly. */}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: as above. */}
-      <div
-        className="technology-box"
-        data-disabled={disabled ? "" : undefined}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) input.current?.focus();
-        }}
-      >
-        {listed.length > 0 && (
-          <ul className="technology-pills" aria-label="Technologies">
-            {listed.map((name) => (
-              <li key={name} className="technology-pill">
-                <SkillLogoMark ownerId={ownerId} name={name} size={18} />
-                <span>{name}</span>
-                <button
-                  type="button"
-                  aria-label={`Remove ${name}`}
-                  disabled={disabled}
-                  onClick={() => {
-                    save(listed.filter((item) => item !== name));
-                    input.current?.focus();
-                  }}
-                >
-                  <Icon name="x" size={12} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <input
-          ref={input}
-          id={id}
-          className="technology-text"
-          value={text}
-          placeholder={listed.length === 0 ? "Add a technology" : ""}
-          role="combobox"
-          aria-expanded={options.length > 0}
-          aria-controls={`${id}-options`}
-          aria-autocomplete="list"
-          aria-activedescendant={
-            highlighted
-              ? `${id}-option-${options.indexOf(highlighted)}`
-              : undefined
-          }
-          autoComplete="off"
-          disabled={disabled}
-          onChange={(event) => type(event.target.value)}
-          onBlur={() => {
-            commit(text);
-            setClosed(true);
+      <div className="technology-field">
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: a click on the box's empty space focuses its input, which keyboard users reach directly. */}
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: as above. */}
+        <div
+          className="technology-box"
+          data-disabled={disabled ? "" : undefined}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) input.current?.focus();
           }}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowDown" && options.length > 0) {
-              event.preventDefault();
-              setActive((value) => (value + 1) % options.length);
-            } else if (event.key === "ArrowUp" && options.length > 0) {
-              event.preventDefault();
-              setActive(
-                (value) => (value - 1 + options.length) % options.length,
-              );
-            } else if (event.key === "Escape" && options.length > 0) {
-              event.preventDefault();
-              event.stopPropagation();
-              setClosed(true);
-            } else if (event.key === "Enter" && text.trim()) {
-              event.preventDefault();
-              commit(highlighted ?? text);
-            } else if (
-              event.key === "Backspace" &&
-              text === "" &&
-              listed.length > 0
-            ) {
-              event.preventDefault();
-              const last = listed.at(-1) ?? "";
-              if (save(listed.slice(0, -1))) setText(last);
+        >
+          {listed.length > 0 && (
+            <ul className="technology-pills" aria-label="Technologies">
+              {listed.map((name) => (
+                <li key={name} className="technology-pill">
+                  <SkillLogoMark ownerId={ownerId} name={name} size={18} />
+                  <span>{name}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${name}`}
+                    disabled={disabled}
+                    onClick={() => {
+                      save(listed.filter((item) => item !== name));
+                      input.current?.focus();
+                    }}
+                  >
+                    <Icon name="x" size={12} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <input
+            ref={input}
+            id={id}
+            className="technology-text"
+            value={text}
+            placeholder={listed.length === 0 ? "Add a technology" : ""}
+            role="combobox"
+            aria-expanded={options.length > 0}
+            aria-controls={`${id}-options`}
+            aria-autocomplete="list"
+            aria-activedescendant={
+              highlighted
+                ? `${id}-option-${options.indexOf(highlighted)}`
+                : undefined
             }
-          }}
-        />
-      </div>
-      <div
-        id={`${id}-options`}
-        role="listbox"
-        aria-label="Suggested technologies"
-        className="technology-options"
-        hidden={options.length === 0}
-      >
-        {options.map((name, index) => (
-          // biome-ignore lint/a11y/useKeyWithClickEvents: options are chosen from the combobox with the arrow keys and Enter.
-          <div
-            key={name}
-            id={`${id}-option-${index}`}
-            role="option"
-            tabIndex={-1}
-            aria-selected={name === highlighted}
-            className="technology-option"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => commit(name)}
-          >
-            <SkillLogoMark
-              ownerId={ownerId}
-              name={name}
-              fallback={<span className="skill-logo-slot" />}
-            />
-            {name}
-          </div>
-        ))}
+            autoComplete="off"
+            disabled={disabled}
+            onChange={(event) => type(event.target.value)}
+            onBlur={() => {
+              commit(text);
+              setClosed(true);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown" && options.length > 0) {
+                event.preventDefault();
+                setActive((value) => (value + 1) % options.length);
+              } else if (event.key === "ArrowUp" && options.length > 0) {
+                event.preventDefault();
+                setActive(
+                  (value) => (value - 1 + options.length) % options.length,
+                );
+              } else if (event.key === "Escape" && options.length > 0) {
+                event.preventDefault();
+                event.stopPropagation();
+                setClosed(true);
+              } else if (event.key === "Enter" && text.trim()) {
+                event.preventDefault();
+                commit(highlighted ?? text);
+              } else if (
+                event.key === "Backspace" &&
+                text === "" &&
+                listed.length > 0
+              ) {
+                event.preventDefault();
+                const last = listed.at(-1) ?? "";
+                if (save(listed.slice(0, -1))) setText(last);
+              }
+            }}
+          />
+        </div>
+        <div
+          id={`${id}-options`}
+          role="listbox"
+          aria-label="Suggested technologies"
+          className="technology-options"
+          hidden={options.length === 0}
+        >
+          {options.map((name, index) => (
+            // biome-ignore lint/a11y/useKeyWithClickEvents: options are chosen from the combobox with the arrow keys and Enter.
+            <div
+              key={name}
+              id={`${id}-option-${index}`}
+              role="option"
+              tabIndex={-1}
+              aria-selected={name === highlighted}
+              className="technology-option"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => commit(name)}
+            >
+              <SkillLogoMark
+                ownerId={ownerId}
+                name={name}
+                fallback={<span className="skill-logo-slot" />}
+              />
+              {name}
+            </div>
+          ))}
+        </div>
       </div>
       {message && (
         <p className="wb-field-error" role="alert">
