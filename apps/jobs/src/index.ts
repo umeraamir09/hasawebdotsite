@@ -59,6 +59,27 @@ interface Env
   PUBLISH_WORKFLOW: Workflow<{ id: string }>;
   PUBLICATION_QUEUE_NAME?: string;
   GITHUB_QUEUE_NAME?: string;
+  // Production binds jobs to itself so publication work runs placed.
+  PUBLICATION_RUNNER?: Fetcher;
+}
+
+const PUBLICATION_RUN_URL = "https://jobs.internal/__publication/run";
+
+// One publication queue message: a candidate's steps, then its withdrawal, an
+// Unpublish withdrawal, or an account deletion stage. Unknown bodies are dropped.
+async function runPublicationMessage(env: Env, body: unknown) {
+  const wake = wakeSchema.safeParse(body);
+  if (wake.success) {
+    await runPublicationBatch(env, wake.data.candidateId, PUBLICATION_CHAIN_MS);
+    await withdrawPublication(env, wake.data.candidateId);
+    return;
+  }
+  const unpublish = unpublishWakeSchema.safeParse(body);
+  if (unpublish.success)
+    return withdrawUnpublished(env, unpublish.data.withdrawalId);
+  const deletion = deletionWakeSchema.safeParse(body);
+  if (deletion.success)
+    return runAccountDeletion(env, deletion.data.deletionId);
 }
 export class RuntimeWorkflow extends WorkflowEntrypoint<Env, { id: string }> {
   async run(event: WorkflowEvent<{ id: string }>, step: WorkflowStep) {
@@ -77,6 +98,16 @@ export default {
   async fetch(request: Request, env: Env) {
     const path = new URL(request.url).pathname;
     if (path === "/health") return health("jobs");
+    // Reached only through the PUBLICATION_RUNNER self binding: jobs has no
+    // route or workers.dev address, and web forwards nothing here.
+    if (
+      env.PUBLICATION_RUNNER &&
+      path === new URL(PUBLICATION_RUN_URL).pathname &&
+      request.method === "POST"
+    ) {
+      await runPublicationMessage(env, await request.json().catch(() => null));
+      return new Response(null, { status: 204 });
+    }
     if (!isLocalProbe(request, env.APP_ENV))
       return new Response(null, { status: 404 });
     if (path === "/__dev/results" && request.method === "GET") {
@@ -99,25 +130,16 @@ export default {
       (env.PUBLICATION_QUEUE_NAME ?? "hasaweb-publication-local")
     ) {
       for (const message of batch.messages) {
-        const wake = wakeSchema.safeParse(message.body);
-        const unpublish = unpublishWakeSchema.safeParse(message.body);
-        const deletion = deletionWakeSchema.safeParse(message.body);
-        if (!wake.success && !unpublish.success && !deletion.success) {
-          message.ack();
-          continue;
-        }
         try {
-          if (wake.success) {
-            await runPublicationBatch(
-              env,
-              wake.data.candidateId,
-              PUBLICATION_CHAIN_MS,
+          if (env.PUBLICATION_RUNNER) {
+            // Placement moves only fetch handlers, so the work runs in this
+            // Worker's own fetch handler, next to D1 and R2.
+            const response = await env.PUBLICATION_RUNNER.fetch(
+              PUBLICATION_RUN_URL,
+              { method: "POST", body: JSON.stringify(message.body) },
             );
-            await withdrawPublication(env, wake.data.candidateId);
-          } else if (unpublish.success)
-            await withdrawUnpublished(env, unpublish.data.withdrawalId);
-          else if (deletion.success)
-            await runAccountDeletion(env, deletion.data.deletionId);
+            if (!response.ok) throw new Error("Publication step failed");
+          } else await runPublicationMessage(env, message.body);
           message.ack();
         } catch {
           message.retry({ delaySeconds: 2 });

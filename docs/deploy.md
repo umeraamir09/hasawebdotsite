@@ -12,7 +12,7 @@ The production configs are `apps/web/wrangler.production.jsonc`, `apps/site/wran
 | `hasaweb-site` | `*.hasaweb.site`, including `assets.hasaweb.site` | Published portfolios and their uploads |
 | `hasaweb-jobs` | none (reached through service bindings, queues and cron) | Owner API, publication, email, cleanup |
 
-Storage, all in Western Europe (the Workers use Smart Placement to run next to it): one D1 database `hasaweb-weur`, three private R2 buckets (`hasaweb-sites-weur`, `hasaweb-assets-weur`, `hasaweb-draft-weur`) and three queues (`hasaweb-publication`, `hasaweb-contact`, `hasaweb-github`). No bucket is public. `site` serves uploads on `assets.hasaweb.site` after checking the published manifest, which is what makes unpublish and deletion remove them.
+Storage, all in Western Europe (web and site use Smart Placement to run next to it, and jobs has a placement hint for London): one D1 database `hasaweb-weur`, three private R2 buckets (`hasaweb-sites-weur`, `hasaweb-assets-weur`, `hasaweb-draft-weur`) and three queues (`hasaweb-publication`, `hasaweb-contact`, `hasaweb-github`). No bucket is public. `site` serves uploads on `assets.hasaweb.site` after checking the published manifest, which is what makes unpublish and deletion remove them.
 
 ## Free plan limits that matter
 
