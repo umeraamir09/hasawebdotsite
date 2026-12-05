@@ -1,0 +1,38 @@
+// Production config for published portfolios on *.hasaweb.site, including the
+// asset host assets.hasaweb.site. Deploy with
+// `pnpm exec wrangler deploy --config wrangler.production.jsonc` from apps/site.
+// Secret: TURNSTILE_SECRET (`wrangler secret put`). docs/deploy.md has the
+// full order.
+{
+  "name": "hasaweb-site",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-14",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "routes": [{ "pattern": "*.hasaweb.site/*", "zone_name": "hasaweb.site" }],
+  "vars": {
+    "APP_ENV": "production",
+    "ASSET_ORIGIN": "https://assets.hasaweb.site",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGhMYpuzXyONhxrB"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hasaweb",
+      "database_id": "dffec39b-467e-420d-a9c9-f1f2b18598f7",
+      "migrations_dir": "../../packages/db/migrations"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "SITES_BUCKET", "bucket_name": "hasaweb-sites" },
+    { "binding": "PUBLIC_ASSETS_BUCKET", "bucket_name": "hasaweb-assets" }
+  ],
+  "queues": {
+    "producers": [
+      { "binding": "CONTACT_QUEUE", "queue": "hasaweb-contact" },
+      { "binding": "GITHUB_QUEUE", "queue": "hasaweb-github" }
+    ]
+  }
+}

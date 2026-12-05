@@ -13,6 +13,7 @@ hasaweb.site is a free portfolio builder: Next.js on OpenNext plus three Cloudfl
 | Themes, fonts, decorations | [docs/appearance-catalog.md](docs/appearance-catalog.md) |
 | Visual design | [docs/ui-direction.md](docs/ui-direction.md) |
 | Commands | [README.md](README.md) |
+| Production deploys | [docs/deploy.md](docs/deploy.md) |
 
 Read the roadmap entry and the sections relevant to your change. You do not need to read everything. In code, find what you need with `grep -n` and read that line range rather than whole files; everything you read stays in context for the rest of the session. Old phase records are in the `archive/specs-2026-11` git tag; look there only if you need a historical measurement.
 

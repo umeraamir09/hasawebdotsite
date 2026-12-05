@@ -230,7 +230,7 @@ export function failureNotice(to: string): Email {
 export type EmailEnvironment = {
   APP_ENV: string;
   RESEND_API_KEY?: string;
-  // The fixed sender on the verified sending domain, e.g. hello@mail.hasaweb.site.
+  // The fixed sender on the verified sending domain, e.g. hello@hasaweb.site.
   EMAIL_FROM?: string;
   // Local and test fixtures only: a stand-in for Resend's API.
   RESEND_API_ORIGIN?: string;

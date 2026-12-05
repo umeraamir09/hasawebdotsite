@@ -1,0 +1,81 @@
+// Production config for the owner API, publication, queues and cron. Deploy
+// with `pnpm exec wrangler deploy --config wrangler.production.jsonc` from
+// apps/jobs after `pnpm build`. Secrets are listed in docs/deploy.md and set
+// with `wrangler secret put`. The development Workflow binding is left out:
+// RuntimeWorkflow refuses to run outside local.
+{
+  "name": "hasaweb-jobs",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-14",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "vars": {
+    "APP_ENV": "production",
+    "APP_ORIGIN": "https://hasaweb.site",
+    "ASSET_ORIGIN": "https://assets.hasaweb.site",
+    "EMAIL_FROM": "hasaweb.site <hello@hasaweb.site>",
+    "CLOUDFLARE_ZONE_ID": "86935ec740f2f63695422cc388bbb0bd",
+    // The queue consumer routes batches by queue name.
+    "PUBLICATION_QUEUE_NAME": "hasaweb-publication",
+    "CONTACT_QUEUE_NAME": "hasaweb-contact",
+    "GITHUB_QUEUE_NAME": "hasaweb-github"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hasaweb",
+      "database_id": "dffec39b-467e-420d-a9c9-f1f2b18598f7",
+      "migrations_dir": "../../packages/db/migrations"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "SITES_BUCKET", "bucket_name": "hasaweb-sites" },
+    { "binding": "PUBLIC_ASSETS_BUCKET", "bucket_name": "hasaweb-assets" }
+  ],
+  "queues": {
+    "producers": [
+      { "binding": "CONTACT_QUEUE", "queue": "hasaweb-contact" },
+      { "binding": "GITHUB_QUEUE", "queue": "hasaweb-github" },
+      { "binding": "PUBLICATION_QUEUE", "queue": "hasaweb-publication" }
+    ],
+    "consumers": [
+      {
+        "queue": "hasaweb-contact",
+        "max_batch_size": 1,
+        "max_batch_timeout": 1
+      },
+      {
+        "queue": "hasaweb-github",
+        "max_batch_size": 1,
+        "max_batch_timeout": 1
+      },
+      {
+        "queue": "hasaweb-publication",
+        "max_batch_size": 1,
+        "max_batch_timeout": 1,
+        "max_retries": 4
+      }
+    ]
+  },
+  // Four of the account's five Free cron triggers.
+  "triggers": {
+    "crons": ["* * * * *", "*/2 * * * *", "*/5 * * * *", "0 * * * *"]
+  },
+  "assets": {
+    "directory": "dist/platform",
+    "binding": "PLATFORM_ASSETS",
+    "run_worker_first": true
+  },
+  // jobs and web bind to each other. On the very first deploy, before
+  // hasaweb-web exists, comment this block out, deploy, deploy web, then
+  // restore it and deploy jobs again (docs/deploy.md, step 9).
+  "services": [
+    {
+      "binding": "PRIVATE_SOURCE",
+      "service": "hasaweb-web",
+      "entrypoint": "PublicationAssets"
+    }
+  ]
+}
