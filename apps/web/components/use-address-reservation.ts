@@ -50,7 +50,7 @@ export function useAddressReservation(
   controller: DraftController,
   {
     action = "Save address",
-    idle = "Save your address to reserve it. Your site stays private.",
+    idle = "",
   }: { action?: string; idle?: string } = {},
 ) {
   const messages = useMemo(() => addressMessages(action), [action]);

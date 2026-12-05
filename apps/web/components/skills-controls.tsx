@@ -69,8 +69,7 @@ function Controls({
     requestAnimationFrame(() =>
       section.current?.querySelector<HTMLElement>(selector)?.focus(),
     );
-  const full =
-    "This draft cannot fit more skills. Shorten text or remove unused content and try again.";
+  const full = "Draft is full. Shorten text or remove content.";
   const selected = entries.filter((entry) => picked.has(entry.id));
   const selectedIds = selected.map((entry) => entry.id);
   const togglePicked = (id: string, on: boolean) =>
@@ -269,7 +268,7 @@ function Controls({
                   />
                   {categories.length > 0 && (
                     <Select
-                      label="Category (optional)"
+                      label="Category"
                       disabled={inactive}
                       value={entry.categoryId ?? ""}
                       onChange={(event) =>

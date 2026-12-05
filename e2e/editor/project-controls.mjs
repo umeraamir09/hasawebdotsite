@@ -52,9 +52,7 @@ export async function checkProjectControls({
         text: "First project",
       });
       await editSelected(page);
-      await page
-        .getByLabel("Code URL (optional)", { exact: true })
-        .fill("https://");
+      await page.getByLabel("Code URL", { exact: true }).fill("https://");
       const result = await page.evaluate(() =>
         window.editorFixture.recovery.store.getState().controller.flushValid(),
       );
@@ -75,11 +73,11 @@ export async function checkProjectControls({
       await page.waitForFunction(() =>
         Array.from(document.querySelectorAll("label")).some(
           (label) =>
-            label.textContent.includes("Code URL (optional)") &&
+            label.textContent.includes("Code URL") &&
             label.control?.value === "https://",
         ),
       );
-      await page.getByLabel("Code URL (optional)", { exact: true }).fill("");
+      await page.getByLabel("Code URL", { exact: true }).fill("");
       await closeSheet(page);
       await canvasField(page, "Summary").fill("First summary");
       await editSelected(page);
@@ -97,14 +95,14 @@ export async function checkProjectControls({
         .waitFor();
       const second = page.locator("[data-project-id]").nth(1);
       await second
-        .getByLabel("Demo URL (optional)", { exact: true })
+        .getByLabel("Demo URL", { exact: true })
         .fill("javascript:alert(1)");
       await itemAction(page, "Move Second project up", "Second project");
       assert.equal(
         await page
           .locator("[data-project-id]")
           .first()
-          .getByLabel("Demo URL (optional)", { exact: true })
+          .getByLabel("Demo URL", { exact: true })
           .inputValue(),
         "javascript:alert(1)",
       );
@@ -194,10 +192,10 @@ export async function preparePublishedProjects(page, image) {
     .getByLabel("Technologies (optional, one per line)", { exact: true })
     .fill("TypeScript\nSQLite");
   await page
-    .getByLabel("Code URL (optional)", { exact: true })
+    .getByLabel("Code URL", { exact: true })
     .fill("https://example.com/code");
   await page
-    .getByLabel("Demo URL (optional)", { exact: true })
+    .getByLabel("Demo URL", { exact: true })
     .fill("https://example.com/demo");
   await page.getByLabel("Upload project", { exact: true }).setInputFiles({
     name: "project.png",

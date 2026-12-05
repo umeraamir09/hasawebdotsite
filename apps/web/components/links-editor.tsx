@@ -18,7 +18,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { DraftController } from "../lib/draft/controller";
 import type { DraftState } from "../lib/draft/types";
-import { readEditorField } from "../lib/editor/fields";
+import { readEditorField, UNFINISHED_INPUT } from "../lib/editor/fields";
 import { accountEmailSuggestion } from "../lib/editor/provider-suggestions";
 import {
   addLinkTo,
@@ -42,10 +42,7 @@ import {
 } from "./workbench";
 import "./links-editor.css";
 
-const UNFINISHED =
-  "Unfinished input stays in this browser. The preview keeps the last valid value.";
-const NO_ROOM =
-  "This draft cannot fit another link. Shorten text or remove unused content, then add it again.";
+const NO_ROOM = "Draft is full. Shorten text or remove content.";
 
 const icons: Record<string, IconName> = {
   github: "github",
@@ -255,9 +252,6 @@ function Editor({
               disabled={inactive}
               onClick={() => setSuggestion({ kind: "idle" })}
             />
-            <p className="links-editor-note">
-              Visitors see this address after you publish.
-            </p>
           </>
         ) : (
           <Button
@@ -368,7 +362,7 @@ function LinkRow({
             disabled={disabled}
             error={
               local("label")
-                ? UNFINISHED
+                ? UNFINISHED_INPUT
                 : label.trim()
                   ? undefined
                   : "Add a label visitors understand."
@@ -387,9 +381,9 @@ function LinkRow({
             spellCheck={false}
             error={
               invalid
-                ? `Enter ${kind === "email" ? "a valid email address" : "a web address"}. ${UNFINISHED}`
+                ? `Enter ${kind === "email" ? "a valid email address" : "a web address"}. ${UNFINISHED_INPUT}`
                 : local("value")
-                  ? UNFINISHED
+                  ? UNFINISHED_INPUT
                   : undefined
             }
             onChange={(event) =>

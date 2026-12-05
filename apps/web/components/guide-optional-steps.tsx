@@ -29,8 +29,7 @@ import { ImageSlot } from "./image-slot";
 import { Area, Button, Icon, IconButton, Popover } from "./workbench";
 import "./profile-editor.css";
 
-const full =
-  "This draft cannot fit more. Shorten text or remove unused content and try again.";
+const full = "Draft is full. Shorten text or remove content.";
 
 // The Skills step (Figma 471:11674): a token input. Typing offers matching
 // names; Enter adds the highlighted name, or what was typed. Each skill is a
@@ -490,9 +489,7 @@ function ProjectCard({
                 alt: previous?.alt ?? "",
               })
             )
-              throw new Error(
-                "The image is ready but cannot fit in your draft. Shorten content and retry.",
-              );
+              throw new Error("Draft is full. Shorten text or remove content.");
             const draft = controller.store.getState().working;
             if (draft)
               controller.update(

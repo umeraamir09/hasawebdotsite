@@ -21,12 +21,7 @@ export function AddressControl({
   // The popover's field has no Save button; Enter reserves the name.
   const address = useAddressReservation(
     controller,
-    compact
-      ? {
-          action: "Press Enter",
-          idle: "Press Enter to reserve it. Your site stays private.",
-        }
-      : undefined,
+    compact ? { action: "Press Enter" } : undefined,
   );
   const { value, valid, busy, locked, registry, tone } = address;
   return (

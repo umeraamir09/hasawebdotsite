@@ -124,7 +124,7 @@ export function WorkExperienceControls({
                 <DraftField
                   controller={controller}
                   disabled={inactive}
-                  label="Organization link (optional)"
+                  label="Organization link"
                   path={[...path, "organizationUrl"]}
                 />
                 <WorkLogoControl
@@ -195,9 +195,7 @@ export function WorkExperienceControls({
         onClick={() => {
           const id = addWorkEntry(controller, componentId);
           setMessage(
-            id
-              ? ""
-              : "This draft cannot fit another role. Shorten text or remove unused content and try again.",
+            id ? "" : "Draft is full. Shorten text or remove content.",
           );
           // The new entry's role is typed in the canvas.
           if (id) focusCanvas(entryField(componentId, id, "role"));

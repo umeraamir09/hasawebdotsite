@@ -637,9 +637,7 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
         !current ||
         !caseStudyImageFits(current, open.componentId, open.entryId, assetId)
       )
-        throw new Error(
-          "The image is ready but cannot fit in your draft. Shorten content and retry.",
-        );
+        throw new Error("Draft is full. Shorten text or remove content.");
       uploadedImages.current.add(assetId);
       toast({ message: "Image uploaded" });
       return assetId;
@@ -925,7 +923,7 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
                 controller.store.getState().working?.requestedSubdomain,
               );
               toast({
-                message: host ? `you're live at ${host}` : "you're live",
+                message: host ? `You're live at ${host}` : "You're live",
               });
             }}
             onOpen={openIssue}

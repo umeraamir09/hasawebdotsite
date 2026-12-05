@@ -4,7 +4,11 @@ import { type DraftDoc, ROLE_MAX, ROLES_MAX } from "@hasaweb/schema";
 import { useEffect, useId, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { DraftController } from "../lib/draft/controller";
-import { editEditorField, readEditorField } from "../lib/editor/fields";
+import {
+  editEditorField,
+  readEditorField,
+  UNFINISHED_INPUT,
+} from "../lib/editor/fields";
 import {
   suggestTimeZone,
   timeZoneOptions,
@@ -17,8 +21,6 @@ import {
 import { Button, Field, Icon, IconButton, Select, Toggle } from "./workbench";
 import "./role-clock-controls.css";
 
-const UNFINISHED =
-  "Unfinished input stays in this browser. The preview keeps the last valid value.";
 // The lookup waits for the owner to stop typing the location.
 const LOOKUP_DELAY_MS = 800;
 
@@ -95,7 +97,9 @@ export function RolesEditor({
                   value={value}
                   maxLength={ROLE_MAX}
                   error={
-                    state.inputs[JSON.stringify(path)] ? UNFINISHED : undefined
+                    state.inputs[JSON.stringify(path)]
+                      ? UNFINISHED_INPUT
+                      : undefined
                   }
                   trail={`${Array.from(value).length}/${ROLE_MAX}`}
                   data-role-index={index}
