@@ -1,17 +1,23 @@
 import { CONTACT_SOURCE_PATH } from "@hasaweb/components/contact";
 import type { RefreshQueue } from "@hasaweb/db/github-refresh";
+import { RESERVED_SUBDOMAINS } from "@hasaweb/db/reserved-subdomains";
 import {
   portfolioHeaders,
   unavailableResponse,
 } from "@hasaweb/render/response-policy";
+import { isAddressName } from "@hasaweb/schema/address-name";
 import { type ContactEnv, serveContact } from "./contact";
 import { serveGitHubGraph } from "./github-graph";
+import { unclaimedAddressResponse } from "./unclaimed-address";
 
 export type PublicEnv = Omit<ContactEnv, "DB"> & {
   DB: D1Database;
   SITES_BUCKET: R2Bucket;
   PUBLIC_ASSETS_BUCKET: R2Bucket;
   ASSET_ORIGIN?: string;
+  // Where the free-address page sends someone to sign up. Production is
+  // https://hasaweb.site. Anything else falls back to that apex.
+  APP_ORIGIN?: string;
   // Phase 42 refresh-on-visit. Without it the endpoint serves what it has.
   GITHUB_QUEUE?: RefreshQueue;
 };
@@ -19,23 +25,7 @@ export type PublicEnv = Omit<ContactEnv, "DB"> & {
 export type Background = { waitUntil(work: Promise<unknown>): void };
 
 const SITE_SUFFIX = ".hasaweb.site";
-const RESERVED = new Set([
-  "www",
-  "app",
-  "api",
-  "assets",
-  "mail",
-  "admin",
-  "status",
-  "docs",
-  "blog",
-  "help",
-  "support",
-  "static",
-  "cdn",
-  "demo",
-]);
-const LABEL = /^[a-z0-9](?:[a-z0-9-]{1,28})[a-z0-9]$/;
+const RESERVED = new Set<string>(RESERVED_SUBDOMAINS);
 const UUID =
   /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const PLATFORM =
@@ -194,7 +184,7 @@ async function serveFile(
   const file = row;
   const pdf = file.content_type === "application/pdf";
   // Only a resume PDF has an embeddable variant, framed by its own portfolio.
-  if (view && (!pdf || !file.subdomain || !LABEL.test(file.subdomain)))
+  if (view && (!pdf || !file.subdomain || !isAddressName(file.subdomain)))
     return unavailableResponse();
   const bucket =
     file.bucket === "assets" ? env.PUBLIC_ASSETS_BUCKET : env.SITES_BUCKET;
@@ -284,7 +274,7 @@ export async function servePublic(
   }
   if (!host.endsWith(SITE_SUFFIX)) return unavailableResponse();
   const name = host.slice(0, -SITE_SUFFIX.length);
-  if (!LABEL.test(name) || RESERVED.has(name)) return unavailableResponse();
+  if (!isAddressName(name) || RESERVED.has(name)) return unavailableResponse();
   const path = url.pathname === "/" ? "/" : url.pathname.replace(/\/$/, "");
   if (path.startsWith("/assets/")) return unavailableResponse();
   if (contact) return serveContact(request, env, name, { background });
@@ -300,8 +290,13 @@ export async function servePublic(
   const row = allowedPath(path)
     ? await portfolioFile(env.DB, name, path)
     : null;
-  if (row || path === "/" || PLATFORM.test(path))
-    return serveFile(request, env, row, path);
+  if (row) return serveFile(request, env, row, path);
+  // A free name is offered only at the portfolio root. Reserved names, the
+  // deny-list, holds, claims and every other path stay generic.
+  if (path === "/" && (await addressIsFree(env.DB, name)))
+    return unclaimedAddressResponse(request, name, env.APP_ORIGIN);
+  if (path === "/" || PLATFORM.test(path))
+    return serveFile(request, env, null, path);
   // A missing or withdrawn page of a published portfolio, such as a removed
   // case study, gets that version's page-unavailable state with a route home.
   // Unpublished and unknown hosts have no live /404 and stay generic.
@@ -311,4 +306,18 @@ export async function servePublic(
     await portfolioFile(env.DB, name, "/404"),
     "/404",
   );
+}
+
+// One lookup, separate from the published-file query. A missing row is not
+// proof the name is free.
+async function addressIsFree(db: D1Database, name: string) {
+  const row = await db
+    .prepare(
+      `SELECT
+        EXISTS(SELECT 1 FROM reserved_subdomain WHERE name=?) AS address_reserved,
+        EXISTS(SELECT 1 FROM subdomain_claim WHERE name=?) AS address_taken`,
+    )
+    .bind(name, name)
+    .first<{ address_reserved: number; address_taken: number }>();
+  return !!row && !row.address_reserved && !row.address_taken;
 }

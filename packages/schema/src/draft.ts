@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  ADDRESS_NAME_MAX,
+  ADDRESS_NAME_MIN,
+  ADDRESS_NAME_PATTERN,
+} from "./address-name";
 import { boundedJsonSchema, encodeJson } from "./json";
 import {
   checkUniqueIds,
@@ -16,9 +21,9 @@ export const DRAFT_SCHEMA_VERSION = 2;
 // never reserves a name and is not the portfolio's claimed public address.
 export const requestedSubdomainSchema = z
   .string()
-  .min(3)
-  .max(30)
-  .regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])$/);
+  .min(ADDRESS_NAME_MIN)
+  .max(ADDRESS_NAME_MAX)
+  .regex(ADDRESS_NAME_PATTERN);
 export const linkSchema = z
   .strictObject({
     id: idSchema,

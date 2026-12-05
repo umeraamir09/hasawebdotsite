@@ -278,6 +278,9 @@ importers:
       '@hasaweb/render':
         specifier: workspace:*
         version: link:../../packages/render
+      '@hasaweb/schema':
+        specifier: workspace:*
+        version: link:../../packages/schema
     devDependencies:
       typescript:
         specifier: 7.0.2

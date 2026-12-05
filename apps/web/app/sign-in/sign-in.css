@@ -63,6 +63,17 @@ body:has(.signin) {
   height: 24px;
 }
 
+.signin-claim {
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--pt-lime-100);
+  clip-path: var(--pt-corner-md);
+  font-size: 14px;
+  text-align: center;
+}
+.signin-claim strong {
+  font-weight: 600;
+}
 .signin-error {
   padding: 12px 14px;
   clip-path: var(--pt-corner-md);

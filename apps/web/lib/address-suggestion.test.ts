@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  addressFromSearch,
   normalizeAddressSuggestion,
   storeAddressSuggestion,
   takeAddressSuggestion,
@@ -44,6 +45,23 @@ describe("entry page address suggestion", () => {
     storage.setItem("hasaweb-address-suggestion-v1", "<script>");
     expect(takeAddressSuggestion(storage)).toBeNull();
     expect(storage.length).toBe(0);
+  });
+
+  it("reads a free address from the sign-in query and drops the rest", () => {
+    expect(addressFromSearch("?address=Maya")).toBe("maya");
+    expect(addressFromSearch("address=maya.hasaweb.site")).toBe("maya");
+    expect(addressFromSearch("address=my-site-2")).toBe("my-site-2");
+    for (const search of [
+      "",
+      "address=",
+      "address=ab",
+      "address=admin",
+      "address=www",
+      "address=demo",
+      "name=maya",
+      "address=<script>",
+    ])
+      expect(addressFromSearch(search)).toBeNull();
   });
 
   it("treats unavailable storage as no suggestion", () => {

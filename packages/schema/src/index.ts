@@ -1,3 +1,4 @@
+export * from "./address-name";
 export * from "./assets";
 export * from "./case-study";
 export { SKILL_ICON_SETS, skillIconIdSchema } from "./components/skills";

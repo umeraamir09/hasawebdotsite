@@ -16,6 +16,7 @@
   "routes": [{ "pattern": "*.hasaweb.site/*", "zone_name": "hasaweb.site" }],
   "vars": {
     "APP_ENV": "production",
+    "APP_ORIGIN": "https://hasaweb.site",
     "ASSET_ORIGIN": "https://assets.hasaweb.site",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGhMYpuzXyONhxrB"
   },
