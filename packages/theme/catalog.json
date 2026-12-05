@@ -362,6 +362,40 @@
       "durationMs": 6000,
       "reviewPath": "/catalog/avatar-decorations#hands",
       "source": "umers-portfolio-website, source-manifest.json"
+    },
+    {
+      "id": "blue-roses",
+      "name": "Blue roses",
+      "implementation": "webp-svg-css",
+      "component": "PortfolioAvatar",
+      "variant": "blue-roses",
+      "asset": "apps/web/public/assets/avatar-blue-roses.webp",
+      "publicPath": "/assets/avatar-blue-roses.webp",
+      "sha256": "a47c1fbf0dc973fc42e52b5ee78834b56b837b768db500211b85b649cc6ace14",
+      "width": 528,
+      "height": 528,
+      "componentAsset": "packages/components/src/blue-roses.tsx",
+      "styleAsset": "packages/components/src/blue-roses.css",
+      "durationMs": 5000,
+      "reviewPath": "/catalog/avatar-decorations#blue-roses",
+      "source": "Original hasaweb.site art: generated rose frame, inline SVG butterfly"
+    },
+    {
+      "id": "ghost",
+      "name": "Ghost",
+      "implementation": "webp-svg-css",
+      "component": "PortfolioAvatar",
+      "variant": "ghost",
+      "asset": "apps/web/public/assets/avatar-ghost.webp",
+      "publicPath": "/assets/avatar-ghost.webp",
+      "sha256": "25f3d0d4cd0ee0fb5495a9a6b4f6fac74a1358cb679e115c5d62e43e6da0f443",
+      "width": 528,
+      "height": 528,
+      "componentAsset": "packages/components/src/ghost.tsx",
+      "styleAsset": "packages/components/src/ghost.css",
+      "durationMs": 5440,
+      "reviewPath": "/catalog/avatar-decorations#ghost",
+      "source": "Original hasaweb.site art: vector ghost frame, inline SVG mouth"
     }
   ],
   "decorationPlayback": {
