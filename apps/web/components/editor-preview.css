@@ -1,17 +1,20 @@
-/* Placeholder over the canvas until the first draft is displayed. It sits in
-   the fitted box, so it matches the frame's scaled size on every device. */
+/* Placeholder over the canvas until the first draft is displayed. Like the
+   frame, it is laid out at the page's real width and scaled to fit. */
 .editor-canvas-fit {
   position: relative;
 }
 .preview-skeleton {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
   gap: 40px;
-  padding: 24px 32px;
+  height: 100%;
+  padding: 24px 40px;
   overflow: hidden;
   pointer-events: none;
+  transform-origin: 0 0;
   background: var(--wb-bg-raised);
 }
 .preview-skeleton::after {
@@ -37,73 +40,196 @@
     transform: translateX(100%);
   }
 }
-.preview-skeleton-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.preview-skeleton-intro,
-.preview-skeleton-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.preview-skeleton-cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-}
 .preview-skeleton-block {
   display: block;
+  flex: none;
   height: 14px;
   border-radius: 6px;
   background: var(--wb-bg-sunken);
 }
-.preview-skeleton-block[data-shape="mark"] {
-  width: 120px;
-  height: 20px;
+
+/* Header */
+.preview-skeleton-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+}
+.preview-skeleton-nav {
+  display: flex;
+  gap: 24px;
+}
+.preview-skeleton-block[data-shape="brand"] {
+  width: 76px;
+  height: 22px;
 }
 .preview-skeleton-block[data-shape="nav"] {
-  width: 220px;
+  width: 56px;
+}
+
+/* Profile card */
+.preview-skeleton-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 10px 10px 40px;
+  border: 2px solid var(--wb-bg-sunken);
+  border-radius: 20px;
+}
+.preview-skeleton-block[data-shape="cover"] {
+  height: 244px;
+  border-radius: 14px;
+}
+.preview-skeleton-identity {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin: -64px 24px 0;
 }
 .preview-skeleton-block[data-shape="avatar"] {
-  width: 88px;
-  height: 88px;
-  border-radius: 50%;
+  width: 128px;
+  height: 128px;
+  border: 6px solid var(--wb-bg-raised);
+  border-radius: 28px;
 }
-.preview-skeleton-block[data-shape="title"] {
-  width: 45%;
+.preview-skeleton-actions {
+  display: flex;
+  gap: 12px;
+  padding-bottom: 4px;
+}
+.preview-skeleton-block[data-shape="button"] {
+  width: 120px;
+  height: 38px;
+  border-radius: 8px;
+}
+.preview-skeleton-profile > .preview-skeleton-block:not([data-shape="cover"]),
+.preview-skeleton-links {
+  margin-inline: 32px;
+}
+.preview-skeleton-block[data-shape="name"] {
+  width: 300px;
+  height: 36px;
+  margin-top: 10px;
+}
+.preview-skeleton-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.preview-skeleton-block[data-shape="chip"] {
+  width: 96px;
   height: 32px;
-  margin-top: 8px;
+}
+.preview-skeleton-block[data-shape="chip"]:last-child {
+  width: 160px;
+}
+.preview-skeleton-block[data-shape="bio"] {
+  width: 60%;
+  height: 16px;
+}
+.preview-skeleton-block[data-shape="meta"] {
+  width: 180px;
+  height: 10px;
+}
+
+/* Sections */
+.preview-skeleton-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.preview-skeleton-block[data-shape="heading"] {
+  width: 180px;
+  height: 22px;
 }
 .preview-skeleton-block[data-shape="line"] {
   width: 70%;
 }
 .preview-skeleton-block[data-shape="line-short"] {
-  width: 40%;
+  width: 45%;
 }
-.preview-skeleton-block[data-shape="card"] {
-  height: 160px;
-  border-radius: 10px;
+.preview-skeleton-project {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding: 12px;
+  border: 2px solid var(--wb-bg-sunken);
+  border-radius: 20px;
 }
+.preview-skeleton-block[data-shape="shot"] {
+  height: 300px;
+  border-radius: 12px;
+}
+.preview-skeleton-project-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+}
+.preview-skeleton-block[data-shape="project-title"] {
+  width: 160px;
+  height: 30px;
+  margin-bottom: 6px;
+}
+.preview-skeleton-block[data-shape="tag"] {
+  width: 24px;
+  height: 22px;
+}
+.preview-skeleton-block[data-shape="label"] {
+  width: 100px;
+  height: 10px;
+  margin-top: 6px;
+}
+
+/* Mobile */
 .editor-canvas[data-device="mobile"] .preview-skeleton {
-  gap: 28px;
+  gap: 32px;
   padding: 16px;
+}
+.editor-canvas[data-device="mobile"] .preview-skeleton-nav {
+  gap: 0;
+}
+.editor-canvas[data-device="mobile"]
+  .preview-skeleton-block[data-shape="nav"]:not(:first-child) {
+  display: none;
 }
 .editor-canvas[data-device="mobile"] .preview-skeleton-block[data-shape="nav"] {
   width: 28px;
-  height: 20px;
+  height: 22px;
 }
 .editor-canvas[data-device="mobile"]
-  .preview-skeleton-block[data-shape="title"],
+  .preview-skeleton-block[data-shape="cover"] {
+  height: 140px;
+}
+.editor-canvas[data-device="mobile"] .preview-skeleton-identity {
+  margin: -44px 12px 0;
+}
 .editor-canvas[data-device="mobile"]
-  .preview-skeleton-block[data-shape="line"] {
+  .preview-skeleton-block[data-shape="avatar"] {
+  width: 88px;
+  height: 88px;
+}
+.editor-canvas[data-device="mobile"]
+  .preview-skeleton-block[data-shape="button"] {
+  width: 44px;
+}
+.editor-canvas[data-device="mobile"]
+  .preview-skeleton-profile
+  > .preview-skeleton-block:not([data-shape="cover"]),
+.editor-canvas[data-device="mobile"] .preview-skeleton-links {
+  margin-inline: 12px;
+}
+.editor-canvas[data-device="mobile"]
+  .preview-skeleton-block[data-shape="name"] {
+  width: 70%;
+}
+.editor-canvas[data-device="mobile"] .preview-skeleton-block[data-shape="bio"] {
   width: 90%;
 }
-.editor-canvas[data-device="mobile"] .preview-skeleton-cards {
+.editor-canvas[data-device="mobile"] .preview-skeleton-project {
   grid-template-columns: 1fr;
 }
 .editor-canvas[data-device="mobile"]
-  .preview-skeleton-block[data-shape="card"]:nth-child(n + 2) {
-  display: none;
+  .preview-skeleton-block[data-shape="shot"] {
+  height: 200px;
 }
