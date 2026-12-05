@@ -10,7 +10,7 @@ import {
 } from "../lib/editor/github-graph";
 import { ComponentRemovalDialog } from "./section-removal-dialog";
 import { useGitHubGraph } from "./use-github-graph";
-import { Button, IconButton } from "./workbench";
+import { Button, Glyph, IconButton } from "./workbench";
 import "./github-controls.css";
 
 // The editor's graph section. A GitHub sign-in connects on its own. Connect
@@ -68,7 +68,28 @@ export function GitHubSetupPanel({
       setRemoveFailed(true);
     });
   }, [onRemove, removeFailed, shouldRemove]);
-  const showConnect = starting && !!status?.privateAvailable;
+  // The action the owner started. Connect and switch leave for GitHub, so
+  // their button keeps spinning until the page goes.
+  const [action, setAction] = useState<"connect" | "switch" | "refresh" | null>(
+    null,
+  );
+  const start = (
+    name: NonNullable<typeof action>,
+    work: () => Promise<void>,
+  ) => {
+    setAction(name);
+    void work().finally(() => setAction(null));
+  };
+  // The first visit connects a GitHub sign-in on its own: the Connect button
+  // spins meanwhile instead of disappearing.
+  const autoConnecting = busy && !account && !savedUsername && !action;
+  const showConnect =
+    (!!status?.privateAvailable &&
+      !graph.connected &&
+      !savedUsername &&
+      (starting || autoConnecting)) ||
+    action === "connect";
+  const showSwitch = graph.connected || action === "switch";
   return (
     <section
       aria-label="GitHub activity controls"
@@ -78,8 +99,14 @@ export function GitHubSetupPanel({
         graph.connected ? "connected" : account ? "unfinished" : "none"
       }
     >
+      {!status && !graph.problem && (
+        <div className="github-loading" aria-hidden="true" />
+      )}
       {account && graph.connected && (
         <div className="github-account">
+          <span className="github-account-mark" aria-hidden="true">
+            <Glyph name="github" size={20} />
+          </span>
           <a
             href={account.profileUrl}
             target="_blank"
@@ -93,8 +120,9 @@ export function GitHubSetupPanel({
               icon="refresh"
               label="Refresh activity"
               data-github-action="refresh"
+              loading={action === "refresh"}
               disabled={off}
-              onClick={() => void graph.retry()}
+              onClick={() => start("refresh", graph.retry)}
             />
             <IconButton
               icon="log-out"
@@ -108,7 +136,7 @@ export function GitHubSetupPanel({
       )}
       {(graph.connected || starting) && (
         <p
-          className="editor-muted"
+          className="github-status"
           id={`${id}-status`}
           role="status"
           data-github-status={busy && !account ? "connecting" : privateState}
@@ -136,25 +164,30 @@ export function GitHubSetupPanel({
       )}
       {showConnect && (
         <Button
-          kind="primary"
-          className="github-connect"
+          kind="secondary"
+          className="github-action"
           icon="github"
           data-github-action="connect"
-          disabled={off}
-          onClick={() => void graph.connectGitHub()}
+          loading={busy || action === "connect"}
+          disabled={inactive}
+          onClick={() => start("connect", graph.connectGitHub)}
         >
-          {busy ? "Connecting..." : "Connect GitHub"}
+          {busy || action === "connect" ? "Connecting..." : "Connect GitHub"}
         </Button>
       )}
-      {graph.connected && (
+      {showSwitch && (
         <Button
           kind="secondary"
-          size="s"
+          className="github-action"
+          icon="github"
           data-github-action="switch"
+          loading={action === "switch"}
           disabled={off}
-          onClick={() => void graph.switchAccount()}
+          onClick={() => start("switch", graph.switchAccount)}
         >
-          Use a different account
+          {action === "switch"
+            ? "Opening GitHub..."
+            : "Use a different account"}
         </Button>
       )}
     </section>
