@@ -11,10 +11,10 @@ export default function AvatarDecorationReview() {
   return (
     <main className={styles.review}>
       <p className="caption">Appearance catalog / avatar decorations</p>
-      <h1>Ginger cat, hands, blue roses and ghost</h1>
+      <h1>Ginger cat, hands, blue roses, ghost and strawberry bunny</h1>
       <p className={styles.intro}>
         The two imported decorations, with their portrait toggle and animations,
-        and blue roses and the ghost as published pages draw them. Click an
+        and the platform decorations as published pages draw them. Click an
         imported portrait, or focus it and press Enter or Space. These are
         Umer's example images for reviewing the decorations.
       </p>
@@ -51,12 +51,25 @@ export default function AvatarDecorationReview() {
             down the side with its mouth open and rises again every 5.4 seconds.
           </p>
         </section>
+        <section
+          className={styles.card}
+          data-review-variant="strawberry-bunny"
+          id="strawberry-bunny"
+        >
+          <h2>Strawberry bunny</h2>
+          <PlatformAvatar decoration="strawberry-bunny" />
+          <p>
+            Strawberries on the top corners and a bunny in the bottom left that
+            nibbles a strawberry, then takes a big bite every 3.25 seconds.
+          </p>
+        </section>
       </div>
       <p className={styles.note}>
         With reduced motion enabled, the cat uses its still image, the hands
-        stay still, the butterfly rests on the roses, the ghost stays risen, and
-        the portrait changes without a wipe. No owner draft or published
-        portfolio is changed by this review.
+        stay still, the butterfly rests on the roses, the ghost stays risen, the
+        bunny holds its strawberry without biting, and the portrait changes
+        without a wipe. No owner draft or published portfolio is changed by this
+        review.
       </p>
     </main>
   );
