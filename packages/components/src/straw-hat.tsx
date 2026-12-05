@@ -2,16 +2,16 @@
 
 // The straw hat decoration: a conical hat on top of the portrait with a chin
 // strap tied under it. Over a loop of 3.84 seconds rain starts, the golden
-// straw hat wipes into a wet navy one, the hat's shadow falls over the face,
-// the rain stops and the straw hat wipes back. Its first frame is the dry
-// straw hat with no rain or shadow, so the paused gallery tile, reduced
-// motion and the sharing card all show that. `avatar.tsx` renders it; its
-// styles are `straw-hat.css`.
+// straw hat tips forward and swells into a wet navy one, the hat's shadow
+// falls over the face, the rain stops and the navy hat flattens back into
+// the straw hat. Its first frame is the dry straw hat with no rain or
+// shadow, so the paused gallery tile, reduced motion and the sharing card
+// all show that. `avatar.tsx` renders it; its styles are `straw-hat.css`.
 //
 // One image holds both hats, the straw one above the navy one, each drawn
-// in place over the whole art box. Each pose is clipped to its side of a
-// moving vertical edge, so the swap is a wipe. The straps, rain and drips
-// are SVG.
+// in place over the whole art box. During a change both hats are scaled to
+// the same outline and tilted together, and the colour sweeps across that
+// outline. The straps, rain and drips are SVG.
 const rain = [
   [12, 12],
   [16, 44],
@@ -47,13 +47,22 @@ export function StrawHatDecoration({ frame }: { frame: string }) {
   return (
     <div className="pf-avatar-strawHat" aria-hidden="true">
       <div className="pf-avatar-strawHatShade" />
+      <svg
+        className="pf-avatar-strawHatStrap"
+        viewBox="0 0 100 100"
+        fill="none"
+        focusable="false"
+      >
+        <g stroke="#e9a73c" strokeWidth="0.55" strokeLinecap="round">
+          <path d="M19 27C18 62 26 83 50 86C74 83 82 62 81 27" />
+          <path d="M50 86C47.6 84.4 46 85.4 46.8 86.6C47.6 87.6 49.2 87 50 86C50.8 87 52.4 87.6 53.2 86.6C54 85.4 52.4 84.4 50 86M50 86L48.8 88.8M50 86L51.2 88.8" />
+        </g>
+        <g stroke="#26357f" strokeWidth="0.55" strokeLinecap="round">
+          <path d="M17 33C17 63 26 83 50 86C74 83 83 63 83 33" />
+          <path d="M50 86C47.6 84.4 46 85.4 46.8 86.6C47.6 87.6 49.2 87 50 86C50.8 87 52.4 87.6 53.2 86.6C54 85.4 52.4 84.4 50 86M50 86L48.8 88.8M50 86L51.2 88.8" />
+        </g>
+      </svg>
       <div className="pf-avatar-strawHatSun">
-        <svg viewBox="0 0 100 100" fill="none" focusable="false">
-          <g stroke="#e9a73c" strokeWidth="0.55" strokeLinecap="round">
-            <path d="M19 27C18 62 26 83 50 86C74 83 82 62 81 27" />
-            <path d="M50 86C47.6 84.4 46 85.4 46.8 86.6C47.6 87.6 49.2 87 50 86C50.8 87 52.4 87.6 53.2 86.6C54 85.4 52.4 84.4 50 86M50 86L48.8 88.8M50 86L51.2 88.8" />
-          </g>
-        </svg>
         <img
           src={frame}
           alt=""
@@ -64,12 +73,6 @@ export function StrawHatDecoration({ frame }: { frame: string }) {
         />
       </div>
       <div className="pf-avatar-strawHatStorm">
-        <svg viewBox="0 0 100 100" fill="none" focusable="false">
-          <g stroke="#26357f" strokeWidth="0.55" strokeLinecap="round">
-            <path d="M17 33C17 63 26 83 50 86C74 83 83 63 83 33" />
-            <path d="M50 86C47.6 84.4 46 85.4 46.8 86.6C47.6 87.6 49.2 87 50 86C50.8 87 52.4 87.6 53.2 86.6C54 85.4 52.4 84.4 50 86M50 86L48.8 88.8M50 86L51.2 88.8" />
-          </g>
-        </svg>
         <img
           src={frame}
           alt=""

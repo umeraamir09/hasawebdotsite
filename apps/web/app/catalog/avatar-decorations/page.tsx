@@ -74,8 +74,8 @@ export default function AvatarDecorationReview() {
           <PlatformAvatar decoration="straw-hat" />
           <p>
             A straw hat tied under the portrait. Every 3.8 seconds rain falls,
-            the hat turns into a navy rain hat that shades the face, and the
-            straw hat returns once the rain stops.
+            the hat pitches forward into a navy rain hat that shades the face,
+            and it flattens back into the straw hat once the rain stops.
           </p>
         </section>
       </div>

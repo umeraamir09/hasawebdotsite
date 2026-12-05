@@ -952,6 +952,7 @@
   position: absolute;
   inset: -20%;
   z-index: 2;
+  overflow: clip;
   pointer-events: none;
   user-select: none;
 }
@@ -979,12 +980,34 @@
   object-fit: cover;
 }
 
+/* Both hats scale about one point, 50% 11.2% of the art box. scale(1.141,
+   1.4527) about it maps the straw hat's outline onto the navy hat's, so
+   during a change both images share one outline and the colour edge runs
+   across a single hat. */
+.pf-avatar-strawHatSun img,
+.pf-avatar-strawHatStorm img {
+  transform-origin: 50% 11.2%;
+}
+
 .pf-avatar-strawHatSun img {
   object-position: 0 0;
+  transform: perspective(180px) translateY(0%) rotate(0deg) rotateX(0deg)
+    scale(1, 1);
+  animation: pf-avatar-straw-hat-sun-shape var(--straw-hat-loop) ease-in-out
+    infinite;
 }
 
 .pf-avatar-strawHatStorm img {
   object-position: 0 100%;
+  transform: perspective(180px) translateY(0%) rotate(0deg) rotateX(0deg)
+    scale(0.8764, 0.6884);
+  animation: pf-avatar-straw-hat-storm-shape var(--straw-hat-loop) ease-in-out
+    infinite;
+}
+
+.pf-avatar-strawHatStrap g:last-child {
+  opacity: 0;
+  animation: pf-avatar-straw-hat-strap var(--straw-hat-loop) linear infinite;
 }
 
 /* The hat's shadow over the photo inside the portrait's 6px border: the top
@@ -1001,8 +1024,8 @@
 }
 
 /* The two poses meet at one vertical edge: the straw hat to its left, the
-   navy hat to its right. The edge sweeps left as the rain comes and right
-   as it clears. */
+   navy hat to its right. The edge sweeps left while the straw hat tips
+   forward and swells, and right once the navy hat has flattened. */
 .pf-avatar-strawHatSun {
   clip-path: inset(0 0 0 0);
   animation: pf-avatar-straw-hat-sun var(--straw-hat-loop) linear infinite;
@@ -1048,13 +1071,14 @@
 
 @keyframes pf-avatar-straw-hat-sun {
   0%,
-  32% {
+  31.5% {
     clip-path: inset(0 0 0 0);
   }
-  36.5%,
-  92.7% {
+  35%,
+  92% {
     clip-path: inset(0 100% 0 0);
   }
+  99%,
   100% {
     clip-path: inset(0 0 0 0);
   }
@@ -1062,15 +1086,105 @@
 
 @keyframes pf-avatar-straw-hat-storm {
   0%,
-  32% {
+  31.5% {
     clip-path: inset(0 0 0 100%);
   }
-  36.5%,
-  92.7% {
+  35%,
+  92% {
     clip-path: inset(0 0 0 0);
   }
+  99%,
   100% {
     clip-path: inset(0 0 0 100%);
+  }
+}
+
+/* The straw hat leans back, then pitches forward with its brim toward the
+   viewer and swells past the navy hat's outline before settling into it.
+   Later the navy hat flattens back with its brim lifting. Both keyframe
+   lists use the same functions; the navy scales are the straw scales
+   divided by the mapping, so the two outlines stay together. */
+@keyframes pf-avatar-straw-hat-sun-shape {
+  0%,
+  29% {
+    transform: perspective(180px) translateY(0%) rotate(0deg) rotateX(0deg)
+      scale(1, 1);
+  }
+  31% {
+    transform: perspective(180px) translateY(1.5%) rotate(2deg) rotateX(-10deg)
+      scale(1.02, 0.9);
+  }
+  34% {
+    transform: perspective(180px) translateY(0%) rotate(-5deg) rotateX(38deg)
+      scale(1.12, 1.45);
+  }
+  37% {
+    transform: perspective(180px) translateY(0%) rotate(2deg) rotateX(10deg)
+      scale(1.165, 1.54);
+  }
+  40%,
+  88.5% {
+    transform: perspective(180px) translateY(0%) rotate(0deg) rotateX(0deg)
+      scale(1.141, 1.4527);
+  }
+  90.3% {
+    transform: perspective(180px) translateY(0%) rotate(2deg) rotateX(-14deg)
+      scale(1.06, 1.16);
+  }
+  92%,
+  100% {
+    transform: perspective(180px) translateY(0%) rotate(0deg) rotateX(0deg)
+      scale(1, 1);
+  }
+}
+
+@keyframes pf-avatar-straw-hat-storm-shape {
+  0%,
+  29% {
+    transform: perspective(180px) translateY(0%) rotate(0deg) rotateX(0deg)
+      scale(0.8764, 0.6884);
+  }
+  31% {
+    transform: perspective(180px) translateY(1.5%) rotate(2deg) rotateX(-10deg)
+      scale(0.894, 0.6195);
+  }
+  34% {
+    transform: perspective(180px) translateY(0%) rotate(-5deg) rotateX(38deg)
+      scale(0.9816, 0.9981);
+  }
+  37% {
+    transform: perspective(180px) translateY(0%) rotate(2deg) rotateX(10deg)
+      scale(1.021, 1.0601);
+  }
+  40%,
+  88.5% {
+    transform: perspective(180px) translateY(0%) rotate(0deg) rotateX(0deg)
+      scale(1, 1);
+  }
+  90.3% {
+    transform: perspective(180px) translateY(0%) rotate(2deg) rotateX(-14deg)
+      scale(0.929, 0.7985);
+  }
+  92%,
+  100% {
+    transform: perspective(180px) translateY(0%) rotate(0deg) rotateX(0deg)
+      scale(0.8764, 0.6884);
+  }
+}
+
+/* The navy strap fades in over the gold one while the hats change. */
+@keyframes pf-avatar-straw-hat-strap {
+  0%,
+  31.5% {
+    opacity: 0;
+  }
+  35%,
+  92% {
+    opacity: 1;
+  }
+  99%,
+  100% {
+    opacity: 0;
   }
 }
 

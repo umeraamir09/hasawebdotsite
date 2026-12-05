@@ -523,9 +523,10 @@ describe("safe output and bounded serialization", () => {
     const frame =
       /src="\/portfolio-platform\/[a-f0-9]{16}-avatar-straw-hat\.webp"/g;
     expect(html).toMatch(
-      /<div class="pf-avatar-strawHat" aria-hidden="true"><div class="pf-avatar-strawHatShade"><\/div><div class="pf-avatar-strawHatSun">/,
+      /<div class="pf-avatar-strawHat" aria-hidden="true"><div class="pf-avatar-strawHatShade"><\/div><svg class="pf-avatar-strawHatStrap"/,
     );
     expect(html.match(frame)).toHaveLength(2);
+    expect(html).toContain('<div class="pf-avatar-strawHatSun">');
     expect(html).toContain('<div class="pf-avatar-strawHatStorm">');
     expect(html).toContain('class="pf-avatar-strawHatRain"');
     // Published pages allow no inline styles, and the frame is not hoisted
