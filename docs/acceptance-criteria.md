@@ -249,7 +249,7 @@ Source: [Public visitor experience](product.md#16-public-visitor-experience).
 3. Theme switching works on portfolio, case-study, and resume pages. All use the owner's published appearance.
 4. All navigation and controls work by keyboard, show visible focus, and have understandable accessible labels. Meaningful images expose descriptions. Form errors and submission outcomes are understandable through assistive technology.
 5. Signed-out visitors and other owners cannot edit a portfolio, open its private draft preview, or fetch its unpublished draft assets. Direct requests fail as well as UI access.
-6. Missing pages and unavailable portfolios show clear states. Failed external data displays an unavailable state within the affected component while the rest of the portfolio still loads.
+6. Missing pages and unavailable portfolios show clear states. A valid address that nobody holds, requested at the portfolio root, shows that the name is free and links to sign-in with that name. Reserved names, deny-listed names, invalid names, held or claimed names, and every other path stay on the generic unavailable page. The free-address response is HTTP 404 and noindex. Failed external data displays an unavailable state within the affected component while the rest of the portfolio still loads.
 7. No visitor account is required. Visitor analytics and cookie-based tracking are absent.
 
 ## 17. Search and social sharing

@@ -255,6 +255,7 @@ Animated decorations autoplay unless the visitor requests reduced motion. Portfo
 - Navigation and controls support keyboard use, visible focus, understandable labels, and readable generated colors. Meaningful images have descriptions, and forms provide understandable validation and submission feedback.
 - Draft previews stay private to the owner. Public visitors cannot edit content or access unpublished draft assets.
 - Missing pages, unavailable portfolios, and unavailable external data show clear states. An unavailable GitHub component must not prevent the rest of a published portfolio from loading.
+- Opening the root of a valid address that nobody holds shows that the name is free and links to sign-in with that name, so setup can start from it. Reserved, deny-listed, invalid, held and claimed addresses stay unavailable, and so does every path other than the root. The response is HTTP 404 and is not indexed.
 - Visitors do not need accounts. Visitor analytics and cookie-based tracking are deferred.
 
 ### 17. Search and social sharing

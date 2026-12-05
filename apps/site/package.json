@@ -12,7 +12,8 @@
     "@hasaweb/config": "workspace:*",
     "@hasaweb/db": "workspace:*",
     "@hasaweb/github": "workspace:*",
-    "@hasaweb/render": "workspace:*"
+    "@hasaweb/render": "workspace:*",
+    "@hasaweb/schema": "workspace:*"
   },
   "devDependencies": {
     "typescript": "7.0.2",

@@ -16,7 +16,7 @@ Both APIs return validated copies. `draftSchema.safeParse` returns Zod issues wi
 
 ## Private setup contracts
 
-Version 2 adds optional `requestedSubdomain` with the existing 3–30 lowercase ASCII letter/digit/hyphen format. Missing values remain absent. Format validation and generic draft saves do not check availability or reserve a name. Explicit Address confirmation creates the held registry row and saves this field as its private mirror. The registry is authoritative; `portfolio.subdomain` remains the published address.
+Version 2 adds optional `requestedSubdomain` with the existing 3–30 lowercase ASCII letter/digit/hyphen format. `isAddressName` in `address-name.ts` is that format check without the rest of the draft schema, and the site worker uses it. Missing values remain absent. Format validation and generic draft saves do not check availability or reserve a name. Explicit Address confirmation creates the held registry row and saves this field as its private mirror. The registry is authoritative; `portfolio.subdomain` remains the published address.
 
 `setupProgressSchema` is a separate private version 1 navigation contract with a `step` of address, profile, links, skills, projects, github or review. Its initial value is Address. Progress proves no required completion and accepts no milestone flag or duplicated answers. `firstEditorEnteredAt` belongs to private persistence, outside the draft.
 

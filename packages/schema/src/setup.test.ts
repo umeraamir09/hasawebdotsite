@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isAddressName } from "./address-name";
 import { completeDraft } from "./fixtures.test-support";
 import {
   DRAFT_MAX_BYTES,
@@ -35,8 +36,10 @@ describe("initial setup contracts", () => {
     );
   });
   it("accepts only the existing candidate format", () => {
-    for (const value of ["abc", "a-b", "1-2", "a".repeat(30)])
+    for (const value of ["abc", "a-b", "1-2", "a".repeat(30)]) {
       expect(requestedSubdomainSchema.parse(value)).toBe(value);
+      expect(isAddressName(value)).toBe(true);
+    }
     for (const value of [
       "",
       "ab",
@@ -47,8 +50,10 @@ describe("initial setup contracts", () => {
       "a_b",
       "ébc",
       "abc.site",
-    ])
+    ]) {
       expect(requestedSubdomainSchema.safeParse(value).success).toBe(false);
+      expect(isAddressName(value)).toBe(false);
+    }
   });
   it("keeps navigation versioned and rejects completion flags and answer copies", () => {
     expect(initialSetupProgress()).toEqual({

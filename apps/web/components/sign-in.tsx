@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
+  addressFromSearch,
+  storeAddressSuggestion,
+} from "../lib/address-suggestion";
+import {
   authErrorMessage,
   type Provider,
   providerNames,
@@ -31,10 +35,16 @@ export function SignIn() {
   const [pending, setPending] = useState<Provider | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [returning, setReturning] = useState(false);
+  const [prefilled, setPrefilled] = useState<string | null>(null);
   const busy = useRef(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const name = addressFromSearch(params.toString());
+    if (name) {
+      storeAddressSuggestion(name);
+      setPrefilled(name);
+    }
     setMessage(authErrorMessage(params.get("error")));
     setReturning(params.get("reason") === "session_expired");
     const controller = new AbortController();
@@ -93,6 +103,12 @@ export function SignIn() {
                 : "Sign up or sign in to build your portfolio."}
             </p>
           </div>
+          {prefilled && (
+            <p className="signin-claim" data-prefilled-address={prefilled}>
+              <strong>{prefilled}.hasaweb.site</strong> is free. The address
+              step starts with this name.
+            </p>
+          )}
           {message && (
             <div className="signin-error" role="alert">
               <p>Sign-in didn't finish.</p>
