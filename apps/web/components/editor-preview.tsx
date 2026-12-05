@@ -31,6 +31,7 @@ import {
   subscribeGraphRevision,
 } from "../lib/editor/github-graph";
 import { resolveDraftSkillLogos } from "../lib/editor/skill-logos";
+import "./editor-preview.css";
 
 export type PreviewDevice = "desktop" | "mobile";
 function casePath(
@@ -348,6 +349,9 @@ export function EditorPreview({
           : "Updating preview..."}
     </span>
   );
+  // Until the first draft shows, the frame is blank. A failed first load
+  // leaves the status message instead of a placeholder that never resolves.
+  const waiting = state.displayed === null && state.kind !== "rejected";
   if (shell)
     return (
       <section
@@ -376,6 +380,7 @@ export function EditorPreview({
             }}
             sandbox="allow-scripts allow-same-origin allow-downloads"
           />
+          {waiting && <PreviewSkeleton />}
         </div>
       </section>
     );
@@ -425,5 +430,34 @@ export function EditorPreview({
         />
       </section>
     </section>
+  );
+}
+
+// The rough shape of a portfolio page: header, introduction, a row of cards
+// and a list.
+function PreviewSkeleton() {
+  return (
+    <div className="preview-skeleton" aria-hidden="true">
+      <div className="preview-skeleton-header">
+        <span className="preview-skeleton-block" data-shape="mark" />
+        <span className="preview-skeleton-block" data-shape="nav" />
+      </div>
+      <div className="preview-skeleton-intro">
+        <span className="preview-skeleton-block" data-shape="avatar" />
+        <span className="preview-skeleton-block" data-shape="title" />
+        <span className="preview-skeleton-block" data-shape="line" />
+        <span className="preview-skeleton-block" data-shape="line-short" />
+      </div>
+      <div className="preview-skeleton-cards">
+        <span className="preview-skeleton-block" data-shape="card" />
+        <span className="preview-skeleton-block" data-shape="card" />
+        <span className="preview-skeleton-block" data-shape="card" />
+      </div>
+      <div className="preview-skeleton-list">
+        <span className="preview-skeleton-block" data-shape="line" />
+        <span className="preview-skeleton-block" data-shape="line" />
+        <span className="preview-skeleton-block" data-shape="line-short" />
+      </div>
+    </div>
   );
 }

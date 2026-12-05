@@ -1,0 +1,109 @@
+/* Placeholder over the canvas until the first draft is displayed. It sits in
+   the fitted box, so it matches the frame's scaled size on every device. */
+.editor-canvas-fit {
+  position: relative;
+}
+.preview-skeleton {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding: 24px 32px;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--wb-bg-raised);
+}
+.preview-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    var(--wb-bg-raised) 50%,
+    transparent 70%
+  );
+  opacity: 0.7;
+  transform: translateX(-100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .preview-skeleton::after {
+    animation: preview-skeleton-sweep 1.6s ease-in-out infinite;
+  }
+}
+@keyframes preview-skeleton-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+.preview-skeleton-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.preview-skeleton-intro,
+.preview-skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.preview-skeleton-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.preview-skeleton-block {
+  display: block;
+  height: 14px;
+  border-radius: 6px;
+  background: var(--wb-bg-sunken);
+}
+.preview-skeleton-block[data-shape="mark"] {
+  width: 120px;
+  height: 20px;
+}
+.preview-skeleton-block[data-shape="nav"] {
+  width: 220px;
+}
+.preview-skeleton-block[data-shape="avatar"] {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+}
+.preview-skeleton-block[data-shape="title"] {
+  width: 45%;
+  height: 32px;
+  margin-top: 8px;
+}
+.preview-skeleton-block[data-shape="line"] {
+  width: 70%;
+}
+.preview-skeleton-block[data-shape="line-short"] {
+  width: 40%;
+}
+.preview-skeleton-block[data-shape="card"] {
+  height: 160px;
+  border-radius: 10px;
+}
+.editor-canvas[data-device="mobile"] .preview-skeleton {
+  gap: 28px;
+  padding: 16px;
+}
+.editor-canvas[data-device="mobile"] .preview-skeleton-block[data-shape="nav"] {
+  width: 28px;
+  height: 20px;
+}
+.editor-canvas[data-device="mobile"]
+  .preview-skeleton-block[data-shape="title"],
+.editor-canvas[data-device="mobile"]
+  .preview-skeleton-block[data-shape="line"] {
+  width: 90%;
+}
+.editor-canvas[data-device="mobile"] .preview-skeleton-cards {
+  grid-template-columns: 1fr;
+}
+.editor-canvas[data-device="mobile"]
+  .preview-skeleton-block[data-shape="card"]:nth-child(n + 2) {
+  display: none;
+}
