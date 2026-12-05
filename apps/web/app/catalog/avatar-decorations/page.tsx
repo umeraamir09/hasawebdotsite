@@ -11,12 +11,14 @@ export default function AvatarDecorationReview() {
   return (
     <main className={styles.review}>
       <p className="caption">Appearance catalog / avatar decorations</p>
-      <h1>Ginger cat, hands, blue roses, ghost and straw hat</h1>
+      <h1>
+        Ginger cat, hands, blue roses, ghost, strawberry bunny and straw hat
+      </h1>
       <p className={styles.intro}>
         The two imported decorations, with their portrait toggle and animations,
-        and blue roses, the ghost and the straw hat as published pages draw
-        them. Click an imported portrait, or focus it and press Enter or Space.
-        These are Umer's example images for reviewing the decorations.
+        and the platform decorations as published pages draw them. Click an
+        imported portrait, or focus it and press Enter or Space. These are
+        Umer's example images for reviewing the decorations.
       </p>
       <div className={styles.gallery}>
         <section className={styles.card} data-review-variant="cat" id="cat">
@@ -53,6 +55,18 @@ export default function AvatarDecorationReview() {
         </section>
         <section
           className={styles.card}
+          data-review-variant="strawberry-bunny"
+          id="strawberry-bunny"
+        >
+          <h2>Strawberry bunny</h2>
+          <PlatformAvatar decoration="strawberry-bunny" />
+          <p>
+            Strawberries on the top corners and a bunny in the bottom left that
+            nibbles a strawberry, then takes a big bite every 3.25 seconds.
+          </p>
+        </section>
+        <section
+          className={styles.card}
           data-review-variant="straw-hat"
           id="straw-hat"
         >
@@ -68,8 +82,9 @@ export default function AvatarDecorationReview() {
       <p className={styles.note}>
         With reduced motion enabled, the cat uses its still image, the hands
         stay still, the butterfly rests on the roses, the ghost stays risen, the
-        straw hat stays dry, and the portrait changes without a wipe. No owner
-        draft or published portfolio is changed by this review.
+        bunny holds its strawberry without biting, the straw hat stays dry, and
+        the portrait changes without a wipe. No owner draft or published
+        portfolio is changed by this review.
       </p>
     </main>
   );

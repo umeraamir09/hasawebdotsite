@@ -36,9 +36,11 @@ export async function buildPublicationPlatform(directory) {
           ? "blue-roses"
           : file.startsWith("avatar-ghost")
             ? "ghost"
-            : file.startsWith("avatar-straw-hat")
-              ? "straw-hat"
-              : "cat",
+            : file.startsWith("avatar-strawberry-bunny")
+              ? "strawberry-bunny"
+              : file.startsWith("avatar-straw-hat")
+                ? "straw-hat"
+                : "cat",
       path,
     );
   }

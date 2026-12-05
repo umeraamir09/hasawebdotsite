@@ -398,6 +398,23 @@
       "source": "Original hasaweb.site art: vector ghost frame, inline SVG mouth"
     },
     {
+      "id": "strawberry-bunny",
+      "name": "Strawberry bunny",
+      "implementation": "webp-svg-css",
+      "component": "PortfolioAvatar",
+      "variant": "strawberry-bunny",
+      "asset": "apps/web/public/assets/avatar-strawberry-bunny.webp",
+      "publicPath": "/assets/avatar-strawberry-bunny.webp",
+      "sha256": "6895474d1abc91fe98e5fcb655591dc2ce0347d5e380a8a63a3b8aad4a50930c",
+      "width": 528,
+      "height": 1584,
+      "componentAsset": "packages/components/src/strawberry-bunny.tsx",
+      "styleAsset": "packages/components/src/strawberry-bunny.css",
+      "durationMs": 3250,
+      "reviewPath": "/catalog/avatar-decorations#strawberry-bunny",
+      "source": "Original hasaweb.site art: generated strawberry frame and two bunny poses in one WebP"
+    },
+    {
       "id": "straw-hat",
       "name": "Straw hat",
       "implementation": "webp-svg-css",

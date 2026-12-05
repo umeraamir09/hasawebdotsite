@@ -22,6 +22,7 @@ describe("avatar decoration and Face Reveal draft changes", () => {
       "hands",
       "blue-roses",
       "ghost",
+      "strawberry-bunny",
       "straw-hat",
     ]);
   });

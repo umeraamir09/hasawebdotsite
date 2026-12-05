@@ -24,6 +24,7 @@ const platformAssets = Object.fromEntries(
     "avatar-ginger-cat-clean-still.webp",
     "avatar-blue-roses.webp",
     "avatar-ghost.webp",
+    "avatar-strawberry-bunny.webp",
     "avatar-straw-hat.webp",
     ...catalog.fonts.map(fontFile),
   ].map((name) => [name, hashed(name)]),
@@ -63,15 +64,16 @@ import { BlueRosesDecoration } from "./blue-roses";
 import { GhostDecoration } from "./ghost";
 import type { DisplayAsset } from "./model";
 import { StrawHatDecoration } from "./straw-hat";
+import { StrawberryBunnyDecoration } from "./strawberry-bunny";
 ${classNames(helpers)}
 // Phase 38: with Face Reveal the portrait is the source's native button with
 // both owner images and the product labels; the shared platform script
 // (site.ts) toggles it. Decorations play without a pause control; reduced
 // motion shows their stills. \`still\` always draws the still, as the editor's
-// decoration gallery shows it. Blue roses, the ghost and the straw hat are
-// platform art (blue-roses.tsx, ghost.tsx, straw-hat.tsx), not part of the
-// imported source.
-export function PortfolioAvatar({ asset, decoration = "none", faceReveal, still = false }: { asset: DisplayAsset; decoration?: "none" | "cat" | "hands" | "blue-roses" | "ghost" | "straw-hat"; faceReveal?: DisplayAsset | undefined; still?: boolean }) {
+// decoration gallery shows it. Blue roses, the ghost, the strawberry bunny and
+// the straw hat are platform art (blue-roses.tsx, ghost.tsx,
+// strawberry-bunny.tsx, straw-hat.tsx), not part of the imported source.
+export function PortfolioAvatar({ asset, decoration = "none", faceReveal, still = false }: { asset: DisplayAsset; decoration?: "none" | "cat" | "hands" | "blue-roses" | "ghost" | "strawberry-bunny" | "straw-hat"; faceReveal?: DisplayAsset | undefined; still?: boolean }) {
 return <div className="pf-avatar-envelope"><div className="pf-avatar-slot"><div className="pf-avatar-frame" data-decoration={decoration} data-playback={decoration !== "none" && still ? "paused" : undefined}>
 {faceReveal ? <button type="button" className="pf-avatar-portraitButton" data-face-reveal="" data-photo="false" data-erasing="false" aria-label="Reveal face">
 <AssetImage asset={asset} kind="avatar" className="pf-avatar-portrait pf-avatar-illustration" />
@@ -81,6 +83,7 @@ return <div className="pf-avatar-envelope"><div className="pf-avatar-slot"><div 
 ${Object.entries(platformAssets).reduce((text, [name, url]) => text.replaceAll(`/assets/${name}`, url), classNames(art))}
 {decoration === "blue-roses" && <BlueRosesDecoration frame="${platformAssets["avatar-blue-roses.webp"]}" />}
 {decoration === "ghost" && <GhostDecoration frame="${platformAssets["avatar-ghost.webp"]}" />}
+{decoration === "strawberry-bunny" && <StrawberryBunnyDecoration art="${platformAssets["avatar-strawberry-bunny.webp"]}" />}
 {decoration === "straw-hat" && <StrawHatDecoration frame="${platformAssets["avatar-straw-hat.webp"]}" />}
 </div></div></div>;
 }
@@ -91,6 +94,7 @@ writeFileSync(
   "packages/components/static/avatar.css",
   `${prefix(readFileSync("apps/web/components/profile-avatar-slot.module.css", "utf8"))}\n${prefix(readFileSync("apps/web/components/profile-avatar.module.css", "utf8"))}\n.pf-avatar-portraitButton .pf-image { width:100%;height:100%;aspect-ratio:1; border:0; border-radius:0; }\n${readFileSync("packages/components/src/blue-roses.css", "utf8")}
 ${readFileSync("packages/components/src/ghost.css", "utf8")}
+${readFileSync("packages/components/src/strawberry-bunny.css", "utf8")}
 ${readFileSync("packages/components/src/straw-hat.css", "utf8")}`,
 );
 mkdirSync("packages/components/static", { recursive: true });
@@ -99,6 +103,7 @@ for (const name of [
   "avatar-ginger-cat-clean-still.webp",
   "avatar-blue-roses.webp",
   "avatar-ghost.webp",
+  "avatar-strawberry-bunny.webp",
   "avatar-straw-hat.webp",
 ])
   copyFileSync(

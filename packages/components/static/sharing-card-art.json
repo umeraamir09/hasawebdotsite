@@ -39,6 +39,16 @@
     "width": 158,
     "height": 158
   },
+  "strawberry-bunny": {
+    "file": "sharing-card-strawberry-bunny.png",
+    "path": "/portfolio-platform/0a49ad56382bc5c0-sharing-card-strawberry-bunny.png",
+    "sha256": "0a49ad56382bc5c04fe0c7567637422ef5259b0d6aca2a646356c8e7010832fd",
+    "portraitSize": 112,
+    "x": -79,
+    "y": -79,
+    "width": 158,
+    "height": 158
+  },
   "straw-hat": {
     "file": "sharing-card-straw-hat.png",
     "path": "/portfolio-platform/e106c58089dc05b1-sharing-card-straw-hat.png",

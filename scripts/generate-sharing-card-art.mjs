@@ -100,6 +100,7 @@ try {
     "hands",
     "blue-roses",
     "ghost",
+    "strawberry-bunny",
     "straw-hat",
   ]) {
     const tab = await browser.newPage({
@@ -129,12 +130,12 @@ try {
           img.src = canvas.toDataURL("image/png");
           await img.decode();
         }
-        // The roses and ghost frames are images the screenshot must wait
-        // for; the ghost draws its frame twice.
+        // The roses, ghost and bunny frames are images the screenshot must
+        // wait for; the ghost draws its frame twice and the bunny three times.
         await Promise.all(
           [
             ...document.querySelectorAll(
-              ".pf-avatar-roses img, .pf-avatar-ghost img, .pf-avatar-strawHat img",
+              ".pf-avatar-roses img, .pf-avatar-ghost img, .pf-avatar-bunny img, .pf-avatar-strawHat img",
             ),
           ].map((img) => img.decode()),
         );
@@ -152,6 +153,7 @@ try {
             hands: ".pf-avatar-decoration",
             "blue-roses": ".pf-avatar-roses",
             ghost: ".pf-avatar-ghost",
+            "strawberry-bunny": ".pf-avatar-bunny",
             "straw-hat": ".pf-avatar-strawHat",
           }[decoration],
         );
