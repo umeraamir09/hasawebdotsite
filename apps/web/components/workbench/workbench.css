@@ -1136,7 +1136,22 @@ html.wb-scroll-lock {
   }
 }
 
+/* A loading button keeps readable text so it reads as working, not off. */
+.wb-button[data-loading]:disabled,
+.wb-icon-button[data-loading]:disabled {
+  color: var(--wb-text-primary);
+  cursor: progress;
+}
+@keyframes wb-spin {
+  to {
+    rotate: 1turn;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
+  .wb-button[data-loading] > .wb-icon,
+  .wb-icon-button[data-loading] > .wb-icon {
+    animation: wb-spin 0.9s linear infinite;
+  }
   .wb-button,
   .wb-icon-button,
   .wb-filter-chip,
