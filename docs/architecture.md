@@ -42,9 +42,9 @@ Keeping hot owner APIs out of OpenNext is deliberate: measured OpenNext handlers
 | Hostname | Target |
 | --- | --- |
 | `hasaweb.site` (and `www` → redirect) | `web` |
-| `assets.hasaweb.site` | R2 public bucket custom domain, excluded from the wildcard route |
+| `assets.hasaweb.site` | `site`, through the wildcard route. The assets bucket has no custom domain or public access; `site` serves `/candidate/{id}/assets/{assetId}` only while the manifest lists it. |
 | `*.hasaweb.site` (one label) | `site` |
-| `mail.hasaweb.site` | Resend sending domain |
+| `hasaweb.site` (`send`, `rsend` and `resend._domainkey` records) | Resend sending domain, DNS only |
 
 Platform-reserved names (`www`, `app`, `api`, `assets`, `mail`, `admin`, `status`, `docs`, `blog`, `help`, `support`, `static`, `cdn`, `demo`, plus a brand deny-list) live in a code constant and the `reserved_subdomain` table.
 
@@ -54,9 +54,9 @@ Environments: local development and production only. Staging would need a second
 
 ## 2. Platform budget and release gates
 
-Launch runs on **Workers Paid** (currently $5/month minimum). Development stays local and unpaid; upgrade only during launch preparation (Phase 52). The product stays free for owners. Planning load: ~100 portfolios, 30 editing sessions/day, 30 publishes/day.
+Launch runs on **Workers Free**, with Workers Paid ($5/month minimum) as the fallback if production CPU checks fail. The product stays free for owners. Beta load: about 15 portfolios, 5 editing sessions and 5 publishes a day.
 
-Paid allowances (recheck at launch; $5 is not a bill ceiling): Workers 10M requests and 30M CPU-ms/month; Queues 1M operations/month (measured dense forecast ~313k); D1 25B reads, 50M writes, 5 GB storage; R2 10 GB-month, 1M Class A, 10M Class B. Resend free tier: 100 emails/day, 3,000/month.
+Free allowances (recheck at launch): 10 ms CPU per invocation, 3 MB gzip per Worker, 100,000 requests a day across all Workers, 10,000 Queue operations a day, five cron triggers per account; D1 5 GB, 5M rows read and 100,000 written a day; R2 10 GB-month. Resend free tier: 100 emails/day, 3,000/month. [deploy.md](deploy.md) lists what each limit means for this app.
 
 Rules that still bind local work:
 
@@ -64,7 +64,7 @@ Rules that still bind local work:
 - Paid limits do not authorize whole-draft hot parsing, a per-fragment Workflow design, a provider swap, or cache/privacy changes.
 - D1 is the source of truth for async work; Queues and cron are triggers that a sweep can re-drive.
 
-Release gates (Phase 52–54, not local blockers): native paid CPU/startup/cost verification of the final dispatcher and owner handlers; observed CDN withdrawal of cached assets (S-9, below); production bindings, secrets, callbacks and TLS; restore/rollback; operational alerts.
+Release gates (Phase 52–54, not local blockers): native CPU/startup/cost verification of the final dispatcher and owner handlers; observed CDN withdrawal of cached assets (S-9, below); production bindings, secrets, callbacks and TLS; restore/rollback; operational alerts.
 
 ## 3. Technology
 
@@ -120,7 +120,7 @@ The schema lives in `packages/schema`. Shape: `schemaVersion`, optional `request
 | --- | --- | --- |
 | `hasaweb-draft` | Private, bound only to `web` | Draft uploads (finished crops, resume PDF) |
 | `hasaweb-sites` | Private, `site` and `jobs` | Versioned candidate documents, snapshots, manifests |
-| `hasaweb-assets` | Public via `assets.hasaweb.site` | Published uploads and content-hashed platform CSS/JS/fonts |
+| `hasaweb-assets` | Private; served by `site` on `assets.hasaweb.site` | Published uploads and content-hashed platform CSS/JS/fonts |
 
 Jobs cannot read the draft bucket. Publication reads private sources through a named web entry (`PublicationAssets`) that verifies persisted candidate/asset tickets before streaming. Asset IDs are never reused, so published URLs are immutable.
 
@@ -238,7 +238,7 @@ Contracts in [`packages/github`](../packages/github/README.md) and [`packages/db
 
 ### Contact form (Phases 43–45)
 
-**Email adapters** (`packages/email`). `EmailProvider.send(email, idempotencyKey)` returns accepted, retry, quota or rejected, never provider text. `emailProvider(env)` picks `ResendProvider` when `RESEND_API_KEY` and `EMAIL_FROM` (the fixed sender on `mail.hasaweb.site`) are set, otherwise the console sink in `local`/`test` and no provider (sending unavailable) elsewhere. `RESEND_API_ORIGIN` points the Resend adapter at a stand-in, honoured only in `local`/`test`. Emails are plain text, one recipient, no header injection.
+**Email adapters** (`packages/email`). `EmailProvider.send(email, idempotencyKey)` returns accepted, retry, quota or rejected, never provider text. `emailProvider(env)` picks `ResendProvider` when `RESEND_API_KEY` and `EMAIL_FROM` (the fixed sender on `hasaweb.site`) are set, otherwise the console sink in `local`/`test` and no provider (sending unavailable) elsewhere. `RESEND_API_ORIGIN` points the Resend adapter at a stand-in, honoured only in `local`/`test`. Emails are plain text, one recipient, no header injection.
 
 **Recipient** (Phase 43). The contact form needs the portfolio's recipient to be verified; the draft carries no address (`data.recipientId` is legacy and stripped from publication). Owner routes in jobs, all requiring `X-Expected-Owner-Id` because they return the owner's own address:
 
@@ -374,5 +374,5 @@ Confirmed verification settings:
 | Client-side crop and re-encode; keep only finished crops | No server CPU; strips EXIF; owner chose no retained originals. |
 | Required setup before a permanent first-editor milestone | Owner decision: guide Address/Profile/Links once, then everything happens in the editor. |
 | Reserve on confirmed Address save, claim on first Publish, hold for the account's life | Removes the setup-to-publish race; dormant reclamation can come later. |
-| Workers Paid at launch, local development unpaid | Owner decision; removes Free-tier fit as a development blocker. |
+| Workers Free at launch, Paid as the fallback | Owner decision; CPU is checked in production before owner sign-up opens. |
 | Local and production only | One wildcard TLS level; staging needs another domain. |

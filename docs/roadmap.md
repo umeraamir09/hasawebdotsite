@@ -37,7 +37,7 @@ Known work left by completed phases. Fold each into the phase that touches it, o
 - Dependencies: 07, 10–11, 13. Integrate before completion: 17, 23 (recipient settings, publication blockers, public-data omission).
 - Console development provider, Resend adapter, shared email budgets, and recipient setup from the verified account email or a newly verified address.
 - [x] Complete when missing, changed or unverified recipients block form publication, public HTML and data never contain the recipient, and verification/owner notices stay within their reserved allowance.
-  - Recipient routes, the editor's contact form panel, `/settings/contact/verify`, migration `0018` budgets and the Vitest-tested Resend/console adapters. Live Resend delivery and the `mail.hasaweb.site` domain are verified in 52.
+  - Recipient routes, the editor's contact form panel, `/settings/contact/verify`, migration `0018` budgets and the Vitest-tested Resend/console adapters. Live Resend delivery and the `hasaweb.site` sending domain are verified in 52.
 
 ### Phase 44. Accept contact submissions safely
 
@@ -188,7 +188,7 @@ Phases 51A to 51C test whether a beta of about 15 portfolios (5 editing sessions
 - Bring back the native measurement harness from the archive tag (`scripts/cloudflare-analytics.py`, `deployed-runtime-tail.mjs`, `publication-dispatch-tail.mjs`) as a current script; 52 reuses it for its own native measurements. Deploy `main` as isolated workers.dev Workers with a dedicated D1 database and buckets, synthetic owners and no zone routes, and delete them afterwards.
 - Cases: the owner API (the 22 draft cases and every route added since), warm and after 15 idle minutes; OpenNext auth routes and pages, warm and cold; `site` pages, `/_/github.json` and `/_/contact`; a 5 MiB image and a 10 MiB PDF upload; a realistic beta portfolio, the maximum draft and the dense draft, published five times each at batch 16 and batch 6, with and without an owner sharing image; and a loaded tick of every cron trigger.
 - Record each invocation's outcome and CPU, plus Queue operations and D1 rows, in the PR description. Gates: G1 owner API, G2 publication batches (a dense publish within about 1,700 Queue operations), G3 the card stage, G4 OpenNext, G5 cron, G6 `site`, uploads and the other consumers. Each passes with no `exceededCpu` outcome; HTTP entry points also need p95 below 10 ms.
-- If G2 fails at every batch size, stop the Free path and launch on Paid as 52 describes.
+- If G2 fails at every batch size, stop the Free path and launch on Workers Paid.
 - [ ] Complete when every case has run, each gate has a recorded result, and the PR states the plan decision. If the decision is Free, the same PR updates [architecture](architecture.md) §2, 52 and 54.
 
 ### Phase 51C. Fix the paths that failed on Free
@@ -204,7 +204,7 @@ Phases 51A to 51C test whether a beta of about 15 portfolios (5 editing sessions
 
 - Dependencies: every feature and lifecycle phase through 51, including 51.1 to 51.5.
 - Production Wrangler configs, secrets and bindings; backward-compatible migrations; GitHub Environment approval and `jobs` → `site` → `web` deploy order. Include both provider callbacks, the recovery callbacks, the activity OAuth app, cache purge, abuse email, logs, quota/CPU alerts, restore/rollback and renderer retention/rerender.
-- Launch preparation: upgrade to Workers Paid, confirm account settings, then measure the final dispatcher and owner handlers natively, reconcile monthly operations, D1 size and R2 retention, verify S-9 withdrawal, callbacks/TLS and rollback. Open the owner-entry gate.
+- Launch preparation on Workers Free ([deploy.md](deploy.md)): confirm account settings, then measure the final dispatcher and owner handlers natively, reconcile monthly operations, D1 size and R2 retention, verify S-9 withdrawal, callbacks/TLS and rollback. Open the owner-entry gate.
 - [ ] Complete when CI and release config cover these checks, the full guide is live before routing depends on it, and rollback preserves drafts and milestones.
 
 ### Phase 53. Run the complete acceptance review
@@ -217,7 +217,7 @@ Phases 51A to 51C test whether a beta of about 15 portfolios (5 editing sessions
 
 - Dependencies: 11E, 50, 52–53.
 - Target users with ready content run discovery through required setup (with reservation), skipped optional steps, Review, editor, first Publish and a later republish. Gather feedback on optional/partial paths; fix and repeat affected checks.
-- [ ] Complete when the under-15-minute profile-only publish target and the full acceptance review pass, and production smoke checks pass through real hosts and consent returns after the paid upgrade.
+- [ ] Complete when the under-15-minute profile-only publish target and the full acceptance review pass, and production smoke checks pass through real hosts and consent returns on the production plan.
 
 After launch, submit `hasaweb.site` to the Public Suffix List (acceptance is not a launch prerequisite).
 

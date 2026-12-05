@@ -23,3 +23,6 @@ coverage/
 /playwright-report/
 #Cursor
 .cursor/
+
+# Production D1 exports hold user data (docs/deploy.md)
+backups/
