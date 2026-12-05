@@ -157,21 +157,6 @@ html:has(.owner-editor) body {
   justify-content: flex-end;
   padding: 0 12px 4px;
 }
-/* The open sheet covers the row under the top bar, so the state shows at
-   the top of the sheet instead. */
-.editor-panel .editor-save-strip {
-  position: sticky;
-  z-index: 3;
-  top: 0;
-  align-items: center;
-  height: 36px;
-  margin: 0 -16px;
-  padding: 0 16px;
-  background: var(--wb-bg-panel);
-}
-.owner-editor[data-layout="compact"] .editor-panel .editor-panel-header {
-  top: 36px;
-}
 .editor-open-preview {
   text-decoration: none;
 }
@@ -330,6 +315,21 @@ html:has(.owner-editor) body {
 .owner-editor[data-layout="compact"] .editor-panel-header {
   margin-inline: -16px;
   padding: 8px 16px;
+}
+/* The open sheet covers the row under the top bar, so the state shows at
+   the top of the sheet instead. */
+.editor-panel .editor-save-strip {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  align-items: center;
+  height: 36px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  background: var(--wb-bg-panel);
+}
+.owner-editor[data-layout="compact"] .editor-panel .editor-panel-header {
+  top: 36px;
 }
 /* The top bar shows the save state; the panel's live status keeps
    announcing it. */
