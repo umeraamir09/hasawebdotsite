@@ -14,7 +14,7 @@ import {
   withRoleRemoved,
   withTimeZone,
 } from "../lib/editor/role-clock";
-import { Button, Field, Icon, IconButton, Toggle } from "./workbench";
+import { Button, Field, Icon, IconButton, Select, Toggle } from "./workbench";
 import "./role-clock-controls.css";
 
 const UNFINISHED =
@@ -181,7 +181,6 @@ export function ClockControls({
   const { state, inactive, update } = useDraft(controller, disabled);
   const [lookup, setLookup] = useState<Lookup>("idle");
   const clockId = useId();
-  const zoneId = useId();
   const location = state.working?.profile.location ?? "";
   const previous = useRef(location);
   const request = useRef<AbortController | null>(null);
@@ -246,33 +245,22 @@ export function ClockControls({
           />
         </div>
       </div>
-      <div className="wb-field">
-        <label className="wb-field-label" htmlFor={zoneId}>
-          Time zone
-        </label>
-        <div className="wb-field-box clock-controls-zone">
-          <select
-            id={zoneId}
-            className="wb-field-input"
-            value={zone ?? ""}
-            disabled={inactive}
-            aria-busy={lookup === "looking" || undefined}
-            onChange={(event) =>
-              update((current) =>
-                withTimeZone(current, event.target.value || null),
-              )
-            }
-          >
-            <option value="">None</option>
-            {timeZoneOptions(zone).map((option) => (
-              <option key={option} value={option}>
-                {option.replaceAll("_", " ")}
-              </option>
-            ))}
-          </select>
-          <Icon name="chevron-down" size={16} />
-        </div>
-      </div>
+      <Select
+        label="Time zone"
+        value={zone ?? ""}
+        disabled={inactive}
+        aria-busy={lookup === "looking" || undefined}
+        onChange={(event) =>
+          update((current) => withTimeZone(current, event.target.value || null))
+        }
+      >
+        <option value="">None</option>
+        {timeZoneOptions(zone).map((option) => (
+          <option key={option} value={option}>
+            {option.replaceAll("_", " ")}
+          </option>
+        ))}
+      </Select>
       {lookup === "unavailable" && (
         <p role="alert" className="profile-editor-issue">
           The time zone lookup is unavailable. Choose a time zone.

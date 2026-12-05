@@ -21,6 +21,8 @@ export function DraftField({
   lead,
   maxLength,
   publicationField,
+  error,
+  onEdited,
 }: {
   controller: DraftController;
   disabled: boolean;
@@ -33,36 +35,29 @@ export function DraftField({
   maxLength?: number | undefined;
   // The key the publication checklist focuses this field by.
   publicationField?: string | undefined;
+  // Shown when the field holds no unfinished input.
+  error?: string | undefined;
+  // Runs after an edit the draft accepted.
+  onEdited?: (() => void) | undefined;
 }) {
   const state = useStore(controller.store);
-  const unfinished = state.inputs[JSON.stringify(path)]
-    ? UNFINISHED
-    : undefined;
   const common = {
     label,
     disabled,
     value: readEditorField(state, path),
-    error: unfinished,
+    error: state.inputs[JSON.stringify(path)] ? UNFINISHED : error,
+    onChange: (
+      event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+    ) => {
+      if (editEditorField(controller, path, event.target.value)) onEdited?.();
+    },
   };
   return (
     <div data-publication-field={publicationField}>
       {multiline ? (
-        <Area
-          {...common}
-          rows={4}
-          maxLength={maxLength}
-          onChange={(event) =>
-            editEditorField(controller, path, event.target.value)
-          }
-        />
+        <Area {...common} rows={4} maxLength={maxLength} />
       ) : (
-        <Field
-          {...common}
-          lead={lead}
-          onChange={(event) =>
-            editEditorField(controller, path, event.target.value)
-          }
-        />
+        <Field {...common} lead={lead} />
       )}
     </div>
   );
