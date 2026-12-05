@@ -129,6 +129,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 
 - The project component is optional. A lightweight CMS lets owners create, edit, delete, and order project entries without editing code.
 - Each project has a title and summary, with fields for an image, technologies, individual contribution, code link, and working demo link. The editor prompts owners to explain what they personally built. Images and code/demo links are optional.
+- Technologies are pills inside one field, each with its logo when one of the skill logo sets has it. A comma, Enter or a pasted list adds them. While typing, the field suggests the owner's own skills first, then common names.
 - Project cards display the entered information in a consistent layout. Visitors can open supplied code and demo links and follow a case-study link when one exists.
 - Each project can have an optional case study at its own public URL. Owners write it on its page in the editor's canvas, with headings, paragraphs, lists, links, bold, italic, and uploaded images. An image's description shows as its caption. Opening the page scrolls to where the owner writes. While the page is open, the panel lists its headings and jumps to each one.
 - A case study page opens with the project's title, summary, technologies, what the owner built, its links and its image, then the written story. Case studies use the portfolio's theme and typography and provide navigation back to the portfolio. Project cards and case studies publish together with the rest of the portfolio.

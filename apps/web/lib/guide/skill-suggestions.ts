@@ -66,11 +66,19 @@ export function matchSkills(
   query: string,
   entered: readonly string[],
   limit = 3,
+  // Names offered ahead of the common list, such as the owner's own skills.
+  first: readonly string[] = [],
 ): string[] {
   const needle = query.trim().toLowerCase();
   if (!needle) return [];
   const taken = new Set(entered.map((name) => name.trim().toLowerCase()));
-  const open = skillNames.filter((name) => !taken.has(name.toLowerCase()));
+  const seen = new Set<string>();
+  const open = [...first, ...skillNames].filter((name) => {
+    const key = name.trim().toLowerCase();
+    if (!key || taken.has(key) || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   const starts = open.filter((name) => name.toLowerCase().startsWith(needle));
   const contains = open.filter(
     (name) =>
@@ -78,4 +86,17 @@ export function matchSkills(
       name.toLowerCase().includes(needle),
   );
   return [...starts, ...contains].slice(0, limit);
+}
+
+/**
+ * Splits typed or pasted text at commas and line breaks. Every part before
+ * the last separator is finished; the text after it is still being typed.
+ */
+export function splitTyped(text: string): { done: string[]; rest: string } {
+  const parts = text.split(/[,\n]/);
+  const rest = parts.pop() ?? "";
+  return {
+    done: parts.map((part) => part.trim()).filter(Boolean),
+    rest,
+  };
 }

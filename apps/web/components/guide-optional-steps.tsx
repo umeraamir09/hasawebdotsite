@@ -27,7 +27,8 @@ import { matchSkills } from "../lib/guide/skill-suggestions";
 import { DraftField } from "./draft-field";
 import { ImageSlot } from "./image-slot";
 import { SkillLogoMark } from "./skill-logo-mark";
-import { Area, Button, Icon, IconButton, Popover } from "./workbench";
+import { TechnologyInput } from "./technology-input";
+import { Button, Icon, IconButton, Popover } from "./workbench";
 import "./profile-editor.css";
 
 const full = "Draft is full. Shorten text or remove content.";
@@ -393,11 +394,6 @@ function ProjectCard({
     { id: entry.id },
   ];
   const technologyPath = [...path, "technologies"];
-  const rawTechnologies = state.inputs[JSON.stringify(technologyPath)];
-  const technologies =
-    typeof rawTechnologies?.value === "string"
-      ? rawTechnologies.value
-      : entry.technologies.join("\n");
   const listed = entry.technologies.map((item) => item.trim()).filter(Boolean);
   const links = [entry.codeUrl, entry.demoUrl].filter(Boolean).length;
   const contribution = Boolean(entry.contribution?.trim());
@@ -551,25 +547,11 @@ function ProjectCard({
             "code",
             listed.length > 0 ? listed.join(", ") : "Technologies",
             listed.length > 0,
-            <Area
-              label="Technologies, one per line"
-              value={technologies}
-              rows={4}
+            <TechnologyInput
+              controller={controller}
+              path={technologyPath}
+              technologies={entry.technologies}
               disabled={disabled}
-              error={
-                rawTechnologies
-                  ? "Unfinished technologies stay in this browser. Shorten the draft and edit again."
-                  : undefined
-              }
-              onChange={(event) => {
-                const value = event.target.value;
-                const accepted = editEditorField(
-                  controller,
-                  technologyPath,
-                  value ? value.split("\n") : [],
-                );
-                if (!accepted) controller.setInput(technologyPath, value);
-              }}
             />,
           )}
           {pill(

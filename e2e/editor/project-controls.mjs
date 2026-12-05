@@ -188,9 +188,11 @@ export async function preparePublishedProjects(page, image) {
   await canvasField(page, "Contribution").fill(
     "I designed and implemented the tool.",
   );
+  // A comma finishes each technology as a pill.
   await page
-    .getByLabel("Technologies (optional, one per line)", { exact: true })
-    .fill("TypeScript\nSQLite");
+    .getByRole("combobox", { name: "Technologies", exact: true })
+    .fill("TypeScript, SQLite,");
+  await page.getByRole("button", { name: "Remove SQLite" }).waitFor();
   await page
     .getByLabel("Code URL", { exact: true })
     .fill("https://example.com/code");
