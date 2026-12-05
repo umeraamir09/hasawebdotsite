@@ -269,8 +269,9 @@ button.image-crop-boundary {
   }
 }
 
-/* Work logo: a 48px tile. It is too small for words, so its states keep
-   only the icon. */
+/* Work logo: a 48px tile beside its actions. It is too small for words, so
+   its states keep only the icon. A logo shows as supplied: its own shape,
+   with transparent parts over the tile. */
 .profile-image-preview-logo {
   width: 48px;
   height: 48px;
@@ -280,7 +281,23 @@ button.image-crop-boundary {
 }
 .profile-image-preview-logo img {
   object-fit: contain;
-  background: #fff;
+}
+.work-logo-control .profile-image-control {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 8px;
+}
+.work-logo-control
+  .profile-image-control
+  > :not(.profile-image-preview, .profile-image-actions) {
+  grid-column: 1 / -1;
+}
+.work-logo-control .profile-image-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 .profile-image-preview-logo .profile-image-state {
   padding: 0;
@@ -290,5 +307,8 @@ button.image-crop-boundary {
 }
 .work-logo-control {
   display: grid;
-  gap: 8px;
+  gap: 4px;
+}
+.work-logo-control .section-editor-status:empty {
+  display: none;
 }

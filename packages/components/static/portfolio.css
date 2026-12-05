@@ -846,13 +846,18 @@ main:focus {
   font-weight: 500;
   overflow: hidden;
 }
+/* A logo or site icon shows as supplied: its own shape and transparency, with
+   no disc behind it. The circle is only for the initial. */
+.pf-work-logo:has(> img) {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
 .pf-work-logo img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  /* A logo with transparency sits on a light disc in both color schemes. */
-  background: #fff;
 }
 .pf-work-body {
   display: grid;
