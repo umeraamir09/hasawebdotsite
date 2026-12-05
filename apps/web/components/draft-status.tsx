@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useStore } from "zustand";
 import type { DraftController } from "../lib/draft/controller";
+import { draftStatusLabels } from "../lib/draft/status-labels";
 import {
   matchesValidationJournal,
   validationInputKey,
@@ -97,14 +98,7 @@ function DraftStatusControls({
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  const label = {
-    loading: "Loading draft...",
-    saving: "Saving",
-    saved: "Saved",
-    failed: "Couldn't save",
-    unsaved: "Unsaved input",
-    blocked: "Couldn't save",
-  }[state.status];
+  const label = draftStatusLabels[state.status];
   const validating =
     state.error === "validation_required" ||
     state.pending?.context === "validation" ||

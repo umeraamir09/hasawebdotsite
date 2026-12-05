@@ -753,6 +753,72 @@ export async function createEditorHarness({
       },
     );
     await run(
+      "phone layout shows Saving, Saved and Couldn't save with Retry",
+      async () => {
+        await boot();
+        await resize(page, { width: 390, height: 844 });
+        const pill = page.locator(".editor-save-strip .wb-status");
+        const retry = page.locator(".editor-save-strip").getByRole("button", {
+          name: "Retry",
+          exact: true,
+        });
+        const edit = (name) =>
+          page.evaluate(
+            (value) =>
+              window.editorFixture.recovery.store
+                .getState()
+                .controller.edit(["profile", "name"], value),
+            name,
+          );
+        const inView = async () => {
+          const box = await pill.boundingBox();
+          assert.ok(box && box.x >= 0 && box.x + box.width <= 390);
+        };
+        await pill.filter({ hasText: /^Saved$/ }).waitFor();
+        let release;
+        const blocked = new Promise((resolve) => {
+          release = resolve;
+        });
+        await page.route("**/api/owner/draft/*", async (route) => {
+          if (route.request().method() === "POST") await blocked;
+          await route.continue();
+        });
+        await edit("Phone saving");
+        await pill.filter({ hasText: /^Saving$/ }).waitFor();
+        await inView();
+        release();
+        await pill.filter({ hasText: /^Saved$/ }).waitFor();
+        await page.unrouteAll({ behavior: "wait" });
+        await page.route("**/api/owner/draft/*", (route) =>
+          route.request().method() === "POST"
+            ? route.abort()
+            : route.continue(),
+        );
+        await edit("Phone failure");
+        await pill.filter({ hasText: /^Couldn't save$/ }).waitFor();
+        await retry.waitFor();
+        await inView();
+        await page.screenshot({
+          path: join(evidence, "save-state-mobile.png"),
+        });
+        await page.unrouteAll({ behavior: "wait" });
+        await retry.click();
+        await pill.filter({ hasText: /^Saved$/ }).waitFor();
+        assert.equal(await retry.count(), 0);
+        assert.equal(
+          JSON.parse(
+            (
+              await sql(
+                "SELECT draft FROM portfolio WHERE user_id='draft-alice'",
+              )
+            )[0].draft,
+          ).profile.name,
+          "Phone failure",
+        );
+        await resize(page, { width: 1500, height: 1000 });
+      },
+    );
+    await run(
       "stable selection, unfinished raw input and sample acceptance",
       async () => {
         const draft = structuredClone(fixture);

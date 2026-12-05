@@ -30,6 +30,7 @@ import {
   removeSocialLink,
   validLinkDestination,
 } from "../lib/editor/social-links";
+import { DraftUnavailable } from "./draft-unavailable";
 import { useRemovalToast } from "./use-removal-toast";
 import {
   Button,
@@ -95,7 +96,7 @@ function Editor({
   );
   useEffect(() => () => request.current?.abort(), []);
   const draft = state.working;
-  if (!draft) return null;
+  if (!draft) return <DraftUnavailable controller={controller} />;
   const inactive =
     disabled || state.suspended || state.error === "owner_changed";
   const ids = draft.links.map((link) => link.id);

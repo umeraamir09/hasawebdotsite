@@ -1,0 +1,39 @@
+html:has(.route-message) body {
+  background: var(--pt-bg-surface);
+}
+.route-message {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px 16px;
+  background: var(--wb-bg-canvas);
+}
+.route-message-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  width: min(100%, 440px);
+  padding: 24px;
+  clip-path: var(--pt-corner-lg);
+  background: var(--wb-bg-panel);
+}
+.route-message-card h1 {
+  margin: 0;
+  font-family: var(--pt-font-sans);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 34px;
+}
+.route-message-card p {
+  margin: 0;
+  color: var(--wb-text-secondary);
+}
+.route-message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.route-message-actions a.wb-button {
+  text-decoration: none;
+}

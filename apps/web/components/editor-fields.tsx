@@ -4,6 +4,7 @@ import type { PreviewSelection } from "@hasaweb/components/browser";
 import { useStore } from "zustand";
 import type { DraftController } from "../lib/draft/controller";
 import { ContactControls } from "./contact-controls";
+import { DraftUnavailable } from "./draft-unavailable";
 import { GitHubControls } from "./github-controls";
 import { ProfileEditor } from "./profile-editor";
 import { ProjectControls } from "./project-controls";
@@ -40,7 +41,7 @@ function SectionFields({
 }) {
   const state = useStore(controller.store);
   const draft = state.working;
-  if (!draft) return <p>Opening your draft...</p>;
+  if (!draft) return <DraftUnavailable controller={controller} />;
   if (selection.kind === "profile") return null;
   const component = draft.components.find((item) => item.id === selection.id);
   if (!component) return null;

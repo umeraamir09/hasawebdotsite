@@ -36,6 +36,7 @@ import {
   sectionMeta,
   sectionSpriteUrl,
 } from "../lib/editor/sections";
+import { DraftUnavailable } from "./draft-unavailable";
 import { EditorAvatar } from "./editor-avatar";
 import { linkIcon } from "./links-editor";
 import { SectionGallery } from "./section-gallery";
@@ -95,7 +96,7 @@ export function PageOutline({
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
   );
   const draft = state.working;
-  if (!draft) return null;
+  if (!draft) return <DraftUnavailable controller={controller} />;
   const inactive =
     disabled || state.suspended || state.error === "owner_changed";
   const ids = draft.components.map((component) => component.id);

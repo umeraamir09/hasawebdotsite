@@ -21,6 +21,7 @@ import {
   createRecoveryCoordinator,
   type RecoveryCoordinator,
 } from "../lib/draft/recovery-coordinator";
+import { draftStatusLabels } from "../lib/draft/status-labels";
 import type { FieldPath } from "../lib/draft/types";
 import {
   moveEditorItem,
@@ -576,7 +577,7 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
           />
         </div>
         <div className="editor-topbar-end">
-          <SaveState status={state.status} />
+          {!compact && <SaveState controller={controller} />}
           <a
             className="wb-button editor-open-preview"
             data-kind="ghost"
@@ -651,6 +652,11 @@ function Scope({ recovery, owner, previewDocument, onSignOut }: ScopeProps) {
           />
         </section>
       </header>
+      {compact && (
+        <div className="editor-save-strip" inert={sheetOpen}>
+          <SaveState controller={controller} />
+        </div>
+      )}
       {signOutError && (
         <p className="editor-sign-out-error" role="alert">
           {signOutError}
@@ -1070,17 +1076,11 @@ function Account({
 }
 const SETTINGS_PATH = "/editor/settings";
 
-const saveLabels = {
-  loading: "Loading draft...",
-  saving: "Saving",
-  saved: "Saved",
-  failed: "Couldn't save",
-  unsaved: "Unsaved input",
-  blocked: "Couldn't save",
-} as const;
 // The draft status repeats its label to assistive technology in the panel;
-// this is the visible copy.
-function SaveState({ status }: { status: keyof typeof saveLabels }) {
+// this is the visible copy. A failed save offers Retry beside the pill.
+function SaveState({ controller }: { controller: DraftController }) {
+  const { status, suspended } = useStore(controller.store);
+  const [retrying, setRetrying] = useState(false);
   return (
     <span className="editor-save-state" data-status={status}>
       <StatusPill
@@ -1092,8 +1092,27 @@ function SaveState({ status }: { status: keyof typeof saveLabels }) {
               : "issue"
         }
       >
-        {saveLabels[status]}
+        {draftStatusLabels[status]}
       </StatusPill>
+      {status === "failed" && !suspended && (
+        <Button
+          kind="secondary"
+          size="s"
+          disabled={retrying}
+          onClick={async () => {
+            setRetrying(true);
+            try {
+              await controller.retry();
+            } catch {
+              /* The controller exposes its typed failure. */
+            } finally {
+              setRetrying(false);
+            }
+          }}
+        >
+          Retry
+        </Button>
+      )}
     </span>
   );
 }

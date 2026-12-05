@@ -142,7 +142,17 @@ html:has(.owner-editor) body {
 }
 .editor-save-state {
   display: flex;
+  align-items: center;
+  gap: 8px;
   padding-right: 4px;
+}
+/* Phones have no room for the pill in the top bar, so it gets its own row
+   under it. */
+.editor-save-strip {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: 0 12px 4px;
 }
 .editor-open-preview {
   text-decoration: none;
@@ -666,7 +676,6 @@ html:has(.owner-editor) body {
   padding: 6px 4px;
 }
 .owner-editor[data-layout="compact"] .editor-address > .wb-icon,
-.owner-editor[data-layout="compact"] .editor-save-state,
 .owner-editor[data-layout="compact"] .editor-open-preview {
   display: none;
 }

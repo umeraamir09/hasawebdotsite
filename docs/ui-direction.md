@@ -51,7 +51,7 @@ The editor shell (top bar, rail, panel, canvas outline, Add section gallery and 
 
 The shell's own parts:
 
-- **Top bar.** The home mark is the house sprite. The address is in Geist Mono after a pixel dot for the publication status; the status word is for assistive technology only. The save state is a StatusPill: green when saved, yellow while saving or loading, red when a save failed or input is unsaved. Publish is ink, and lime with ink text while the saved draft differs from the live site or nothing is live yet.
+- **Top bar.** The home mark is the house sprite. The address is in Geist Mono after a pixel dot for the publication status; the status word is for assistive technology only. The save state is a StatusPill: green when saved, yellow while saving or loading, red when a save failed or input is unsaved. A failed save adds Retry beside the pill. Below 1024 px the pill sits in its own row under the top bar. Publish is ink, and lime with ink text while the saved draft differs from the live site or nothing is live yet.
 - **Rail.** Build, Style and Share have pixel icons and Silkscreen labels. The open panel is lime inside an ink edge.
 - **Panel.** Each view has one title, in a solid header that stays at the top while the panel scrolls. Section editors do not repeat it. Group kickers such as "Sections 4" are Silkscreen.
 - **Page outline.** Sections are SectionRows with their sprite and item count. Hovering or focusing a row swaps its chevron for a remove button, which touch screens always show. The profile card has pixel corners and no border.
