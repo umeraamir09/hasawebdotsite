@@ -9,6 +9,7 @@ import {
   DRAFT_MAX_BYTES,
   type DraftDoc,
   draftWebUrlSchema,
+  emptyRichText,
   idSchema,
   isCleanSkillSvg,
   isSafeLink,
@@ -62,8 +63,15 @@ const linkSchema = z.strictObject({
 type ProjectDisplay = Omit<
   ComponentOf<"projects">["data"]["entries"][number],
   "id" | "image" | "caseStudy"
-> & { image: DisplayAsset; caseStudyPath?: string | undefined };
+> & {
+  id?: string | undefined;
+  image: DisplayAsset;
+  caseStudyPath?: string | undefined;
+};
+// Entry ids let the editor's canvas name a draft field. The renderer prints
+// them only in editing mode, so published markup never carries them.
 export const projectModelSchema = z.strictObject({
+  id: idSchema.optional(),
   title: z.string(),
   summary: z.string(),
   technologies: z.array(z.string()),
@@ -85,6 +93,7 @@ export const workLogoSchema = z.strictObject({
   url: z.string().refine(isWebUrl),
 });
 const workSchema = z.strictObject({
+  id: idSchema.optional(),
   ...workFields,
   logo: workLogoSchema.optional(),
 });
@@ -226,6 +235,10 @@ export type ProjectionOptions = {
   // Cleaned skill logo SVG by `skillLogoKey`. A skill without an entry shows
   // its name alone.
   skillLogos?: ReadonlyMap<string, string> | undefined;
+  // The editor's canvas shows an untouched sample text section as an empty
+  // title and body, so the owner can type in it. Every other projection
+  // omits untouched samples.
+  editingSamples?: boolean | undefined;
 };
 export type GraphPreview = {
   username: string;
@@ -340,6 +353,7 @@ const adapters = {
     const entries = yield* mapRows(
       data.entries,
       ({
+        id: entry,
         title,
         summary,
         technologies,
@@ -349,6 +363,7 @@ const adapters = {
         image,
         caseStudy,
       }) => ({
+        id: entry,
         title,
         summary,
         technologies,
@@ -394,6 +409,7 @@ const adapters = {
     const entries = yield* mapRows(
       data.entries,
       ({
+        id: entry,
         role,
         organization,
         startDate,
@@ -411,6 +427,7 @@ const adapters = {
           (favicon?.sourceUrl === organizationUrl ? favicon : undefined);
         const url = shown ? resolveImage(shown, "logo", options) : undefined;
         return {
+          id: entry,
           role,
           organization,
           startDate,
@@ -481,7 +498,16 @@ function* projectSteps(
   const components: ComponentModel[] = [];
   for (const component of draft.components) {
     yield;
-    if (draft.samples[`components.${component.id}`]) continue;
+    if (draft.samples[`components.${component.id}`]) {
+      if (options.editingSamples && component.type === "text")
+        components.push(
+          yield* adapters.text({
+            ...component,
+            data: { ...component.data, title: "", body: emptyRichText() },
+          }),
+        );
+      continue;
+    }
     switch (component.type) {
       case "projects":
         components.push(yield* adapters.projects(component, draft, options));
@@ -591,19 +617,22 @@ export function normalizeDisplayStrings(model: ProjectDisplay): ProjectDisplay;
 export function normalizeDisplayStrings(
   model: PreviewPageModel,
 ): PreviewPageModel;
+export function normalizeDisplayStrings(model: CanvasPage): CanvasPage;
 export function normalizeDisplayStrings(
   model:
     | PortfolioModel
     | ProfileModel
     | ComponentModel
     | ProjectDisplay
-    | PreviewPageModel,
+    | PreviewPageModel
+    | CanvasPage,
 ):
   | PortfolioModel
   | ProfileModel
   | ComponentModel
   | ProjectDisplay
-  | PreviewPageModel {
+  | PreviewPageModel
+  | CanvasPage {
   const copy = structuredClone(model);
   const encoder = new TextEncoder();
   const decoder = new TextDecoder("utf-8", { ignoreBOM: true, fatal: false });
@@ -729,17 +758,25 @@ const pageImageSchema = z.discriminatedUnion("state", [
     url: z.string().refine(isWebUrl),
   }),
 ]);
+// The project a case study page heads with: its title, summary,
+// technologies, contribution, links and cover image.
+export const caseStudyProjectSchema = projectModelSchema.omit({
+  id: true,
+  caseStudyPath: true,
+});
+export type CaseStudyProject = z.infer<typeof caseStudyProjectSchema>;
+const caseStudyPageSchema = z.strictObject({
+  kind: z.literal("case-study"),
+  // Position among the draft's case studies; published pages use it for
+  // the section ID.
+  index: z.number().int().nonnegative(),
+  project: caseStudyProjectSchema,
+  body: caseStudyRichTextContentSchema,
+  images: z.record(z.string(), pageImageSchema),
+});
 export const previewPageSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("portfolio") }),
-  z.strictObject({
-    kind: z.literal("case-study"),
-    // Position among the draft's case studies; published pages use it for
-    // the section ID.
-    index: z.number().int().nonnegative(),
-    title: z.string(),
-    body: caseStudyRichTextContentSchema,
-    images: z.record(z.string(), pageImageSchema),
-  }),
+  caseStudyPageSchema,
   z.strictObject({ kind: z.literal("resume"), file: fileSchema }),
 ]);
 export type PreviewPage = z.infer<typeof previewPageSchema>;
@@ -752,8 +789,8 @@ export type PreviewPageModel = z.infer<typeof previewPageModelSchema>;
 /** Asset URLs that a page model asks the browser to load, for origin checks. */
 export function previewPageAssetUrls(page: PreviewPage): string[] {
   if (page.kind === "case-study")
-    return Object.values(page.images).flatMap((image) =>
-      image.state === "ready" ? [image.url] : [],
+    return [page.project.image, ...Object.values(page.images)].flatMap(
+      (image) => (image.state === "ready" ? [image.url] : []),
     );
   if (page.kind === "resume")
     return page.file.state === "ready"
@@ -790,40 +827,111 @@ export function projectPreviewPage(
           page: { kind: "resume", file: { ...portfolio.profile.resume } },
         }
       : undefined;
+  const found = findCaseStudy(draft, (entry) =>
+    entry.caseStudy ? caseStudyPath(entry.caseStudy.slug) === path : false,
+  );
+  return found
+    ? normalizeDisplayStrings({
+        model: profile,
+        page: caseStudyPage(found.entry, found.index, options),
+      })
+    : undefined;
+}
+
+type ProjectEntry = ComponentOf<"projects">["data"]["entries"][number];
+// The first case study that `match` accepts, with its position among the
+// draft's case studies and its section. Sample sections are not pages.
+function findCaseStudy(
+  draft: DraftDoc,
+  match: (entry: ProjectEntry, componentId: string) => boolean,
+) {
   let index = 0;
   for (const component of draft.components) {
     if (component.type !== "projects") continue;
     if (draft.samples[`components.${component.id}`]) continue;
     for (const entry of component.data.entries) {
       if (!entry.caseStudy) continue;
-      if (caseStudyPath(entry.caseStudy.slug) === path) {
-        const body: CaseStudyDocument = entry.caseStudy.body;
-        const images: Record<string, z.infer<typeof pageImageSchema>> = {};
-        for (const node of body.content) {
-          if (node.type !== "image" || images[node.attrs.assetId]) continue;
-          const resolved = resolveImage(
-            { assetId: node.attrs.assetId },
-            "case_study",
-            options,
-          );
-          images[node.attrs.assetId] =
-            resolved.state === "ready"
-              ? { state: "ready", url: resolved.url }
-              : { state: "unavailable" };
-        }
-        return normalizeDisplayStrings({
-          model: profile,
-          page: {
-            kind: "case-study",
-            index,
-            title: entry.title,
-            body,
-            images,
-          },
-        });
-      }
+      if (match(entry, component.id))
+        return { entry, index, componentId: component.id };
       index++;
     }
   }
   return undefined;
+}
+function caseStudyPage(
+  entry: ProjectEntry,
+  index: number,
+  options: ProjectionOptions,
+): z.infer<typeof caseStudyPageSchema> {
+  const body: CaseStudyDocument = entry.caseStudy?.body ?? {
+    type: "doc",
+    content: [],
+  };
+  const images: Record<string, z.infer<typeof pageImageSchema>> = {};
+  for (const node of body.content) {
+    if (node.type !== "image" || images[node.attrs.assetId]) continue;
+    const resolved = resolveImage(
+      { assetId: node.attrs.assetId },
+      "case_study",
+      options,
+    );
+    images[node.attrs.assetId] =
+      resolved.state === "ready"
+        ? { state: "ready", url: resolved.url }
+        : { state: "unavailable" };
+  }
+  return {
+    kind: "case-study",
+    index,
+    project: {
+      title: entry.title,
+      summary: entry.summary,
+      technologies: entry.technologies,
+      contribution: entry.contribution,
+      ...(entry.codeUrl ? { codeUrl: entry.codeUrl } : {}),
+      ...(entry.demoUrl ? { demoUrl: entry.demoUrl } : {}),
+      image: resolveImage(entry.image, "project", options),
+    },
+    body,
+    images,
+  };
+}
+
+// The editor's canvas shows one case study page from the live draft. The
+// parent projects only the page that is open, with the ids that address its
+// body. Published pages and the full-page preview never carry it.
+export const canvasPageSchema = z.strictObject({
+  path: pagePathSchema,
+  componentId: idSchema,
+  entryId: idSchema,
+  page: caseStudyPageSchema,
+});
+export type CanvasPage = z.infer<typeof canvasPageSchema>;
+export const canvasModelSchema = portfolioModelSchema.extend({
+  page: canvasPageSchema.optional(),
+});
+export type CanvasModel = z.infer<typeof canvasModelSchema>;
+export function parseCanvasModel(input: unknown): CanvasModel | undefined {
+  if (!withinBounds(input, PREVIEW_BOUNDS)) return undefined;
+  const result = canvasModelSchema.safeParse(input);
+  return result.success ? normalizeDisplayStrings(result.data) : undefined;
+}
+/** The open case study page for the canvas, or undefined when it is gone. */
+export function projectCanvasPage(
+  draft: DraftDoc,
+  open: { componentId: string; entryId: string },
+  options: ProjectionOptions,
+): CanvasPage | undefined {
+  const found = findCaseStudy(
+    draft,
+    (entry, componentId) =>
+      componentId === open.componentId && entry.id === open.entryId,
+  );
+  if (!found?.entry.caseStudy) return undefined;
+  return normalizeDisplayStrings({
+    path: caseStudyPath(found.entry.caseStudy.slug),
+    componentId: found.componentId,
+    entryId: found.entry.id,
+    page: caseStudyPage(found.entry, found.index, options),
+  });
 }

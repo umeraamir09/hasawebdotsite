@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { canvasField } from "../support/canvas.mjs";
 import { openChecklist, openPanel, openSection } from "./shell.mjs";
 
 // Phase 48: Unpublish withdraws the public site but keeps the draft and the
@@ -345,7 +346,7 @@ export async function checkUnpublishJourney({
         .getByText(/^Unpublished\. Your site is offline\./)
         .waitFor();
       await openSection(page, "Profile");
-      await page.getByLabel("Name", { exact: true }).fill("Restored owner");
+      await canvasField(page, "Name").fill("Restored owner");
       await page.evaluate(() =>
         window.editorFixture.recovery.store.getState().controller.flushValid(),
       );

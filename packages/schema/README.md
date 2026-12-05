@@ -58,7 +58,7 @@ Draft validation permits empty text, empty link values, missing uploads and unfi
 The stored JSON follows Tiptap node names with an explicit subset. The future editor must configure its extensions to emit this subset.
 
 - `doc` contains paragraph, heading, bullet-list or ordered-list blocks.
-- Paragraphs and headings contain text nodes with at most one link mark. Headings use levels 2 through 6, reserving level 1 for page identity.
+- Paragraphs and headings contain text nodes. A text node may carry `bold`, `italic` and `link` marks, each at most once, in any order. Bold and italic marks have no attributes. Headings use levels 2 through 6, reserving level 1 for page identity.
 - Lists contain list items starting with a paragraph, followed by paragraphs or nested lists. Ordered lists may store a positive starting number.
 - Link marks contain only `attrs.href`. Allowed destinations are absolute HTTP(S) URLs or a simple `mailto:` address. Credentials, control characters, backslashes, relative links and mail headers are rejected.
 - Only case-study documents can contain block images, and image attributes contain only an asset ID and optional description.

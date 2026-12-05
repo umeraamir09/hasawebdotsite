@@ -117,6 +117,28 @@ export function fixtureDraft(kind: FixtureName): DraftDoc {
               ],
             },
             {
+              type: "paragraph",
+              content: [
+                { type: "text", text: "Plain, " },
+                { type: "text", text: "bold", marks: [{ type: "bold" }] },
+                { type: "text", text: ", " },
+                { type: "text", text: "italic", marks: [{ type: "italic" }] },
+                { type: "text", text: ", " },
+                {
+                  type: "text",
+                  text: "both in a link",
+                  marks: [
+                    { type: "italic" },
+                    {
+                      type: "link",
+                      attrs: { href: "https://example.test/marks" },
+                    },
+                    { type: "bold" },
+                  ],
+                },
+              ],
+            },
+            {
               type: "orderedList",
               attrs: { start: 3 },
               content: [

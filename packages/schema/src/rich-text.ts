@@ -6,10 +6,22 @@ const linkMarkSchema = z.strictObject({
   type: z.literal("link"),
   attrs: z.strictObject({ href: safeLinkSchema }),
 });
+const boldMarkSchema = z.strictObject({ type: z.literal("bold") });
+const italicMarkSchema = z.strictObject({ type: z.literal("italic") });
+// Each mark appears at most once on a text node, in any order.
+const marksSchema = z
+  .array(z.union([boldMarkSchema, italicMarkSchema, linkMarkSchema]))
+  .max(3)
+  .refine(
+    (marks) => new Set(marks.map((mark) => mark.type)).size === marks.length,
+    {
+      message: "A text node can carry each mark once",
+    },
+  );
 const textNodeSchema = z.strictObject({
   type: z.literal("text"),
   text: z.string().min(1),
-  marks: z.array(linkMarkSchema).max(1).optional(),
+  marks: marksSchema.optional(),
 });
 const paragraphSchema = z.strictObject({
   type: z.literal("paragraph"),

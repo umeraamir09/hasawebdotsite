@@ -67,6 +67,14 @@
   line-height: 14px;
   letter-spacing: 0.11px;
   white-space: nowrap;
+  box-sizing: border-box;
+}
+.hw-outline-tag span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hw-outline-tag svg {
+  flex: none;
 }
 .hw-outline-actions {
   display: flex;
@@ -120,4 +128,337 @@
       height 180ms cubic-bezier(0.22, 1, 0.36, 1),
       border-radius 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
+}
+
+/* Canvas fields. The renderer marks them only in the editor's preview.
+   They draw no box: the page is the editor. The text cursor on hover, the
+   caret, and the section's selection outline show where typing goes. */
+.pf-field {
+  cursor: text;
+}
+.pf-field:focus {
+  outline: none;
+}
+.pf-field[data-multiline] {
+  white-space: pre-wrap;
+}
+/* An empty field shows its label, and keeps a width to click. */
+.pf-field:empty {
+  display: inline-block;
+  min-width: 1ch;
+}
+.pf-field:empty::before {
+  content: attr(data-placeholder);
+  opacity: 0.45;
+  pointer-events: none;
+}
+.pf-field[aria-invalid="true"] {
+  text-decoration: underline wavy #ce2a33;
+  text-decoration-skip-ink: none;
+}
+.hw-field-issues {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 2147482999;
+}
+.hw-field-issue {
+  position: absolute;
+  width: max-content;
+  max-width: 320px;
+  margin: 0;
+  padding: 4px 8px;
+  border: 1.5px solid #111113;
+  background: #ffffff;
+  color: #ce2a33;
+  font:
+    500 12px / 16px "Geist",
+    system-ui,
+    sans-serif;
+  pointer-events: none;
+}
+
+/* A text section's body in the canvas. The static view and the editor both
+   use the portfolio's own .pf-rich-text styles, so the editor takes the
+   view's place with nothing moving. Like the plain fields, it draws no
+   box. */
+.pf-rich-field {
+  position: relative;
+}
+/* .pf-rich-text sets display: grid, which would show a hidden view. */
+.pf-rich-field [data-rich-view][hidden] {
+  display: none;
+}
+.pf-rich-field [data-rich-view],
+.pf-rich-field .ProseMirror {
+  position: relative;
+  cursor: text;
+  min-height: 1.5em;
+}
+.pf-rich-field .ProseMirror {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  outline: none;
+}
+.pf-rich-field [data-rich-view]:focus {
+  outline: none;
+}
+/* An empty body shows its label over its first, empty paragraph. */
+.pf-rich-field [data-rich-view][data-empty]::before,
+.pf-rich-field .ProseMirror[data-empty]::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  inset: 0 auto auto 0;
+  opacity: 0.45;
+  pointer-events: none;
+}
+.pf-rich-field [aria-invalid="true"] {
+  text-decoration: underline wavy #ce2a33;
+  text-decoration-skip-ink: none;
+}
+
+/* The format bar, docked at the bottom centre of the canvas in the editor's
+   pixel town look whatever the portfolio's theme: a framed ink shape with
+   stepped corners and a hard shadow, pixel icons, and lime for what is on.
+   Values are the pixel tokens in components/pixel/pixel.css (ink, night/800,
+   lime/500, red/400, the sm and md corners and Hard / Ink 4), copied because
+   the preview does not load that file. A clip-path cuts off box shadows and
+   outlines, so each frame is an ink shape under a smaller fill shape, the
+   shadow is a drop-shadow on the unclipped host, and focus rings sit
+   inside. */
+.hw-format {
+  --hw-format-ink: #151515;
+  --hw-format-fill: #232327;
+  --hw-format-text: #ffffff;
+  --hw-format-muted: #a3a3a0;
+  --hw-format-wash: rgba(255, 255, 255, 0.1);
+  --hw-format-line: rgba(255, 255, 255, 0.16);
+  --hw-format-lime: #c4f25c;
+  --hw-format-danger: #ff7a6b;
+  --hw-corner-sm: polygon(
+    0 4px,
+    2px 4px,
+    2px 2px,
+    4px 2px,
+    4px 0,
+    calc(100% - 4px) 0,
+    calc(100% - 4px) 2px,
+    calc(100% - 2px) 2px,
+    calc(100% - 2px) 4px,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 2px),
+    calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    4px calc(100% - 2px),
+    2px calc(100% - 2px),
+    2px calc(100% - 4px),
+    0 calc(100% - 4px)
+  );
+  --hw-corner-md: polygon(
+    0 6px,
+    2px 6px,
+    2px 2px,
+    6px 2px,
+    6px 0,
+    calc(100% - 6px) 0,
+    calc(100% - 6px) 2px,
+    calc(100% - 2px) 2px,
+    calc(100% - 2px) 6px,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 2px) calc(100% - 6px),
+    calc(100% - 2px) calc(100% - 2px),
+    calc(100% - 6px) calc(100% - 2px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    6px calc(100% - 2px),
+    2px calc(100% - 2px),
+    2px calc(100% - 6px),
+    0 calc(100% - 6px)
+  );
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 2147483001;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 16px);
+  transform: translateX(-50%);
+  filter: drop-shadow(0 4px 0 var(--hw-format-ink));
+  font:
+    500 13px / 18px "Geist",
+    system-ui,
+    sans-serif;
+  color: var(--hw-format-text);
+}
+.hw-format[hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hw-format {
+    animation: hw-format-in 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes hw-format-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+.hw-format-tools,
+.hw-format-link {
+  position: relative;
+  isolation: isolate;
+}
+.hw-format-tools::before,
+.hw-format-link::before,
+.hw-format-tools::after,
+.hw-format-link::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+}
+.hw-format-tools::before,
+.hw-format-link::before {
+  inset: 0;
+  background: var(--hw-format-ink);
+  clip-path: var(--hw-corner-md);
+}
+.hw-format-tools::after,
+.hw-format-link::after {
+  inset: 2px;
+  background: var(--hw-format-fill);
+  clip-path: var(--hw-corner-sm);
+}
+.hw-format-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.hw-format-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--hw-corner-sm);
+  background: transparent;
+  color: var(--hw-format-muted);
+  cursor: pointer;
+}
+.hw-format-button svg {
+  display: block;
+}
+.hw-format-button:hover:not(:disabled) {
+  background: var(--hw-format-wash);
+  color: var(--hw-format-text);
+}
+.hw-format-button[aria-pressed="true"] {
+  background: var(--hw-format-lime);
+  color: var(--hw-format-ink);
+}
+.hw-format-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.hw-format-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.hw-format button:focus-visible {
+  outline: 2px solid var(--hw-format-lime);
+  outline-offset: -4px;
+}
+.hw-format-button[aria-pressed="true"]:focus-visible,
+.hw-format-link-apply:focus-visible {
+  outline-color: var(--hw-format-ink);
+}
+.hw-format-divider {
+  flex: none;
+  width: 2px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--hw-format-line);
+}
+.hw-format-link {
+  display: grid;
+  gap: 8px;
+  width: min(300px, calc(100vw - 16px));
+  box-sizing: border-box;
+  padding: 12px;
+}
+.hw-format-link[hidden] {
+  display: none;
+}
+.hw-format-link-field {
+  display: grid;
+  gap: 6px;
+  color: var(--hw-format-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+.hw-format-link-field input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--hw-corner-sm);
+  background: #ffffff;
+  color: var(--hw-format-ink);
+  font:
+    500 13px / 18px "Geist Mono",
+    ui-monospace,
+    monospace;
+  outline: none;
+}
+.hw-format-link-field input:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--hw-format-lime);
+}
+.hw-format-link-field input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 2px var(--hw-format-danger);
+}
+.hw-format-link-error {
+  margin: 0;
+  color: var(--hw-format-danger);
+  font-size: 12px;
+  line-height: 16px;
+}
+.hw-format-link-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.hw-format-link-actions button {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--hw-corner-sm);
+  font: inherit;
+  cursor: pointer;
+}
+.hw-format-link-remove {
+  background: transparent;
+  color: var(--hw-format-text);
+}
+.hw-format-link-remove:hover {
+  background: var(--hw-format-wash);
+}
+.hw-format-link-apply {
+  background: var(--hw-format-lime);
+  color: var(--hw-format-ink);
 }

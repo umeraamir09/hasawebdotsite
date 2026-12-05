@@ -102,6 +102,54 @@ describe("link allowlist", () => {
   });
 });
 
+describe("bold and italic marks", () => {
+  const link = { type: "link", attrs: { href: "https://example.test" } };
+  it.each([
+    [[{ type: "bold" }]],
+    [[{ type: "italic" }]],
+    [[{ type: "bold" }, { type: "italic" }]],
+    [[{ type: "italic" }, { type: "bold" }]],
+    [[link, { type: "bold" }, { type: "italic" }]],
+    [[{ type: "italic" }, link, { type: "bold" }]],
+    [[]],
+  ])("accepts each mark once in any order %j", (marks) => {
+    const document = documentWith({
+      type: "paragraph",
+      content: [{ type: "text", text: "Marked", marks }],
+    });
+    expect(richTextSchema.parse(document)).toEqual(document);
+    expect(caseStudyRichTextSchema.parse(document)).toEqual(document);
+  });
+
+  it("accepts marks inside headings and list items", () => {
+    const text = {
+      type: "text",
+      text: "Marked",
+      marks: [{ type: "bold" }, { type: "italic" }],
+    };
+    const heading = { type: "heading", attrs: { level: 2 }, content: [text] };
+    const list = {
+      type: "bulletList",
+      content: [
+        {
+          type: "listItem",
+          content: [{ type: "paragraph", content: [text] }],
+        },
+      ],
+    };
+    for (const node of [heading, list]) {
+      expect(richTextSchema.safeParse(documentWith(node)).success).toBe(true);
+    }
+  });
+
+  it("still parses a document written before bold and italic existed", () => {
+    expect(richTextSchema.parse(linkedText("https://example.test"))).toEqual(
+      linkedText("https://example.test"),
+    );
+    expect(richTextSchema.parse(richText("Plain"))).toEqual(richText("Plain"));
+  });
+});
+
 describe("rich-text structure and unsafe content", () => {
   it("preserves literal markup as text for the escaping renderer", () => {
     const document = richText(
@@ -153,7 +201,55 @@ describe("rich-text structure and unsafe content", () => {
     { type: "text", text: "Outside paragraph" },
     {
       type: "paragraph",
-      content: [{ type: "text", text: "Inline", marks: [{ type: "bold" }] }],
+      content: [{ type: "text", text: "Inline", marks: [{ type: "code" }] }],
+    },
+    {
+      type: "paragraph",
+      content: [
+        {
+          type: "text",
+          text: "Twice",
+          marks: [{ type: "bold" }, { type: "bold" }],
+        },
+      ],
+    },
+    {
+      type: "paragraph",
+      content: [
+        {
+          type: "text",
+          text: "Twice",
+          marks: [
+            { type: "link", attrs: { href: "https://example.test" } },
+            { type: "link", attrs: { href: "https://example.test/two" } },
+          ],
+        },
+      ],
+    },
+    {
+      type: "paragraph",
+      content: [
+        {
+          type: "text",
+          text: "Attributes",
+          marks: [{ type: "italic", attrs: { style: "color:red" } }],
+        },
+      ],
+    },
+    {
+      type: "paragraph",
+      content: [
+        {
+          type: "text",
+          text: "Four",
+          marks: [
+            { type: "bold" },
+            { type: "bold" },
+            { type: "italic" },
+            { type: "italic" },
+          ],
+        },
+      ],
     },
     {
       type: "paragraph",

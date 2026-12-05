@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import { canvasField } from "../support/canvas.mjs";
 import {
+  closeSheet,
+  editSelected,
   openChecklist,
   openPanel,
   openSection,
@@ -149,7 +152,7 @@ export async function checkRoleClockJourney({
       });
       // The fixture draft has roles, a location and a clock. Start from none.
       await openSection(page(), "Profile");
-      await profile().getByLabel("Location", { exact: true }).fill("");
+      await canvasField(page(), "Location").fill("");
       await zone().selectOption("");
       const removeFirst = roles().getByRole("button", {
         name: "Remove role 1",
@@ -174,9 +177,9 @@ export async function checkRoleClockJourney({
       // stays off until the owner turns it on.
       const searches = geocoding.state.searched.length;
       assert.equal(await clockSwitch().isDisabled(), !(await saved()).timeZone);
-      await profile()
-        .getByLabel("Location", { exact: true })
-        .fill("Lahore, Pakistan");
+      // On a phone the location is typed in the canvas, with the sheet closed.
+      await closeSheet(page());
+      await canvasField(page(), "Location").fill("Lahore, Pakistan");
       await page().waitForFunction(
         () =>
           document.querySelector(".clock-controls select")?.value ===
@@ -186,6 +189,7 @@ export async function checkRoleClockJourney({
         "Lahore, Pakistan",
         "Lahore",
       ]);
+      await editSelected(page());
       assert.equal(await clockSwitch().getAttribute("aria-checked"), "false");
       await clockSwitch().click();
       assert.deepEqual(
@@ -229,7 +233,7 @@ export async function checkRoleClockJourney({
       // A failed lookup says so and leaves the zone alone.
       geocoding.state.failure = 503;
       try {
-        await profile().getByLabel("Location", { exact: true }).fill("Tokyo");
+        await canvasField(page(), "Location").fill("Tokyo");
         await profile()
           .getByRole("alert")
           .getByText("The time zone lookup is unavailable. Choose a time zone.")
@@ -238,7 +242,7 @@ export async function checkRoleClockJourney({
       } finally {
         geocoding.state.failure = null;
       }
-      await profile().getByLabel("Location", { exact: true }).fill("Berlin");
+      await canvasField(page(), "Location").fill("Berlin");
       await page().waitForFunction(
         () =>
           document.querySelector(".clock-controls select")?.value ===
