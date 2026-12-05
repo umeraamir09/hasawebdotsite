@@ -491,12 +491,35 @@ export async function checkAppearanceJourney({
         // that every page links, so visitors see them from the first frame.
         await openPanel(page, "Style");
         await group("Theme").getByRole("radio", { name: "Custom" }).check();
+        await panel.getByRole("button", { name: "Pick a color" }).click();
         const hex = panel.getByLabel("Hex color", { exact: true });
         assert.equal(
           await hex.inputValue(),
           theme("coffee").light.accent.toUpperCase(),
         );
+        // One drag on the area saves the color under the pointer on release.
+        const area = panel.getByRole("slider", { name: "Color", exact: true });
+        await area.scrollIntoViewIfNeeded();
+        const box = await area.boundingBox();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(
+          box.x + box.width * 0.8,
+          box.y + box.height * 0.2,
+          { steps: 5 },
+        );
+        await page.mouse.up();
+        const dragged = (await hex.inputValue()).toLowerCase();
+        assert.match(dragged, /^#[0-9a-f]{6}$/);
+        assert.notEqual(dragged, theme("coffee").light.accent.toLowerCase());
+        await preview().waitForFunction(
+          (seed) => document.documentElement.dataset.customColor === seed,
+          dragged,
+        );
+        await flush();
+        assert.equal((await saved()).appearance.customColor, dragged);
         await hex.fill("#285ACB");
+        await hex.press("Escape");
         await preview().waitForFunction(
           () => document.documentElement.dataset.customColor === "#285acb",
         );
@@ -689,6 +712,7 @@ export async function checkAppearanceJourney({
         assert.deepEqual(await heat(tab), themedHeat);
         // Reset restores the preset palette in the preview at once.
         await openPanel(page, "Style");
+        await panel.getByRole("button", { name: "Pick a color" }).click();
         await panel
           .getByRole("button", { name: "Reset to Coffee", exact: true })
           .click();
