@@ -1178,8 +1178,14 @@ export function Portfolio({
 // the published pages: the profile followed by the portfolio sections or one
 // case study. /resume is the viewer frame, without the profile card.
 export function PortfolioPage({ model, page }: PreviewPageModel) {
+  // The header marks the current page. Any case study path marks Projects,
+  // as on the published page.
   const path =
-    page.kind === "portfolio" ? "/" : page.kind === "resume" ? "/resume" : "";
+    page.kind === "portfolio"
+      ? "/"
+      : page.kind === "resume"
+        ? "/resume"
+        : "/projects/";
   return (
     <PortfolioLayout layout={layoutModel(model, path)}>
       {page.kind === "portfolio" && (

@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { completeDraft } from "../../schema/src/fixtures.test-support";
 import { PortfolioPage } from "./index";
@@ -144,6 +146,13 @@ describe("full-page preview pages", () => {
     value.profile.name = "Line\r\nbreak\u0000";
     expect(projectPreviewPage(value, "/", options)?.model.profile.name).toBe(
       "Line\nbreak�",
+    );
+  });
+  it("marks Projects as the current page on a case study, as published", () => {
+    const page = projectPreviewPage(draft(), "/projects/my-project", options);
+    if (!page) throw new Error("Case study page missing");
+    expect(renderToStaticMarkup(createElement(PortfolioPage, page))).toContain(
+      '<a class="pf-page-link" href="/#projects" aria-current="page">',
     );
   });
   it("is exported as a view", () => {
