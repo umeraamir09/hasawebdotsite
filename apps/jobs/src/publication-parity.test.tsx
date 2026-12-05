@@ -592,6 +592,73 @@ describe("bounded publication markup", () => {
     ).toBe(expected);
   });
 
+  it("matches the React work dates, with fallbacks for missing months", async () => {
+    const draft = sampleDraft();
+    const work = draft.components.find(
+      (component) => component.type === "work-experience",
+    );
+    if (work?.type !== "work-experience") throw new Error("missing work");
+    work.data.entries = [
+      {
+        id: "range",
+        role: "Dev",
+        organization: "Range",
+        startDate: "2018-06",
+        endDate: "2018-09",
+        current: false,
+        description: "",
+      },
+      {
+        id: "open",
+        role: "Dev",
+        organization: "Open",
+        startDate: "2020-01",
+        current: true,
+        description: "",
+      },
+      {
+        id: "blank",
+        role: "Dev",
+        organization: "Blank",
+        startDate: "",
+        current: false,
+        description: "",
+      },
+    ] as typeof work.data.entries;
+    const model = projectPortfolio(draft, {
+      assetOrigins: [ASSET_ORIGIN],
+      resolveAsset: ({ assetId }) => ({
+        state: "ready",
+        url: `${ASSET_ORIGIN}/assets/${assetId}`,
+      }),
+      graph: "live",
+      contact: "live",
+    });
+    const index = model.components.findIndex(
+      (component) => component.type === "work-experience",
+    );
+    const component = model.components[index];
+    if (!component) throw new Error("missing work component");
+    const expected = renderToStaticMarkup(
+      <PortfolioSection component={component} />,
+    );
+    expect(expected).toContain(
+      '<p class="pf-dates"><time dateTime="2018-06">Jun 2018</time> – <time dateTime="2018-09">Sep 2018</time></p>',
+    );
+    expect(expected).toContain(
+      '<p class="pf-dates"><time dateTime="2020-01">Jan 2020</time> – Present</p>',
+    );
+    expect(expected).toContain(
+      '<p class="pf-dates">Start date not added – End date not added</p>',
+    );
+    expect(
+      await prepare(
+        [{ kind: "view", view: "component", path: `$.components[${index}]` }],
+        memorySource(draft),
+      ),
+    ).toBe(expected);
+  });
+
   it("matches the React case study page, with figures and captions", async () => {
     const draft = sampleDraft();
     const projects = draft.components[0];

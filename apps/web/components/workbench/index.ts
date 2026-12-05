@@ -19,6 +19,7 @@ export {
   type PixelIconName,
 } from "./icons";
 export { Menu, MenuItem, type MenuTriggerProps } from "./menu";
+export { MonthField } from "./month-field";
 export { Popover, type PopoverTriggerProps } from "./popover";
 export { Progress } from "./progress";
 export { SegmentedControl, type SegmentOption } from "./segmented-control";

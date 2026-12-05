@@ -12,6 +12,7 @@ import {
   IconButton,
   Menu,
   MenuItem,
+  MonthField,
   Popover,
   Progress,
   SectionRow,
@@ -35,6 +36,7 @@ const FILTERS = ["All", "Animals", "Hands", "Seasonal"];
 function Board({ scheme }: { scheme: "light" | "dark" }) {
   const [on, setOn] = useState(true);
   const [bio, setBio] = useState("Designer and developer in Lahore.");
+  const [month, setMonth] = useState("2024-05");
   const [mode, setMode] = useState<"light" | "dark" | "system">("system");
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [filter, setFilter] = useState("All");
@@ -114,6 +116,7 @@ function Board({ scheme }: { scheme: "light" | "dark" }) {
           defaultValue="umroo@"
           error="Enter a full email address"
         />
+        <MonthField label="Start date" value={month} onChange={setMonth} />
         <Area
           label="Bio"
           value={bio}

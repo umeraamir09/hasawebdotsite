@@ -2,6 +2,7 @@
 import {
   type CaseStudyDocument,
   isSafeLink,
+  monthSchema,
   type RichList,
   type RichTextDocument,
 } from "@hasaweb/schema";
@@ -38,6 +39,7 @@ import type {
   PreviewPageModel,
   ProfileModel,
 } from "./model";
+import { formatMonth } from "./month";
 
 function SafeLink({
   href,
@@ -621,6 +623,22 @@ export function organizationInitial(organization: string) {
 export function WorkLogoImage({ url }: { url: string }) {
   return <img src={url} alt="" width={40} height={40} decoding="async" />;
 }
+function PortfolioMonth({
+  value,
+  fallback,
+}: {
+  value: string | undefined;
+  fallback: string;
+}) {
+  if (!value) return fallback;
+  if (!monthSchema.safeParse(value).success) return value;
+  return (
+    <PortfolioFrame frame={{ name: "time", dateTime: value }}>
+      {formatMonth(value)}
+    </PortfolioFrame>
+  );
+}
+
 function WorkEntry({
   entry,
   section,
@@ -667,8 +685,19 @@ function WorkEntry({
             )}
           </h3>
           <PortfolioFrame frame={{ name: "dates" }}>
-            {entry.startDate || "Start date not added"} –{" "}
-            {entry.current ? "Present" : entry.endDate || "End date not added"}
+            <PortfolioMonth
+              value={entry.startDate}
+              fallback="Start date not added"
+            />{" "}
+            –{" "}
+            {entry.current ? (
+              "Present"
+            ) : (
+              <PortfolioMonth
+                value={entry.endDate}
+                fallback="End date not added"
+              />
+            )}
           </PortfolioFrame>
         </PortfolioFrame>
         <PortfolioFrame frame={{ name: "muted" }}>
