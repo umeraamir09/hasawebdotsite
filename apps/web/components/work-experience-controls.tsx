@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { monthSchema } from "@hasaweb/schema";
+import { useRef, useState } from "react";
 import { useStore } from "zustand";
 import { privateImageUrl } from "../lib/assets/browser";
 import type { DraftController } from "../lib/draft/controller";
@@ -18,55 +19,40 @@ import { DraftTextField } from "./draft-text-field";
 import { ItemList } from "./item-list";
 import { useRemovalToast } from "./use-removal-toast";
 import { WorkLogoControl } from "./work-logo-control";
-import { Button } from "./workbench";
+import { Button, MonthField } from "./workbench";
 
 const REVERSED = "End date must not precede start date.";
 
-function MonthField({
+function DraftMonthField({
   controller,
   disabled,
   label,
   path,
   error,
+  min,
 }: {
   controller: DraftController;
   disabled: boolean;
   label: string;
   path: FieldPath;
   error?: string | undefined;
+  min?: string | undefined;
 }) {
-  const id = useId();
   const state = useStore(controller.store);
   const raw = Boolean(state.inputs[JSON.stringify(path)]);
-  const note = error ?? (raw ? "Enter a month as YYYY-MM." : undefined);
   return (
-    <div className="wb-field" data-invalid={note ? "" : undefined}>
-      <label className="wb-field-label" htmlFor={id}>
-        {label}
-      </label>
-      <div className="wb-field-box">
-        <input
-          id={id}
-          className="wb-field-input"
-          type="month"
-          placeholder="YYYY-MM"
-          value={readEditorField(state, path)}
-          disabled={disabled}
-          aria-invalid={raw || Boolean(error)}
-          aria-describedby={note ? `${id}-note` : undefined}
-          onChange={(event) =>
-            editEditorField(controller, path, event.target.value)
-          }
-        />
-      </div>
-      {note && (
-        <p className="wb-field-error" id={`${id}-note`}>
-          {note}
-        </p>
-      )}
-    </div>
+    <MonthField
+      label={label}
+      value={readEditorField(state, path)}
+      disabled={disabled}
+      min={min}
+      error={error ?? (raw ? "Enter a month, like May 2024." : undefined)}
+      onChange={(value) => editEditorField(controller, path, value)}
+    />
   );
 }
+
+const isMonth = (value: string) => monthSchema.safeParse(value).success;
 
 export function WorkExperienceControls({
   controller,
@@ -118,7 +104,7 @@ export function WorkExperienceControls({
             !readEditorField(state, [...path, key]).trim();
           const start = readEditorField(state, [...path, "startDate"]);
           const end = readEditorField(state, [...path, "endDate"]);
-          const reversed = Boolean(start && end && end < start);
+          const reversed = isMonth(start) && isMonth(end) && end < start;
           return {
             id: entry.id,
             label: entry.role || `Role ${index + 1}`,
@@ -164,7 +150,7 @@ export function WorkExperienceControls({
                   entry={entry}
                   disabled={inactive}
                 />
-                <MonthField
+                <DraftMonthField
                   controller={controller}
                   disabled={inactive}
                   label="Start date"
@@ -192,11 +178,12 @@ export function WorkExperienceControls({
                   </label>
                 </div>
                 {!entry.current && (
-                  <MonthField
+                  <DraftMonthField
                     controller={controller}
                     disabled={inactive}
                     label="End date"
                     path={[...path, "endDate"]}
+                    min={isMonth(start) ? start : undefined}
                     error={
                       reversed
                         ? REVERSED

@@ -1,0 +1,79 @@
+/* MonthField: the calendar button sits over the right end of the field box.
+   It is a sibling of the box because the box is clipped to its stepped
+   corners and would cut the popover off. */
+.wb-month {
+  position: relative;
+}
+.wb-month .wb-field-input {
+  padding-right: 36px;
+}
+.wb-month-trigger {
+  position: absolute;
+  top: 22px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  height: 40px;
+}
+.wb-month-trigger .wb-popover-anchor {
+  display: flex;
+}
+
+.wb-month-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 232px;
+}
+.wb-month-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.wb-month-year {
+  color: var(--wb-text-primary);
+  font-family: var(--wb-font-mono);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.wb-month-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.wb-month-cell {
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--pt-corner-sm);
+  background: transparent;
+  color: var(--wb-text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+  cursor: pointer;
+}
+.wb-month-cell:hover:not([aria-disabled]) {
+  background: var(--pt-bg-fill);
+}
+.wb-month-cell[aria-current="date"] {
+  background: var(--pt-bg-fill);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.wb-month-cell[aria-pressed="true"] {
+  --ring: var(--pt-ink);
+  background: var(--pt-bg-accent);
+  color: var(--pt-ink);
+  text-decoration: none;
+}
+.wb-month-cell[aria-disabled] {
+  color: var(--wb-text-tertiary);
+  cursor: not-allowed;
+}
+.wb-month-cell:focus-visible {
+  outline: 2px solid var(--ring, var(--pt-border-strong));
+  outline-offset: -4px;
+}

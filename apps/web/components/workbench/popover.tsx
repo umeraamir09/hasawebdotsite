@@ -24,6 +24,8 @@ type PopoverProps = {
   align?: "start" | "end";
   open?: boolean | undefined;
   onOpenChange?: ((open: boolean) => void) | undefined;
+  /** Picks the element that takes focus on open. The default is the first focusable one. */
+  initialFocus?: ((panel: HTMLElement) => HTMLElement | null) | undefined;
 };
 
 /**
@@ -38,12 +40,14 @@ export function Popover({
   align = "end",
   open: controlledOpen,
   onOpenChange,
+  initialFocus,
 }: PopoverProps) {
   const { open, setOpen, id, anchorRef, panelRef, triggerRef, closeOnEscape } =
     usePopup<HTMLDivElement>({
       open: controlledOpen,
       onOpenChange,
-      focusOnOpen: (panel) => (focusableWithin(panel)[0] ?? panel).focus(),
+      focusOnOpen: (panel) =>
+        (initialFocus?.(panel) ?? focusableWithin(panel)[0] ?? panel).focus(),
     });
 
   return (
