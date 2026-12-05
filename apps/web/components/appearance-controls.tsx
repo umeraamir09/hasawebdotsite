@@ -19,7 +19,13 @@ import {
   loadCatalogFont,
 } from "../lib/editor/catalog-fonts";
 import { useImageSwatches } from "../lib/editor/image-swatches";
-import { Icon, IconButton, SegmentedControl, Toggle } from "./workbench";
+import {
+  ColorPicker,
+  Icon,
+  IconButton,
+  SegmentedControl,
+  Toggle,
+} from "./workbench";
 import "./style-panel.css";
 
 type Appearance = DraftDoc["appearance"];
@@ -316,7 +322,6 @@ function CustomColor({
   const palette = useMemo(() => generatePalette(seed), [seed]);
   // The hex field keeps what the owner types until it is a full color.
   const [typed, setTyped] = useState<string | null>(null);
-  const text = typed ?? seed.toUpperCase();
   const invalid = typed !== null && !HEX.test(typed);
   const dropper = useEyeDropper();
   const choose = (next: string) => {
@@ -326,52 +331,52 @@ function CustomColor({
   const shown = mode === "system" ? palette.base : mode;
   return (
     <fieldset className="style-custom" aria-label="Custom color">
-      <div className="style-custom-seed">
-        <span className="style-custom-picker" style={{ background: seed }}>
-          <input
-            type="color"
-            aria-label="Pick a color"
-            value={seed.toLowerCase()}
-            disabled={disabled}
-            onChange={(event) => choose(event.target.value)}
-          />
-        </span>
-        <input
-          className="style-custom-hex"
-          aria-label="Hex color"
-          aria-invalid={invalid || undefined}
-          spellCheck={false}
-          autoCapitalize="none"
-          autoComplete="off"
-          maxLength={7}
-          value={text}
-          disabled={disabled}
-          onChange={(event) => {
-            const value = event.target.value;
-            const match = HEX.exec(value.trim());
-            setTyped(value);
-            if (match) onSeed(`#${match[1]?.toLowerCase()}`);
-          }}
-          onBlur={() => setTyped(null)}
-        />
-        {dropper && (
-          <IconButton
-            icon="pipette"
-            label="Pick from screen"
-            disabled={disabled}
-            onClick={async () => {
-              const picked = await dropper();
-              if (picked) choose(picked);
-            }}
-          />
+      <ColorPicker
+        label="Pick a color"
+        value={seed}
+        disabled={disabled}
+        onChange={choose}
+      >
+        {(live) => (
+          <div className="style-custom-seed">
+            <input
+              className="style-custom-hex"
+              aria-label="Hex color"
+              aria-invalid={invalid || undefined}
+              spellCheck={false}
+              autoCapitalize="none"
+              autoComplete="off"
+              maxLength={7}
+              value={typed ?? live.toUpperCase()}
+              disabled={disabled}
+              onChange={(event) => {
+                const value = event.target.value;
+                const match = HEX.exec(value.trim());
+                setTyped(value);
+                if (match) onSeed(`#${match[1]?.toLowerCase()}`);
+              }}
+              onBlur={() => setTyped(null)}
+            />
+            {dropper && (
+              <IconButton
+                icon="pipette"
+                label="Pick from screen"
+                disabled={disabled}
+                onClick={async () => {
+                  const picked = await dropper();
+                  if (picked) choose(picked);
+                }}
+              />
+            )}
+            <IconButton
+              icon="reset"
+              label={`Reset to ${presetName}`}
+              disabled={disabled}
+              onClick={onReset}
+            />
+          </div>
         )}
-        <IconButton
-          icon="reset"
-          label={`Reset to ${presetName}`}
-          disabled={disabled}
-          onClick={onReset}
-        />
-      </div>
+      </ColorPicker>
       {images.map(
         (image) =>
           image && (
