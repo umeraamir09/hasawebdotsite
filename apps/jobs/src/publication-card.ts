@@ -1,5 +1,6 @@
 import {
   SHARING_CARD_DECORATIONS,
+  sharingCardDecoration,
   sharingCardLinks,
   sharingCardPalette,
   sharingCardText,
@@ -81,10 +82,7 @@ export async function renderCandidateCard(
     if (!response.ok) throw new Error("Sharing card input missing");
     return response.arrayBuffer();
   };
-  const decoration =
-    source.decoration === "cat" || source.decoration === "hands"
-      ? source.decoration
-      : "none";
+  const decoration = sharingCardDecoration(source.decoration);
   const family = appearanceCatalog.fonts.find(
     (font) => font.id === source.font,
   )?.family;

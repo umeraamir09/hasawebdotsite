@@ -361,15 +361,23 @@ export function expectedPages(draft: DraftDoc, id: string) {
       continue;
     for (const entry of component.data.entries) {
       if (!entry.caseStudy) continue;
+      // The projected card has the project's display fields and image.
+      const section = model.components.find((item) => item.id === component.id);
+      const card =
+        section?.type === "projects"
+          ? section.data.entries.find((item) => item.id === entry.id)
+          : undefined;
+      if (!card) throw new Error("Missing projected project");
+      const { id: _id, caseStudyPath: _path, ...project } = card;
       const body = createElement(PortfolioCaseStudy, {
-        title: entry.title,
+        project,
         document: entry.caseStudy.body,
         images: image,
         index: ordinal - 1,
       });
       pages.push({
         path: `/projects/${entry.caseStudy.slug}`,
-        html: profileHtml(model.profile) + renderToStaticMarkup(body),
+        html: renderToStaticMarkup(body),
       });
       ordinal++;
     }

@@ -1,5 +1,6 @@
 import { ProfileAvatarSlot } from "../../../components/profile-avatar-slot";
 import styles from "./page.module.css";
+import { PlatformAvatar } from "./platform-avatar";
 
 export const metadata = {
   title: "Avatar decoration review | hasaweb.site",
@@ -9,12 +10,13 @@ export const metadata = {
 export default function AvatarDecorationReview() {
   return (
     <main className={styles.review}>
-      <p className="caption">Appearance catalog / imported decorations</p>
-      <h1>Ginger cat and hands</h1>
+      <p className="caption">Appearance catalog / avatar decorations</p>
+      <h1>Ginger cat, hands, blue roses, ghost and strawberry bunny</h1>
       <p className={styles.intro}>
-        Both original decorations, with their portrait toggle and animations.
-        Click a portrait, or focus it and press Enter or Space. These are Umer's
-        example images for reviewing the import.
+        The two imported decorations, with their portrait toggle and animations,
+        and the platform decorations as published pages draw them. Click an
+        imported portrait, or focus it and press Enter or Space. These are
+        Umer's example images for reviewing the decorations.
       </p>
       <div className={styles.gallery}>
         <section className={styles.card} data-review-variant="cat" id="cat">
@@ -29,11 +31,45 @@ export default function AvatarDecorationReview() {
           <ProfileAvatarSlot decoration="hands" />
           <p>All three hand poses, with the original hearts and sparkles.</p>
         </section>
+        <section
+          className={styles.card}
+          data-review-variant="blue-roses"
+          id="blue-roses"
+        >
+          <h2>Blue roses</h2>
+          <PlatformAvatar decoration="blue-roses" />
+          <p>
+            Roses on a thorny vine, and a butterfly that rests, flies into the
+            right rose and returns from the bottom left every five seconds.
+          </p>
+        </section>
+        <section className={styles.card} data-review-variant="ghost" id="ghost">
+          <h2>Ghost</h2>
+          <PlatformAvatar decoration="ghost" />
+          <p>
+            A ghost wrapped around the portrait&apos;s left side. Its head sinks
+            down the side with its mouth open and rises again every 5.4 seconds.
+          </p>
+        </section>
+        <section
+          className={styles.card}
+          data-review-variant="strawberry-bunny"
+          id="strawberry-bunny"
+        >
+          <h2>Strawberry bunny</h2>
+          <PlatformAvatar decoration="strawberry-bunny" />
+          <p>
+            Strawberries on the top corners and a bunny in the bottom left that
+            nibbles a strawberry, then takes a big bite every 3.25 seconds.
+          </p>
+        </section>
       </div>
       <p className={styles.note}>
         With reduced motion enabled, the cat uses its still image, the hands
-        stay still, and the portrait changes without a wipe. No owner draft or
-        published portfolio is changed by this review.
+        stay still, the butterfly rests on the roses, the ghost stays risen, the
+        bunny holds its strawberry without biting, and the portrait changes
+        without a wipe. No owner draft or published portfolio is changed by this
+        review.
       </p>
     </main>
   );

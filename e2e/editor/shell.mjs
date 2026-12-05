@@ -49,14 +49,34 @@ export async function closeSheet(page) {
       .click();
 }
 
+// On a phone, typing in the canvas closes the sheet. This opens it again on
+// the selected section's editor, with its rows as they were.
+export async function editSelected(page) {
+  if (!(await compact(page))) return;
+  if (await page.locator(".editor-panel:not([hidden])").count()) return;
+  await page
+    .locator(".editor-dock")
+    .getByRole("button", { name: "Edit", exact: true })
+    .click();
+}
+
 // The Build panel's page outline. An open section editor returns to it with
 // its back button; on a phone the Build button opens it.
 export async function outline(page) {
   const region = page.getByRole("region", { name: "Page", exact: true });
   if (await region.isVisible()) return region;
   const back = page.getByRole("button", { name: "Back to page", exact: true });
-  if (await back.isVisible()) await back.click();
-  else await openPanel(page, "Build");
+  if (await back.isVisible()) {
+    await back.click();
+    // Back moves focus to the selected row in the next frame. A key pressed
+    // on another row before then would reach the selected one.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+  } else await openPanel(page, "Build");
   return region;
 }
 

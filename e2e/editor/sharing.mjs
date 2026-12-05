@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import {
+  canvasBody,
+  canvasField,
+  leaveCaseStudy,
+  openCaseStudy,
+} from "../support/canvas.mjs";
 import { addSection, openChecklist, openPanel } from "./shell.mjs";
 
 const TITLE = 'Sharing owner · "Designer" <&>';
@@ -105,19 +111,12 @@ export async function checkSharingJourney({
         .getByRole("button", { name: "Add project", exact: true })
         .click();
       const project = page.locator("[data-project-id]").first();
-      await project
-        .getByLabel("Project title", { exact: true })
-        .fill("Calm tools");
-      await project
-        .getByLabel("Summary", { exact: true })
-        .fill("A quieter task list.");
-      await project
-        .getByRole("button", { name: "Add case study", exact: true })
-        .click();
-      await project
-        .getByRole("textbox", { name: "Case study body", exact: true })
-        .focus();
+      await canvasField(page, "Project title").fill("Calm tools");
+      await canvasField(page, "Summary").fill("A quieter task list.");
+      await openCaseStudy(page, project);
+      await (await canvasBody(page)).focus();
       await page.keyboard.type("How the task list got quieter.");
+      await leaveCaseStudy(page);
 
       const portfolioId = (
         await sql("SELECT id FROM portfolio WHERE user_id='draft-alice'")

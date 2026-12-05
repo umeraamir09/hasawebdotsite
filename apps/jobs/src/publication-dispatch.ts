@@ -447,6 +447,23 @@ export function preparationSource(
           throw new Error("Asset renderer envelope");
         return rendered.html.replace(/<link rel="preload"[^>]*\/>/g, "");
       }
+      // A case study figure's description is its caption, so the picture
+      // has no alt text and renders whole.
+      if (purpose === "case_study") {
+        const rendered = renderFragment(
+          {
+            kind: "asset",
+            usage: "image",
+            asset: ref.value
+              ? { state: "ready", url: url(ref.value), alt: "" }
+              : { state: "missing" },
+          },
+          { assetOrigins: [row.asset_origin] },
+        );
+        if (rendered.status !== "ready")
+          throw new Error("Asset renderer envelope");
+        return rendered.html.replace(/<link rel="preload"[^>]*\/>/g, "");
+      }
       const asset = ref.value
         ? { state: "ready", url: url(ref.value), alt: marker }
         : { state: "missing" };

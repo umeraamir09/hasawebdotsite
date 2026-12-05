@@ -12,6 +12,7 @@
     "./avatar.css": "./static/avatar.css",
     "./static/*": "./static/*",
     "./model": "./src/model.ts",
+    "./editable": "./src/editable.tsx",
     "./resume-view": "./src/resume-view.ts",
     "./site-entry": "./src/site-entry.ts",
     "./frames": "./src/frames.tsx",

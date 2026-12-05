@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import {
-  itemAction,
-  openChecklist,
-  openPanel,
-  openSection,
-  resize,
-} from "./shell.mjs";
+  canvasBody,
+  canvasField,
+  canvasFrame,
+  waitForCanvasFocus,
+} from "../support/canvas.mjs";
+import { itemAction, openChecklist, openPanel, resize } from "./shell.mjs";
 
 export async function checkPublicationControls({
   getPage,
@@ -88,8 +88,13 @@ export async function checkPublicationControls({
         })
         .first()
         .click();
+      // The issue lands on that project's title in the canvas, and the
+      // target follows the entry when the order changes.
+      await waitForCanvasFocus(getPage(), "Project title");
       await itemAction(getPage(), "Move Second up", "Second");
-      await getPage().getByLabel("Required value").fill("First project");
+      await canvasFrame(getPage())
+        .locator('[data-field$=".entries.first.title"]')
+        .fill("First project");
       const entries = await getPage().evaluate(
         () =>
           window.editorFixture.recovery.store
@@ -112,9 +117,17 @@ export async function checkPublicationControls({
       for (const width of [1440, 390]) {
         await resize(getPage(), { width, height: 900 });
         await check();
+        // Name and bio are fixed in the canvas.
+        for (const [name, label] of [
+          ["Complete your name", "Name"],
+          ["Complete your bio", "Bio"],
+        ]) {
+          await (await checklist())
+            .getByRole("button", { name, exact: true })
+            .click();
+          await waitForCanvasFocus(getPage(), label);
+        }
         for (const [name, selector] of [
-          ["Complete your name", '[data-publication-field="name"] input'],
-          ["Complete your bio", '[data-publication-field="bio"] textarea'],
           ["Complete your avatar", '[data-publication-field="avatar"] input'],
           ["Complete your banner", '[data-publication-field="banner"] input'],
           [
@@ -141,9 +154,7 @@ export async function checkPublicationControls({
       });
       await resize(getPage(), { width: 1440, height: 900 });
       await openPanel(getPage(), "Build");
-      await getPage()
-        .getByLabel("Name", { exact: true })
-        .fill("Edited after check");
+      await canvasField(getPage(), "Name").fill("Edited after check");
       // The open popover checks the new saved revision by itself.
       await (await checklist())
         .getByRole("button", { name: "Complete your bio", exact: true })
@@ -216,9 +227,23 @@ export async function checkPublicationControls({
           exact: true,
         })
         .click();
-      await getPage().getByLabel("Required value").fill("My own section");
-      await getPage()
-        .getByRole("button", { name: "Remove this section" })
+      // Both issues land in the canvas. The owner removes the section
+      // instead of writing its body.
+      await waitForCanvasFocus(getPage(), "Section title");
+      await getPage().keyboard.type("My own section");
+      await (await checklist())
+        .getByRole("button", {
+          name: "Complete your text section text",
+          exact: true,
+        })
+        .click();
+      await getPage().waitForFunction(() =>
+        document
+          .querySelector("iframe.editor-canvas-frame")
+          ?.contentDocument?.activeElement?.matches("[data-rich-editor]"),
+      );
+      await canvasFrame(getPage())
+        .getByRole("button", { name: "Remove My own section", exact: true })
         .click();
       await getPage()
         .getByRole("dialog")
@@ -272,8 +297,20 @@ export async function checkPublicationControls({
           .count(),
         0,
       );
-      await openSection(getPage(), "Example");
-      await getPage().getByLabel("Section title").fill("My section");
+      // The canvas shows the untouched sample as an empty title and body.
+      // An edit that leaves the body empty still accepts it, which brings
+      // normal requirements.
+      const body = await canvasBody(getPage(), { section: "optional-sample" });
+      assert.equal((await body.innerText()).trim(), "");
+      assert.doesNotMatch(
+        await canvasFrame(getPage())
+          .locator(`[data-component-id="optional-sample"]`)
+          .innerText(),
+        /Example/,
+      );
+      await body.pressSequentially("x");
+      await body.press("Backspace");
+      await canvasField(getPage(), "Section title").fill("My section");
       // Opening the popover checks the saved draft.
       await checklist();
       await (await checklist())
@@ -282,9 +319,15 @@ export async function checkPublicationControls({
           exact: true,
         })
         .click();
-      await getPage()
-        .getByLabel("Section text", { exact: true })
-        .fill("My own text");
+      // The issue lands on the body in the canvas.
+      await getPage().waitForFunction(() =>
+        document
+          .querySelector("iframe.editor-canvas-frame")
+          ?.contentDocument?.activeElement?.matches("[data-rich-editor]"),
+      );
+      await (
+        await canvasBody(getPage(), { section: "optional-sample" })
+      ).pressSequentially("My own text");
       // Opening the popover checks the saved draft.
       await checklist();
       await (await checklist())

@@ -12,7 +12,7 @@ import art from "../static/sharing-card-art.json";
 // stays within what both support: flex layout, absolute positions and
 // inline styles only.
 export const SHARING_CARD = { width: 1200, height: 630 } as const;
-export type SharingCardDecoration = "none" | "cat" | "hands";
+export type SharingCardDecoration = "none" | keyof typeof art;
 export type SharingCardPalette = {
   page: string;
   surface: string;
@@ -92,6 +92,15 @@ export function sharingCardText(profile: {
 }
 
 export const SHARING_CARD_DECORATIONS = art;
+
+/** The card's decoration for a saved ID: one with a captured still, or none. */
+export function sharingCardDecoration(
+  saved: string | null | undefined,
+): SharingCardDecoration {
+  return saved && Object.hasOwn(art, saved)
+    ? (saved as keyof typeof art)
+    : "none";
+}
 
 const OUTER = 20;
 const INNER = {

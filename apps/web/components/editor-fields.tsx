@@ -9,7 +9,6 @@ import { GitHubControls } from "./github-controls";
 import { ProfileEditor } from "./profile-editor";
 import { ProjectControls } from "./project-controls";
 import { SkillsControls } from "./skills-controls";
-import { TextControls } from "./text-controls";
 import { WorkExperienceControls } from "./work-experience-controls";
 import "./section-editors.css";
 
@@ -75,14 +74,8 @@ function SectionFields({
         }
       />
     );
-  if (component.type === "text")
-    return (
-      <TextControls
-        controller={controller}
-        componentId={component.id}
-        disabled={disabled}
-      />
-    );
+  // A text section's title and body are edited in the canvas.
+  if (component.type === "text") return null;
   if (component.type === "skills")
     return (
       <SkillsControls

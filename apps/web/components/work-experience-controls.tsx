@@ -1,72 +1,62 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { entryField } from "@hasaweb/components/editable";
+import { monthSchema } from "@hasaweb/schema";
+import { useContext, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { privateImageUrl } from "../lib/assets/browser";
 import type { DraftController } from "../lib/draft/controller";
 import type { FieldPath } from "../lib/draft/types";
 import { moveEditorItem } from "../lib/editor/components";
 import { editEditorField, readEditorField } from "../lib/editor/fields";
+import { currentMonth } from "../lib/editor/month";
 import { sectionSpriteUrl } from "../lib/editor/sections";
 import {
   addWorkEntry,
   removeWorkEntry,
   setCurrentRole,
 } from "../lib/editor/work-experience";
+import { CanvasFocus } from "./canvas-focus";
 import { ConfirmRemoval } from "./confirm-removal";
 import { DraftTextField } from "./draft-text-field";
 import { ItemList } from "./item-list";
 import { useRemovalToast } from "./use-removal-toast";
 import { WorkLogoControl } from "./work-logo-control";
-import { Button } from "./workbench";
+import { Button, MonthField } from "./workbench";
 
 const REVERSED = "End date must not precede start date.";
 
-function MonthField({
+function DraftMonthField({
   controller,
   disabled,
   label,
   path,
   error,
+  min,
 }: {
   controller: DraftController;
   disabled: boolean;
   label: string;
   path: FieldPath;
   error?: string | undefined;
+  min?: string | undefined;
 }) {
-  const id = useId();
   const state = useStore(controller.store);
   const raw = Boolean(state.inputs[JSON.stringify(path)]);
-  const note = error ?? (raw ? "Enter a month as YYYY-MM." : undefined);
   return (
-    <div className="wb-field" data-invalid={note ? "" : undefined}>
-      <label className="wb-field-label" htmlFor={id}>
-        {label}
-      </label>
-      <div className="wb-field-box">
-        <input
-          id={id}
-          className="wb-field-input"
-          type="month"
-          placeholder="YYYY-MM"
-          value={readEditorField(state, path)}
-          disabled={disabled}
-          aria-invalid={raw || Boolean(error)}
-          aria-describedby={note ? `${id}-note` : undefined}
-          onChange={(event) =>
-            editEditorField(controller, path, event.target.value)
-          }
-        />
-      </div>
-      {note && (
-        <p className="wb-field-error" id={`${id}-note`}>
-          {note}
-        </p>
-      )}
-    </div>
+    <MonthField
+      label={label}
+      value={readEditorField(state, path)}
+      disabled={disabled}
+      min={min}
+      max={currentMonth()}
+      error={error ?? (raw ? "Enter a month, like May 2024." : undefined)}
+      onChange={(value) => editEditorField(controller, path, value)}
+    />
   );
 }
+
+const isMonth = (value: string) => monthSchema.safeParse(value).success;
 
 export function WorkExperienceControls({
   controller,
@@ -84,6 +74,7 @@ export function WorkExperienceControls({
   const [removing, setRemoving] = useState<string | null>(null);
   const removed = useRemovalToast(controller);
   const [message, setMessage] = useState("");
+  const focusCanvas = useContext(CanvasFocus);
   const component = state.working?.components.find(
     (item) => item.id === componentId,
   );
@@ -114,11 +105,9 @@ export function WorkExperienceControls({
             "entries",
             { id: entry.id },
           ];
-          const blank = (key: string) =>
-            !readEditorField(state, [...path, key]).trim();
           const start = readEditorField(state, [...path, "startDate"]);
           const end = readEditorField(state, [...path, "endDate"]);
-          const reversed = Boolean(start && end && end < start);
+          const reversed = isMonth(start) && isMonth(end) && end < start;
           return {
             id: entry.id,
             label: entry.role || `Role ${index + 1}`,
@@ -135,26 +124,6 @@ export function WorkExperienceControls({
                 <DraftTextField
                   controller={controller}
                   disabled={inactive}
-                  label="Role"
-                  path={[...path, "role"]}
-                  error={
-                    blank("role") ? "Add a role before Publish." : undefined
-                  }
-                />
-                <DraftTextField
-                  controller={controller}
-                  disabled={inactive}
-                  label="Organization"
-                  path={[...path, "organization"]}
-                  error={
-                    blank("organization")
-                      ? "Add an organization before Publish."
-                      : undefined
-                  }
-                />
-                <DraftTextField
-                  controller={controller}
-                  disabled={inactive}
                   label="Organization link (optional)"
                   path={[...path, "organizationUrl"]}
                 />
@@ -164,7 +133,7 @@ export function WorkExperienceControls({
                   entry={entry}
                   disabled={inactive}
                 />
-                <MonthField
+                <DraftMonthField
                   controller={controller}
                   disabled={inactive}
                   label="Start date"
@@ -192,11 +161,12 @@ export function WorkExperienceControls({
                   </label>
                 </div>
                 {!entry.current && (
-                  <MonthField
+                  <DraftMonthField
                     controller={controller}
                     disabled={inactive}
                     label="End date"
                     path={[...path, "endDate"]}
+                    min={isMonth(start) ? start : undefined}
                     error={
                       reversed
                         ? REVERSED
@@ -206,18 +176,6 @@ export function WorkExperienceControls({
                     }
                   />
                 )}
-                <DraftTextField
-                  controller={controller}
-                  disabled={inactive}
-                  label="Description"
-                  multiline
-                  path={[...path, "description"]}
-                  error={
-                    blank("description")
-                      ? "Add a description before Publish."
-                      : undefined
-                  }
-                />
                 {removing === entry.id && (
                   <ConfirmRemoval
                     label="Confirm role removal"
@@ -247,17 +205,11 @@ export function WorkExperienceControls({
           const id = addWorkEntry(controller, componentId);
           setMessage(
             id
-              ? "Role ready to edit."
+              ? ""
               : "This draft cannot fit another role. Shorten text or remove unused content and try again.",
           );
-          if (id)
-            requestAnimationFrame(() =>
-              section.current
-                ?.querySelector<HTMLInputElement>(
-                  `[data-work-id="${id}"] input`,
-                )
-                ?.focus(),
-            );
+          // The new entry's role is typed in the canvas.
+          if (id) focusCanvas(entryField(componentId, id, "role"));
         }}
       >
         Add role

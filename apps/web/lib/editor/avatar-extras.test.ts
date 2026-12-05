@@ -20,6 +20,9 @@ describe("avatar decoration and Face Reveal draft changes", () => {
     expect(appearanceCatalog.decorations.map(({ id }) => id)).toEqual([
       "cat",
       "hands",
+      "blue-roses",
+      "ghost",
+      "strawberry-bunny",
     ]);
   });
   it("selects, changes and removes a decoration by omitting the key", () => {

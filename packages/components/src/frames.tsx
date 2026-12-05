@@ -1,4 +1,4 @@
-import { isSafeLink, timeZoneSchema } from "@hasaweb/schema";
+import { isSafeLink, monthSchema, timeZoneSchema } from "@hasaweb/schema";
 import { createElement, type ReactNode } from "react";
 import { z } from "zod";
 import { GRAPH_SOURCE_PATH } from "./graph";
@@ -38,6 +38,8 @@ export const frameSchema = z.enum([
   "ordered",
   "item",
   "span",
+  "strong",
+  "em",
   "link",
   "page-link",
   "page-nav",
@@ -61,10 +63,15 @@ export const frameSchema = z.enum([
   "card-head",
   "caption",
   "project-body",
+  "case-head",
+  "case-cover",
+  "figure",
+  "figcaption",
   "work-logo",
   "work-body",
   "work-head",
   "dates",
+  "time",
   "contact-layout",
   "contact-details",
   "h1",
@@ -102,6 +109,8 @@ export const frameInputSchema = z.strictObject({
   // The clock's IANA zone, and whether it names the zone (no location shown).
   timeZone: timeZoneSchema.optional(),
   zone: z.boolean().optional(),
+  // The month a `time` frame shows, as `YYYY-MM`.
+  dateTime: monthSchema.optional(),
 });
 export type FrameInput = z.infer<typeof frameInputSchema>;
 const definitions: Record<FrameName, { tag: string; className?: string }> = {
@@ -121,6 +130,8 @@ const definitions: Record<FrameName, { tag: string; className?: string }> = {
   ordered: { tag: "ol" },
   item: { tag: "li" },
   span: { tag: "span" },
+  strong: { tag: "strong" },
+  em: { tag: "em" },
   link: { tag: "a" },
   "page-link": { tag: "a", className: "pf-page-link" },
   "page-nav": { tag: "nav", className: "pf-page-nav" },
@@ -148,10 +159,17 @@ const definitions: Record<FrameName, { tag: string; className?: string }> = {
   "card-head": { tag: "div", className: "pf-card-head" },
   caption: { tag: "p", className: "pf-caption" },
   "project-body": { tag: "div", className: "pf-project-body" },
+  // A case study page: the project's header, its cover image and the body's
+  // figures, each image with its description as the caption.
+  "case-head": { tag: "div", className: "pf-case-head" },
+  "case-cover": { tag: "div", className: "pf-case-cover" },
+  figure: { tag: "figure", className: "pf-figure" },
+  figcaption: { tag: "figcaption" },
   "work-logo": { tag: "span", className: "pf-work-logo" },
   "work-body": { tag: "div", className: "pf-work-body" },
   "work-head": { tag: "div", className: "pf-work-head" },
   dates: { tag: "p", className: "pf-dates" },
+  time: { tag: "time" },
   "contact-layout": { tag: "div", className: "pf-contact-layout" },
   "contact-details": { tag: "div", className: "pf-contact-details" },
   h1: { tag: "h1" },
@@ -207,6 +225,7 @@ export function PortfolioFrame({
             ...(frame.zone ? { "data-zone": "" } : {}),
           }
         : {}),
+      ...(frame.name === "time" ? { dateTime: frame.dateTime } : {}),
       ...(frame.name === "marquee"
         ? { style: { "--pf-count": String(frame.count ?? 0) } }
         : {}),

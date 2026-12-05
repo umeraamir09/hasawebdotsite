@@ -155,28 +155,30 @@ describe("approved appearance catalog", () => {
       expect(font.fallback.length).toBeGreaterThan(0);
     });
   }
-  it("records both imported decoration implementations and their actual files", () => {
+  it("records each decoration implementation and its actual files", () => {
     expect(catalog.decorations.map((entry) => entry.id)).toEqual([
       "cat",
       "hands",
+      "blue-roses",
+      "ghost",
+      "strawberry-bunny",
     ]);
     const repository = new URL("../../../", import.meta.url);
+    const read = (path: string) => readFileSync(new URL(path, repository));
     const digest = (path: string) =>
-      createHash("sha256")
-        .update(readFileSync(new URL(path, repository)))
-        .digest("hex");
+      createHash("sha256").update(read(path)).digest("hex");
     for (const decoration of catalog.decorations) {
       expect(decoration.variant).toBe(decoration.id);
-      expect(decoration.component).toBe("ProfileAvatar");
       if (decoration.implementation === "animated-webp") {
+        expect(decoration.component).toBe("ProfileAvatar");
         expect(digest(decoration.asset as string)).toBe(decoration.sha256);
         expect(digest(decoration.stillAsset as string)).toBe(
           decoration.stillSha256,
         );
         expect(decoration.frames).toBe(32);
         expect(decoration.loop).toBe(0);
-      } else {
-        expect(decoration.implementation).toBe("svg-css");
+      } else if (decoration.implementation === "svg-css") {
+        expect(decoration.component).toBe("ProfileAvatar");
         expect(digest(decoration.componentAsset as string)).toBe(
           decoration.componentSha256,
         );
@@ -184,6 +186,21 @@ describe("approved appearance catalog", () => {
           decoration.styleSha256,
         );
         expect(decoration.durationMs).toBe(6000);
+      } else {
+        // Platform art: a still frame with inline SVG and CSS motion. The
+        // renderer serves the same bytes from its static directory.
+        expect(decoration.implementation).toBe("webp-svg-css");
+        expect(decoration.component).toBe("PortfolioAvatar");
+        const asset = decoration.asset as string;
+        expect(digest(asset)).toBe(decoration.sha256);
+        expect(
+          digest(`packages/components/static/${asset.split("/").at(-1)}`),
+        ).toBe(decoration.sha256);
+        expect(
+          read(decoration.componentAsset as string).length,
+        ).toBeGreaterThan(0);
+        expect(read(decoration.styleAsset as string).length).toBeGreaterThan(0);
+        expect([5000, 5440, 3250]).toContain(decoration.durationMs);
       }
     }
   });

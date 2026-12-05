@@ -46,6 +46,7 @@ export {
   projectPreviewPage,
   type SiteModel,
 } from "./model";
+export { formatMonth } from "./month";
 export {
   ContactForm,
   codeLinkLabel,

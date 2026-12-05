@@ -1,5 +1,6 @@
 import {
   assignCaseStudySlug,
+  type CaseStudyDocument,
   type ComponentOf,
   caseStudyAddressesSchema,
   type DraftDoc,
@@ -155,4 +156,59 @@ export function reconcileCaseStudies(
         : item;
     });
   });
+}
+
+/**
+ * Whether one more image fits the project's case study within the draft's
+ * byte budget. The canvas asks before it inserts an upload, so an image
+ * that would not fit is never inserted.
+ */
+export function caseStudyImageFits(
+  draft: DraftDoc,
+  componentId: string,
+  projectId: string,
+  assetId: string,
+): boolean {
+  const component = draft.components.find((item) => item.id === componentId);
+  if (component?.type !== "projects") return false;
+  const entry = component.data.entries.find((item) => item.id === projectId);
+  if (!entry?.caseStudy) return false;
+  const caseStudy = {
+    ...entry.caseStudy,
+    body: {
+      ...entry.caseStudy.body,
+      content: [
+        ...entry.caseStudy.body.content,
+        { type: "image" as const, attrs: { assetId, alt: "" } },
+      ],
+    },
+  };
+  return draftSchema.safeParse({
+    ...draft,
+    components: draft.components.map((item) =>
+      item.id === componentId
+        ? {
+            ...component,
+            data: {
+              entries: component.data.entries.map((item) =>
+                item.id === projectId ? { ...item, caseStudy } : item,
+              ),
+            },
+          }
+        : item,
+    ),
+  }).success;
+}
+
+/** The headings of a case study body, in order, for the panel's outline. */
+export function caseStudyOutline(body: CaseStudyDocument) {
+  const headings: { index: number; level: number; text: string }[] = [];
+  for (const node of body.content)
+    if (node.type === "heading")
+      headings.push({
+        index: headings.length,
+        level: node.attrs.level,
+        text: (node.content ?? []).map((run) => run.text).join(""),
+      });
+  return headings;
 }

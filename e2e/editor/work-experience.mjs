@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import {
+  canvasField,
+  waitForCanvasField,
+  waitForCanvasFocus,
+} from "../support/canvas.mjs";
+import {
   addSection,
+  closeSheet,
+  editSelected,
   itemAction,
   openChecklist,
   openSection,
@@ -50,6 +57,11 @@ async function checkWorkEntryControls({
       await addWorkComponent(page);
       assert.equal(await page.locator("[data-work-id]").count(), 0);
       await page.getByRole("button", { name: "Add role", exact: true }).click();
+      // The new entry's role takes focus in the canvas, with the sheet closed.
+      await waitForCanvasFocus(page, "Role");
+      await page.keyboard.type("Staff Engineer");
+      await waitForCanvasField(page, "Role", { text: "Staff Engineer" });
+      await editSelected(page);
       const first = page.locator("[data-work-id]").first();
       assert.equal(
         await first
@@ -57,7 +69,6 @@ async function checkWorkEntryControls({
           .getAttribute("aria-invalid"),
         "true",
       );
-      await first.getByLabel("Role", { exact: true }).fill("Staff Engineer");
       await first.getByLabel("Start date", { exact: true }).fill("2024-05");
       const end = first.getByLabel("End date", { exact: true });
       await end.fill("2024-01");
@@ -97,12 +108,14 @@ async function checkWorkEntryControls({
       await first
         .getByLabel("Organization link (optional)", { exact: true })
         .fill("javascript:alert(1)");
-      await first
-        .getByLabel("Description", { exact: true })
-        .fill("Line one\nLine two");
+      await closeSheet(page);
+      await canvasField(page, "Description").fill("Line one\nLine two");
+      await editSelected(page);
       await page.getByRole("button", { name: "Add role", exact: true }).click();
+      await waitForCanvasFocus(page, "Role");
+      await canvasField(page, "Role").nth(1).fill("Intern");
+      await editSelected(page);
       const second = page.locator("[data-work-id]").nth(1);
-      await second.getByLabel("Role", { exact: true }).fill("Intern");
       await second
         .getByLabel("Organization link (optional)", { exact: true })
         .fill("https://");
@@ -236,7 +249,7 @@ async function checkWorkLogoControls({
       await addWorkComponent(page);
       await page.getByRole("button", { name: "Add role", exact: true }).click();
       const entry = page.locator("[data-work-id]").first();
-      await entry.getByLabel("Organization", { exact: true }).fill("Acme");
+      await canvasField(page, "Organization").fill("Acme");
       const saved = async () => {
         await flush(page);
         const draft = JSON.parse(
@@ -360,13 +373,16 @@ export async function preparePublishedWork(page) {
   await (await checklist())
     .getByRole("button", { name: /^(Publish|Publish changes|Try again)$/ })
     .click();
+  // The checklist lands on the role in the canvas.
   await (await checklist())
-    .getByText(/work experience role/i)
+    .getByRole("button", { name: /work experience role/i })
     .first()
-    .waitFor();
+    .click();
+  await waitForCanvasFocus(page, "Role");
+  await page.keyboard.type("Senior Engineer");
+  await waitForCanvasField(page, "Role", { text: "Senior Engineer" });
   const first = page.locator("[data-work-id]").first();
-  await first.getByLabel("Role", { exact: true }).fill("Senior Engineer");
-  await first.getByLabel("Organization", { exact: true }).fill("Example Org");
+  await canvasField(page, "Organization").fill("Example Org");
   await first
     .getByLabel("Organization link (optional)", { exact: true })
     .fill(FIXTURE_SITE);
@@ -374,18 +390,15 @@ export async function preparePublishedWork(page) {
   await first.locator("img[data-site-icon]").waitFor();
   await first.getByLabel("Start date", { exact: true }).fill("2020-01");
   await first.getByLabel("I currently work here", { exact: true }).check();
-  await first
-    .getByLabel("Description", { exact: true })
-    .fill("Built things.\nLed a team.");
+  await canvasField(page, "Description").fill("Built things.\nLed a team.");
   await page.getByRole("button", { name: "Add role", exact: true }).click();
+  await waitForCanvasFocus(page, "Role");
   const second = page.locator("[data-work-id]").nth(1);
-  await second.getByLabel("Role", { exact: true }).fill("Intern");
-  await second.getByLabel("Organization", { exact: true }).fill("Acme");
+  await canvasField(page, "Role").nth(1).fill("Intern");
+  await canvasField(page, "Organization").nth(1).fill("Acme");
   await second.getByLabel("Start date", { exact: true }).fill("2018-06");
   await second.getByLabel("End date", { exact: true }).fill("2018-09");
-  await second
-    .getByLabel("Description", { exact: true })
-    .fill("Summer placement");
+  await canvasField(page, "Description").nth(1).fill("Summer placement");
   await itemAction(page, "Move Intern up", "Intern");
   await flush(page);
   await openSection(page, "Profile");
@@ -416,14 +429,14 @@ export async function assertPublishedWork(page, html) {
   assert.deepEqual(rows[0].links, []);
   assert.equal(rows[0].organization, "Acme");
   assert.equal(rows[0].initial, "A");
-  assert.match(rows[0].text, /2018-06 – 2018-09/);
+  assert.match(rows[0].text, /Jun 2018 – Sep 2018/);
   assert.deepEqual(rows[1].links, [FIXTURE_SITE]);
   // The fetched site icon is a published asset, not a link to the site.
   assert.equal(rows[0].logo, undefined);
   assert.equal(rows[1].initial, "");
   assert.match(rows[1].logo, /\/assets\/[0-9a-f-]{36}$/);
   assert.equal(new URL(rows[1].logo).hostname.includes("icons-fixture"), false);
-  assert.match(rows[1].text, /2020-01 – Present/);
+  assert.match(rows[1].text, /Jan 2020 – Present/);
   assert.equal(rows[1].description, "Built things.\nLed a team.");
   assert.doesNotMatch(html, /Education/);
   return rows;

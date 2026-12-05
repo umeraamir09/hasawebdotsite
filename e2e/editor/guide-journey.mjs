@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import { canvasField } from "../support/canvas.mjs";
 import { addLink, addSkill, editLink, fillName } from "./links.mjs";
 import { addSection, openChecklist, openSection } from "./shell.mjs";
 
@@ -921,9 +922,7 @@ export async function checkGuideJourney({
 
       // Repair in the editor: complete the project, authorize the account.
       await openSection(page, "Projects");
-      await page
-        .getByLabel("Summary", { exact: true })
-        .fill("Finished in the editor.");
+      await canvasField(page, "Summary").fill("Finished in the editor.");
       await until(
         async () =>
           (await stored()).components[0].data.entries[0].summary ===

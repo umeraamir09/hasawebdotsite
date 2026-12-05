@@ -15,6 +15,7 @@ import {
   projectPortfolio,
   THEME_IDS,
 } from "@hasaweb/components";
+import { EditingContext } from "@hasaweb/components/editable";
 import { parsePortfolioModel, withinBounds } from "@hasaweb/components/model";
 import { createComponent, createEmptyDraft, richText } from "@hasaweb/schema";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -48,6 +49,16 @@ const assets = {
   cssUrl: "/platform/0123456789abcdef.css",
   scriptUrl: "/platform/0123456789abcdef.js",
 };
+const caseProject = {
+  title: "Case",
+  summary: "What it does",
+  technologies: ["TypeScript"],
+  contribution: "Built it",
+  codeUrl: "https://github.com/example/case",
+  demoUrl: "https://case.example",
+  image: { state: "missing" as const },
+};
+
 describe("display projection", () => {
   it("normalizes HTML parser text differences without altering the saved draft", () => {
     const source = draft();
@@ -309,6 +320,54 @@ describe("safe output and bounded serialization", () => {
     expect(html).toContain("&lt;img onerror=x&gt;");
     expect(parsePortfolioModel(model)).toBeUndefined();
   });
+  it("renders bold and italic inside links, whatever order the marks are stored in", () => {
+    const model = projectPortfolio(draft(), options);
+    const run = (text: string, marks: unknown[]) => ({
+      type: "text" as const,
+      text,
+      marks,
+    });
+    const link = { type: "link", attrs: { href: "https://example.test/a" } };
+    model.components = [
+      {
+        id: "text",
+        type: "text",
+        data: {
+          title: "Marks",
+          body: {
+            type: "doc",
+            content: [
+              {
+                type: "paragraph",
+                content: [
+                  run("both", [{ type: "italic" }, { type: "bold" }]),
+                  run("linked", [{ type: "italic" }, link, { type: "bold" }]),
+                  run("bold", [{ type: "bold" }]),
+                  run("plain", []),
+                ],
+              },
+              {
+                type: "heading",
+                attrs: { level: 2 },
+                content: [run("<b>title</b>", [{ type: "italic" }])],
+              },
+            ],
+          },
+        },
+      },
+    ] as typeof model.components;
+    expect(parsePortfolioModel(model)).toEqual(model);
+    const html = renderToStaticMarkup(<Portfolio model={model} />);
+    expect(html).toContain("<span><strong><em>both</em></strong></span>");
+    expect(html).toContain(
+      '<a href="https://example.test/a" rel="noopener noreferrer"><strong><em>linked</em></strong></a>',
+    );
+    expect(html).toContain("<span><strong>bold</strong></span>");
+    expect(html).toContain("<span>plain</span>");
+    expect(html).toContain(
+      "<h3><span><em>&lt;b&gt;title&lt;/b&gt;</em></span></h3>",
+    );
+  });
   it("rejects private extra fields in a bridge display model", () => {
     const model = projectPortfolio(draft(), options);
     expect(
@@ -367,6 +426,94 @@ describe("safe output and bounded serialization", () => {
     expect(html).not.toContain("data-playback");
     expect(html).not.toContain("data-avatar-playback");
   });
+  it("draws blue roses as decorative platform art over the portrait", () => {
+    const html = renderToStaticMarkup(
+      <PortfolioAvatar asset={{ state: "missing" }} decoration="blue-roses" />,
+    );
+    expect(html).toContain('data-decoration="blue-roses"');
+    expect(html).toMatch(
+      /<div class="pf-avatar-roses" aria-hidden="true"><img class="pf-avatar-rosesFrame" src="\/portfolio-platform\/[a-f0-9]{16}-avatar-blue-roses\.webp" alt=""/,
+    );
+    expect(html).toContain("pf-avatar-butterflyWing");
+    // Published pages allow no inline styles, and the frame is not hoisted
+    // into an image preload.
+    expect(html).not.toContain("style=");
+    expect(html).not.toContain("<link");
+    expect(html).not.toContain("data-playback");
+    expect(
+      renderToStaticMarkup(
+        <PortfolioAvatar
+          asset={{ state: "missing" }}
+          decoration="blue-roses"
+          still
+        />,
+      ),
+    ).toContain('data-playback="paused"');
+  });
+  it("draws the ghost as decorative platform art over the portrait", () => {
+    const html = renderToStaticMarkup(
+      <PortfolioAvatar asset={{ state: "missing" }} decoration="ghost" />,
+    );
+    expect(html).toContain('data-decoration="ghost"');
+    // One frame image, drawn as the still tail and the moving head.
+    const frame =
+      /src="\/portfolio-platform\/[a-f0-9]{16}-avatar-ghost\.webp"/g;
+    expect(html).toMatch(
+      /<div class="pf-avatar-ghost" aria-hidden="true"><img class="pf-avatar-ghostTail" src=/,
+    );
+    expect(html.match(frame)).toHaveLength(2);
+    expect(html).toContain('<div class="pf-avatar-ghostHead">');
+    expect(html).toContain("pf-avatar-ghostWail");
+    expect(html).toContain("pf-avatar-ghostGasp");
+    // Published pages allow no inline styles, and the frame is not hoisted
+    // into an image preload.
+    expect(html).not.toContain("style=");
+    expect(html).not.toContain("<link");
+    expect(html).not.toContain("data-playback");
+    expect(
+      renderToStaticMarkup(
+        <PortfolioAvatar
+          asset={{ state: "missing" }}
+          decoration="ghost"
+          still
+        />,
+      ),
+    ).toContain('data-playback="paused"');
+  });
+  it("draws the strawberry bunny as decorative platform art over the portrait", () => {
+    const html = renderToStaticMarkup(
+      <PortfolioAvatar
+        asset={{ state: "missing" }}
+        decoration="strawberry-bunny"
+      />,
+    );
+    expect(html).toContain('data-decoration="strawberry-bunny"');
+    // One image, drawn as the frame and the two bunny poses.
+    const art =
+      /src="\/portfolio-platform\/[a-f0-9]{16}-avatar-strawberry-bunny\.webp"/g;
+    expect(html).toMatch(
+      /<div class="pf-avatar-bunny" aria-hidden="true"><img class="pf-avatar-bunnyFrame" src=/,
+    );
+    expect(html.match(art)).toHaveLength(3);
+    expect(html).toContain(
+      '<div class="pf-avatar-bunnyBody"><img class="pf-avatar-bunnyNibble"',
+    );
+    expect(html).toContain("pf-avatar-bunnyBite");
+    // Published pages allow no inline styles, and the art is not hoisted
+    // into an image preload.
+    expect(html).not.toContain("style=");
+    expect(html).not.toContain("<link");
+    expect(html).not.toContain("data-playback");
+    expect(
+      renderToStaticMarkup(
+        <PortfolioAvatar
+          asset={{ state: "missing" }}
+          decoration="strawberry-bunny"
+          still
+        />,
+      ),
+    ).toContain('data-playback="paused"');
+  });
   it("renders Face Reveal as one button over both owner images, starting on the avatar", () => {
     const avatar = {
       state: "ready",
@@ -378,7 +525,7 @@ describe("safe output and bounded serialization", () => {
       url: "https://assets.example/face.webp",
       alt: "Owner photo",
     } as const;
-    for (const decoration of ["none", "cat", "hands"] as const) {
+    for (const decoration of decorationModelSchema.options) {
       const html = renderToStaticMarkup(
         <PortfolioAvatar
           asset={avatar}
@@ -405,9 +552,13 @@ describe("safe output and bounded serialization", () => {
       if (decoration !== "none")
         expect(html.lastIndexOf("face.webp")).toBeLessThan(
           html.indexOf(
-            decoration === "cat"
-              ? "pf-avatar-catDecoration"
-              : "pf-avatar-decoration",
+            {
+              cat: "pf-avatar-catDecoration",
+              hands: "pf-avatar-decoration",
+              "blue-roses": "pf-avatar-roses",
+              ghost: "pf-avatar-ghost",
+              "strawberry-bunny": "pf-avatar-bunny",
+            }[decoration],
           ),
         );
     }
@@ -503,7 +654,13 @@ describe("safe output and bounded serialization", () => {
     expect(["none", ...DECORATION_IDS]).toEqual(decorationModelSchema.options);
     const source = draft();
     expect(projectPortfolio(source, options).profile.decoration).toBe("none");
-    for (const id of ["cat", "hands"] as const) {
+    for (const id of [
+      "cat",
+      "hands",
+      "blue-roses",
+      "ghost",
+      "strawberry-bunny",
+    ] as const) {
       source.profile.decorationId = id;
       const { profile } = projectPortfolio(source, options);
       expect(profile.decoration).toBe(id);
@@ -579,6 +736,154 @@ describe("safe output and bounded serialization", () => {
         assets: { ...assets, scriptUrl: "javascript:alert(1)" },
       }),
     ).toThrow();
+  });
+  it("publishes no canvas editing markup and no entry ids", () => {
+    const source = draft();
+    source.profile.name = "Ada";
+    source.profile.location = "";
+    const projects = createComponent("projects", "work");
+    projects.data.entries = [
+      {
+        id: "project-secret-id",
+        title: "Engine",
+        summary: "",
+        technologies: [],
+        contribution: "",
+      },
+    ];
+    const roles = createComponent("work-experience", "roles");
+    roles.data.entries = [
+      {
+        id: "role-secret-id",
+        role: "",
+        organization: "Acme",
+        organizationUrl: "https://acme.example",
+        startDate: "2024-01",
+        current: true,
+        description: "Built things",
+      },
+    ];
+    const text = createComponent("text", "notes");
+    text.data.body = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Body", marks: [{ type: "bold" }] }],
+        },
+      ],
+    };
+    // An untouched sample text section, which the editor's canvas shows as
+    // empty fields and every other projection omits.
+    const sample = createComponent("text", "sample-notes");
+    sample.data.title = "Sample secret title";
+    source.components = [projects, roles, text, sample];
+    source.samples["components.sample-notes"] = true;
+    const model = projectPortfolio(source, options);
+    const project = model.components[0];
+    if (project?.type !== "projects") throw new Error("Projects missing");
+    const outputs = [
+      renderFixtureDocument(model, { context: "public", assets }),
+      renderToStaticMarkup(<Portfolio model={model} />),
+      ...[
+        renderFragment({ kind: "components", components: model.components }),
+        renderFragment({ kind: "profile", profile: model.profile }),
+        renderFragment({
+          kind: "project",
+          entry: project.data.entries[0] as never,
+        }),
+      ].map((result) => (result.status === "ready" ? result.html : "")),
+    ];
+    for (const html of outputs) {
+      expect(html).not.toBe("");
+      for (const marker of [
+        "data-field",
+        "data-placeholder",
+        "contenteditable",
+        "pf-field",
+        "data-rich",
+        "data-empty",
+        "pf-rich-field",
+        "sample-notes",
+        "Sample secret title",
+        'role="textbox"',
+        "project-secret-id",
+        "role-secret-id",
+      ])
+        expect(html).not.toContain(marker);
+    }
+    // The same model in the editor's canvas does mark its fields.
+    const editing = renderToStaticMarkup(
+      <Portfolio
+        model={projectPortfolio(source, { ...options, editingSamples: true })}
+        editing={{ sync: () => {}, rich: () => {} }}
+      />,
+    );
+    expect(editing).toContain('data-field="profile.name"');
+    expect(editing).toContain(
+      'data-field="components.work.entries.project-secret-id.title"',
+    );
+    expect(editing).toContain('data-rich-field="components.notes.body"');
+    expect(editing).toContain("<strong>Body</strong>");
+    // The sample section is there, empty, to type in.
+    expect(editing).toContain('data-rich-field="components.sample-notes.body"');
+    expect(editing).not.toContain("Sample secret title");
+  });
+  it("publishes a case study page without editing markup", () => {
+    const document = {
+      type: "doc" as const,
+      content: [
+        {
+          type: "heading" as const,
+          attrs: { level: 2 as const },
+          content: [{ type: "text" as const, text: "Problem" }],
+        },
+        {
+          type: "image" as const,
+          attrs: { assetId: "figure-secret-id", alt: "The scheduler" },
+        },
+      ],
+    };
+    const images = () => ({
+      state: "ready" as const,
+      url: "https://assets.example/figure.png",
+      alt: "",
+    });
+    const body = { componentId: "work", entryId: "project-secret-id" };
+    const page = (
+      <PortfolioCaseStudy
+        project={caseProject}
+        document={document}
+        images={images}
+        index={0}
+        body={body}
+      />
+    );
+    // Without the editor's context the body address is ignored.
+    const published = renderToStaticMarkup(page);
+    for (const marker of [
+      "data-rich",
+      "data-placeholder",
+      'role="textbox"',
+      "project-secret-id",
+      "caseStudy",
+    ])
+      expect(published).not.toContain(marker);
+    // The description is the caption; the picture has no alt text.
+    expect(published).toContain(
+      "<figcaption>The scheduler</figcaption></figure>",
+    );
+    expect(published).toContain('alt=""');
+    expect(published).toContain("<h1>Case</h1>");
+    const editing = renderToStaticMarkup(
+      <EditingContext value={{ sync: () => {}, rich: () => {} }}>
+        {page}
+      </EditingContext>,
+    );
+    expect(editing).toContain(
+      'data-rich-field="components.work.entries.project-secret-id.caseStudy.body"',
+    );
+    expect(editing).toContain("data-rich-images");
   });
   it("rejects untrusted fragment asset origins before markup and reserves output space", () => {
     const source = draft();
@@ -712,16 +1017,17 @@ describe("case-study pages", () => {
     );
     const page = renderToStaticMarkup(
       <PortfolioCaseStudy
-        title="Case"
+        project={caseProject}
         document={{ type: "doc", content: [] }}
         index={0}
       />,
     );
     expect(
       page.startsWith(
-        '<nav class="pf-page-nav" aria-label="Portfolio"><a class="pf-page-link" href="/">Back to portfolio</a></nav>',
+        '<nav class="pf-page-nav" aria-label="Portfolio"><a class="pf-page-link" href="/"><span class="pf-icon" aria-hidden="true">',
       ),
     ).toBe(true);
+    expect(page).toContain("Back to portfolio</a></nav>");
   });
 
   it.each([

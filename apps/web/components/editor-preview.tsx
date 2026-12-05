@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  type CanvasField,
+  type CanvasFieldIssue,
   connectPreviewBridge,
   type PreviewAction,
   type PreviewIdentity,
@@ -9,8 +11,12 @@ import {
   type PreviewShortcut,
   type PreviewState,
 } from "@hasaweb/components/browser";
-import { projectPortfolioCancellable } from "@hasaweb/components/model";
-import type { DraftDoc } from "@hasaweb/schema";
+import {
+  type CanvasModel,
+  projectCanvasPage,
+  projectPortfolioCancellable,
+} from "@hasaweb/components/model";
+import { caseStudyPath, type DraftDoc } from "@hasaweb/schema";
 import {
   useEffect,
   useLayoutEffect,
@@ -27,6 +33,20 @@ import {
 import { resolveDraftSkillLogos } from "../lib/editor/skill-logos";
 
 export type PreviewDevice = "desktop" | "mobile";
+function casePath(
+  draft: DraftDoc,
+  page: { componentId: string; entryId: string },
+): string | null {
+  const component = draft.components.find(
+    (item) => item.id === page.componentId,
+  );
+  const slug =
+    component?.type === "projects"
+      ? component.data.entries.find((entry) => entry.id === page.entryId)
+          ?.caseStudy?.slug
+      : undefined;
+  return slug ? caseStudyPath(slug) : null;
+}
 const FRAME_WIDTH = { desktop: 1120, mobile: 390 } as const;
 
 export function EditorPreview({
@@ -44,6 +64,15 @@ export function EditorPreview({
   onShortcut,
   canvasActions = true,
   reveal = null,
+  editing = false,
+  fields,
+  onEdit,
+  focusField = null,
+  page = null,
+  path = "/",
+  onPage,
+  heading = null,
+  onUpload,
 }: {
   owner: PreviewIdentity;
   draft: DraftDoc;
@@ -68,6 +97,23 @@ export function EditorPreview({
   // Each new object scrolls the preview to its section once. Typing in the
   // section does not repeat it.
   reveal?: { selection: PreviewSelection; instant: boolean } | null;
+  // The editor's canvas edits its plain text fields in place. Setup Review
+  // leaves this off.
+  editing?: boolean;
+  fields?: { editable: boolean; issues: CanvasFieldIssue[] } | undefined;
+  onEdit?(path: CanvasField, value: string): void;
+  // Each new object moves focus to that canvas field once.
+  focusField?: { path: CanvasField } | null;
+  // The case study the canvas shows, by its project. Null is the portfolio.
+  page?: { componentId: string; entryId: string } | null;
+  // Without a case study, the page the canvas shows: `/` or `/resume`.
+  path?: string;
+  // A page link the owner followed in the canvas.
+  onPage?(path: string): void;
+  // Each new object scrolls the open case study to that heading once.
+  heading?: { index: number; instant: boolean } | null;
+  // Uploads an image for the open case study and resolves with its asset id.
+  onUpload?(file: Blob): Promise<string>;
 }) {
   const [channel] = useState(() => crypto.randomUUID());
   const [ownWidth, setWidth] = useState<PreviewDevice>("desktop");
@@ -93,14 +139,68 @@ export function EditorPreview({
     graphRevision,
     () => 0,
   );
+  const pageKey = page ? `${page.componentId}:${page.entryId}` : "";
+  // The draft as the canvas shows it: the portfolio, and the open case study
+  // with its images.
+  async function project(
+    current: DraftDoc,
+    open: typeof page,
+    signal: AbortSignal,
+  ): Promise<CanvasModel> {
+    const assets = await resolvePreviewImages({
+      ownerId,
+      draft: current,
+      signal,
+      cache: images.cache,
+      caseStudies: Boolean(open),
+    });
+    const skillLogos = await resolveDraftSkillLogos(ownerId, current, signal);
+    const options = {
+      ...assets,
+      skillLogos,
+      address: current.requestedSubdomain,
+      editingSamples: editing,
+    };
+    const model = await projectPortfolioCancellable(current, options, signal);
+    const casePage = open && projectCanvasPage(current, open, options);
+    return casePage ? { ...model, page: casePage } : model;
+  }
+  const projection = useRef(project);
+  projection.current = project;
   const currentSelection = useRef(selection);
   currentSelection.current = selection;
   const latestDraft = useRef(draft);
   latestDraft.current = draft;
   const select = useRef(onSelect);
   select.current = onSelect;
-  const events = useRef({ onScheme, onAction, onHistory, onShortcut });
-  events.current = { onScheme, onAction, onHistory, onShortcut };
+  const events = useRef({
+    onScheme,
+    onAction,
+    onHistory,
+    onShortcut,
+    onEdit,
+    onPage,
+    onUpload,
+  });
+  events.current = {
+    onScheme,
+    onAction,
+    onHistory,
+    onShortcut,
+    onEdit,
+    onPage,
+    onUpload,
+  };
+  const openPage = useRef(page);
+  openPage.current = page;
+  // The open case study's address. It follows the draft, because a title
+  // edit can move an unpublished case study.
+  const pagePath = page ? casePath(draft, page) : null;
+  const shown = pagePath ?? path;
+  const shownPath = useRef(shown);
+  shownPath.current = shown;
+  const fieldState = useRef(fields);
+  fieldState.current = fields;
   const showActions = useRef(canvasActions);
   showActions.current = canvasActions;
   const reported = useRef<PreviewScheme | null>(null);
@@ -118,58 +218,72 @@ export function EditorPreview({
             currentSelection.current,
             showActions.current,
           );
+        // A reloaded frame starts read-only until it hears the field state.
+        if (next.kind === "displayed" && fieldState.current)
+          connection.current?.fields(fieldState.current);
+        // And on the portfolio, until it hears the open case study.
+        if (next.kind === "displayed" && shownPath.current !== "/")
+          connection.current?.page(shownPath.current);
+      },
+      onPage: (path) => events.current.onPage?.(path),
+      onUpload: (request, file) => {
+        const upload = events.current.onUpload;
+        if (!upload) {
+          connection.current?.uploaded(request, {
+            message: "Open the case study to add images.",
+          });
+          return;
+        }
+        upload(file).then(
+          (assetId) => connection.current?.uploaded(request, { assetId }),
+          (error: unknown) =>
+            connection.current?.uploaded(request, {
+              message:
+                error instanceof Error && error.message
+                  ? error.message.slice(0, 300)
+                  : "The upload could not finish. Retry the upload.",
+            }),
+        );
       },
       onSelect: (value) => select.current?.(value),
       onAction: (action, id) => events.current.onAction?.(action, id),
       onHistory: (direction) => events.current.onHistory?.(direction),
       onShortcut: (shortcut) => events.current.onShortcut?.(shortcut),
+      onEdit: (path, value) => events.current.onEdit?.(path, value),
       onScheme: (mode) => {
         reported.current = mode;
         events.current.onScheme?.(mode);
       },
     });
     connection.current = bridge;
-    bridge.request(async (signal) => {
-      const current = latestDraft.current;
-      const assets = await resolvePreviewImages({
-        ownerId,
-        draft: current,
-        signal,
-        cache: images.cache,
-      });
-      const skillLogos = await resolveDraftSkillLogos(ownerId, current, signal);
-      return projectPortfolioCancellable(
-        current,
-        { ...assets, skillLogos, address: current.requestedSubdomain },
-        signal,
-      );
-    });
+    bridge.request((signal) =>
+      projection.current(latestDraft.current, openPage.current, signal),
+    );
     return () => {
       connection.current = null;
       bridge.dispose();
     };
-  }, [channel, ownerId, portfolioId, images]);
+  }, [channel, ownerId, portfolioId]);
   // A layout effect issues the request in the same commit as the edit. The
   // status then never reads "Preview up to date" while an older draft is
   // displayed; React 19 may defer passive effects until after the browser
   // yields, which left that window open.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new graph revision re-projects the unchanged draft with the freshly fetched calendar.
   useLayoutEffect(() => {
-    connection.current?.request(async (signal) => {
-      const assets = await resolvePreviewImages({
-        ownerId,
-        draft,
-        signal,
-        cache: images.cache,
+    connection.current?.request((signal) => project(draft, page, signal));
+  }, [draft, ownerId, images, graph, editing, pageKey]);
+  // The page goes first, so the canvas waits for the case study's model
+  // instead of showing the portfolio in between.
+  useLayoutEffect(() => {
+    connection.current?.page(shown);
+  }, [shown]);
+  useEffect(() => {
+    if (heading && shownPath.current !== "/")
+      connection.current?.page(shownPath.current, {
+        index: heading.index,
+        reveal: heading.instant ? "instant" : "smooth",
       });
-      const skillLogos = await resolveDraftSkillLogos(ownerId, draft, signal);
-      return projectPortfolioCancellable(
-        draft,
-        { ...assets, skillLogos, address: draft.requestedSubdomain },
-        signal,
-      );
-    });
-  }, [draft, ownerId, images, graph]);
+  }, [heading]);
   useEffect(() => {
     connection.current?.select(selection, canvasActions);
   }, [selection, canvasActions]);
@@ -181,6 +295,12 @@ export function EditorPreview({
         reveal.instant ? "instant" : "smooth",
       );
   }, [reveal]);
+  useEffect(() => {
+    if (fields) connection.current?.fields(fields);
+  }, [fields]);
+  useEffect(() => {
+    if (focusField) connection.current?.focus(focusField.path);
+  }, [focusField]);
   useEffect(() => {
     if (scheme && scheme !== reported.current)
       connection.current?.scheme(scheme);
@@ -247,7 +367,7 @@ export function EditorPreview({
           <iframe
             ref={frame}
             title="Your private portfolio preview"
-            src={`${documentUrl}#channel=${encodeURIComponent(channel)}`}
+            src={`${documentUrl}#channel=${encodeURIComponent(channel)}${editing ? "&edit=1" : ""}`}
             className="editor-canvas-frame"
             style={{
               width: FRAME_WIDTH[width],

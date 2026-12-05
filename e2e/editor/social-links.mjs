@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import { canvasField } from "../support/canvas.mjs";
 import {
   linkFields,
   linkRow,
@@ -344,9 +345,7 @@ export async function checkSocialLinks({
       await setLinkShown(page, "maximum-link", false);
       assert.equal((await flush()).hasLocalOnlyInput, true);
       assert.deepEqual(await storedLinks(), full.links);
-      await page
-        .getByRole("textbox", { name: "Bio", exact: true })
-        .fill("Room for links again.");
+      await canvasField(page, "Bio").fill("Room for links again.");
       const recovered = await linkFields(page, "maximum-link");
       await recovered
         .getByLabel("Label", { exact: true })

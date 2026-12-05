@@ -126,6 +126,9 @@ html:has(.owner-editor) body {
 }
 /* The address's publication status reads as a pixel dot before the name;
    its words stay for assistive technology. */
+.editor-address-path {
+  color: var(--wb-text-secondary);
+}
 .editor-address .wb-status {
   height: auto;
   padding: 0;

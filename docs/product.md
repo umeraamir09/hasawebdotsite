@@ -86,6 +86,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 ### 3. Edit, arrange, and preview the portfolio
 
 - The builder has a content and customization panel alongside a live portfolio preview. Selecting a component opens its relevant content fields and settings. Opening a section from the sidebar scrolls the preview to it unless it is already fully visible.
+- Text that the portfolio shows is edited where it appears in the preview: the profile name, bio and location, a project's title, summary and contribution, a text section's title and body, and a role's title, organization and description. Clicking or tapping that text starts typing there, and an empty field shows only its label as a placeholder. The panel keeps what the page doesn't show as typed text: links, images, technologies, URLs, dates, visibility and order.
 - Owners add optional components from the Add section gallery, which shows a render of each component type. A single-instance type shows as added once it is on the page.
 - Owners can add one instance of each optional component type, except general text sections, which can have multiple instances. Projects, skills, and work experience support multiple entries within their component.
 - The profile stays at the top. Owners reorder the optional components through drag and drop or Move up and Move down controls. Entry-based components also provide ordering controls for their entries.
@@ -129,8 +130,8 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 - The project component is optional. A lightweight CMS lets owners create, edit, delete, and order project entries without editing code.
 - Each project has a title and summary, with fields for an image, technologies, individual contribution, code link, and working demo link. The editor prompts owners to explain what they personally built. Images and code/demo links are optional.
 - Project cards display the entered information in a consistent layout. Visitors can open supplied code and demo links and follow a case-study link when one exists.
-- Each project can have an optional case study at its own public URL. The case-study editor supports headings, paragraphs, lists, links, and uploaded images.
-- Case studies use the portfolio's theme and typography and provide navigation back to the portfolio. Project cards and case studies publish together with the rest of the portfolio.
+- Each project can have an optional case study at its own public URL. Owners write it on its page in the editor's canvas, with headings, paragraphs, lists, links, bold, italic, and uploaded images. An image's description shows as its caption. Opening the page scrolls to where the owner writes. While the page is open, the panel lists its headings and jumps to each one.
+- A case study page opens with the project's title, summary, technologies, what the owner built, its links and its image, then the written story. Case studies use the portfolio's theme and typography and provide navigation back to the portfolio. Project cards and case studies publish together with the rest of the portfolio.
 - Removing a project or its case study affects the public version only after Publish. A missing or removed public page shows a clear unavailable-page state with a route back to the portfolio when it remains published.
 - Automatic GitHub project imports are deferred. Owners enter project content manually.
 
@@ -148,6 +149,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 
 - Owners can add one optional work experience component containing multiple entries.
 - Each entry provides fields for role, organization, start date, end date, current-role status, description, and an optional organization link.
+- Dates are months, stored as `YYYY-MM`. The date field shows `May 2024` and accepts `2024-05`, `May 2024`, `may 24` and `05/2024`. A calendar button opens a month picker. Choosing the year opens a scrolling list of years, newest first. Months after the current month cannot be picked, and in the End date picker neither can months before the start date. The portfolio and preview show `Jan 2020 – Present` or `Jun 2018 – Sep 2018`, each month in a `time` element.
 - A current role displays an ongoing date range instead of requiring an end date. Date validation prevents an end date before the start date.
 - Owners add, edit, delete, and order entries. Visitors see the saved role, organization, dates, and description and can follow an organization link when supplied.
 - Each entry shows a logo in a circle beside the organization. The owner can upload one, or fetch the icon of the organization's site by its link. An uploaded logo wins over the fetched icon. Without either, or when the link changed after the icon was fetched, the circle shows the organization's first letter.
@@ -158,7 +160,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 ### 8. About and general text sections
 
 - Owners can add multiple optional text sections, including an About me section, each with its own title and body.
-- The text editor supports headings, paragraphs, lists, and links. Owners can update, remove, and reorder these sections like other optional components.
+- A section's body is written in the preview. It supports headings, paragraphs, lists, links, bold, and italic, set from a format toolbar, with keyboard shortcuts, or with markdown typed or pasted into the body. Markdown is only a way to type; the body is stored as rich text. Owners can update, remove, and reorder these sections like other optional components.
 - Published text uses the portfolio's generated colors and curated typography. The editor does not accept arbitrary HTML, scripts, or custom CSS.
 
 ### 9. GitHub activity graph
@@ -199,7 +201,7 @@ GitHub activity refreshes and contact message delivery continue after publicatio
 - Owners can choose among six preset visual themes: Leaf, Violet, Clay, Matcha, Strawberry and Coffee. Each has light and dark palettes. All use the single template; switching themes preserves content and component order. The [appearance catalog](appearance-catalog.md) records the approved IDs, colors, assets and defaults.
 - Owners can select a font from a curated list. Typography applies consistently to the portfolio, case studies, and resume page.
 - Custom color control accepts one owner-selected color, which becomes the page background. A light color is the light mode's page and a dark color is the dark mode's page; choosing it selects that mode. The builder generates every other color for both modes, including raised surfaces, text, borders, links, buttons, and interactive states, with dark text on a light page and light text on a dark page. In the other mode the chosen color is the link and button color on a deep or pale page of the same hue.
-- The owner can take the color from their banner or avatar, from a color field, or from anywhere on screen where the browser offers a screen color picker.
+- The owner can take the color from their banner or avatar, from a color picker with a hex field, or from anywhere on screen where the browser offers a screen color picker.
 - Generated palettes keep readable contrast without notes in the interface. The builder previews both light and dark results immediately.
 - Owners can reset custom colors to a preset. Editing every generated color individually is deferred.
 - Owners choose light, dark, or the visitor's system preference as the initial mode. By default visitors can switch between light and dark on public pages. An owner can turn that switch off; visitors then always see the owner's light or dark mode, and System is unavailable.

@@ -4,6 +4,11 @@ import { createServer } from "node:http";
 import { extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
+import {
+  canvasField,
+  canvasText,
+  waitForCanvasField,
+} from "../support/canvas.mjs";
 import { createGroupRunner } from "../support/groups.mjs";
 import { freePort } from "../support/ports.mjs";
 import {
@@ -715,7 +720,7 @@ export async function createEditorHarness({
           if (route.request().method() === "POST") await blocked;
           await route.continue();
         });
-        await page.getByLabel("Name", { exact: true }).fill("Immediate owner");
+        await canvasField(page, "Name").fill("Immediate owner");
         await frame().waitForFunction(
           () => document.querySelector("h1")?.textContent === "Immediate owner",
         );
@@ -867,8 +872,9 @@ export async function createEditorHarness({
         draft.samples["profile.name"] = true;
         draft.samples["components.text-1"] = true;
         await boot(draft);
-        assert.equal(await frame().locator("h1").innerText(), "Name not added");
-        await page.getByLabel("Name", { exact: true }).fill("Accepted name");
+        // A sample name shows as an empty canvas field with its placeholder.
+        assert.equal(await canvasText(canvasField(page, "Name")), "");
+        await canvasField(page, "Name").fill("Accepted name");
         await frame().waitForFunction(
           () => document.querySelector("h1")?.textContent === "Accepted name",
         );
@@ -896,11 +902,35 @@ export async function createEditorHarness({
             '.page-outline-sections [data-order-id="text-1"] .wb-section-row',
           )
           .click();
-        await page.getByLabel("Section title").fill("Accepted section");
+        // The canvas shows a sample text section as an empty title and
+        // body. Typing the title accepts it, with the body empty too.
+        assert.equal(
+          await canvasText(canvasField(page, "Section title", "text-1")),
+          "",
+        );
+        await canvasField(page, "Section title", "text-1").fill(
+          "Accepted section",
+        );
         await frame().waitForFunction(
           () =>
             document.querySelector('[data-component-id="text-1"] h2')
               ?.textContent === "Accepted section",
+        );
+        assert.deepEqual(
+          await page.evaluate(() => {
+            const working = window.editorFixture.recovery.store
+              .getState()
+              .controller.store.getState().working;
+            return {
+              sample: working.samples["components.text-1"],
+              body: working.components.find((item) => item.id === "text-1")
+                ?.data.body,
+            };
+          }),
+          {
+            sample: undefined,
+            body: { type: "doc", content: [] },
+          },
         );
         await page.evaluate(() => {
           const delayed = new WeakSet();
@@ -969,7 +999,7 @@ export async function createEditorHarness({
           .getAttribute("data-editor-scope");
         const channel = await page.locator("iframe").getAttribute("src");
         await page.evaluate(() => window.editorFixture.rerender());
-        await page.getByLabel("Name", { exact: true }).fill("Same session");
+        await canvasField(page, "Name").fill("Same session");
         await frame().waitForFunction(
           () => document.querySelector("h1")?.textContent === "Same session",
         );
@@ -1009,11 +1039,7 @@ export async function createEditorHarness({
               },
               { id, kind },
             );
-            await page.waitForFunction(
-              () =>
-                document.querySelector('[data-publication-field="name"] input')
-                  ?.disabled,
-            );
+            await waitForCanvasField(page, "Name", { editable: false });
             assert.equal(
               await page.evaluate(() => {
                 try {
@@ -1045,25 +1071,15 @@ export async function createEditorHarness({
             if (!fail) {
               // A restored draft remounts the editor on the page outline.
               await openSection(page, "Profile");
-              await page.waitForFunction(
-                () =>
-                  document.querySelector(
-                    '[data-publication-field="name"] input',
-                  )?.value === "Restored owner",
-              );
-              assert.equal(
-                await page.getByLabel("Bio", { exact: true }).inputValue(),
-                "Raw preserved bio",
-              );
+              await waitForCanvasField(page, "Name", {
+                text: "Restored owner",
+              });
+              await waitForCanvasField(page, "Bio", {
+                text: "Raw preserved bio",
+              });
             }
-            await page.waitForFunction(
-              () =>
-                !document.querySelector('[data-publication-field="name"] input')
-                  ?.disabled,
-            );
-            await page
-              .getByLabel("Name", { exact: true })
-              .fill("Usable after restoration");
+            await waitForCanvasField(page, "Name", { editable: true });
+            await canvasField(page, "Name").fill("Usable after restoration");
             await frame().waitForFunction(
               () =>
                 document.querySelector("h1")?.textContent ===
@@ -1101,14 +1117,8 @@ export async function createEditorHarness({
             .catch(() => {});
         }, id);
         await openSection(page, "Profile");
-        assert.equal(
-          await page.getByLabel("Name", { exact: true }).inputValue(),
-          "Restored owner",
-        );
-        assert.equal(
-          await page.getByLabel("Bio", { exact: true }).inputValue(),
-          "Raw preserved bio",
-        );
+        await waitForCanvasField(page, "Name", { text: "Restored owner" });
+        await waitForCanvasField(page, "Bio", { text: "Raw preserved bio" });
         const status = await page.evaluate(() => {
           const state = window.editorFixture.recovery.store
             .getState()
@@ -1146,26 +1156,19 @@ export async function createEditorHarness({
               .controller.store.getState().status === "unsaved",
         );
         await openSection(page, "Profile");
-        assert.equal(
-          await page.getByLabel("Name", { exact: true }).inputValue(),
-          "Restored owner",
-        );
-        assert.equal(
-          await page.getByLabel("Location", { exact: true }).inputValue(),
-          "Remote location",
-        );
+        await waitForCanvasField(page, "Name", { text: "Restored owner" });
+        await waitForCanvasField(page, "Location", {
+          text: "Remote location",
+        });
       },
     );
     await run(
       "editor exit cancels an Apply waiting on replacement persistence",
       async () => {
         await boot();
-        const originalName = await page
-          .getByLabel("Name", { exact: true })
-          .inputValue();
-        await page
-          .getByLabel("Name", { exact: true })
-          .fill("Do not save after exit");
+        await waitForCanvasField(page, "Name", { editable: true });
+        const originalName = await canvasText(canvasField(page, "Name"));
+        await canvasField(page, "Name").fill("Do not save after exit");
         await page.evaluate(async () => {
           const recovery = window.editorFixture.recovery;
           await recovery.start();
@@ -1235,7 +1238,7 @@ export async function createEditorHarness({
       });
       await page.waitForFunction(() => window.reviewResult !== null);
       assert.equal(await page.evaluate(() => window.reviewResult), "failure");
-      await page.getByLabel("Name", { exact: true }).fill("Still editable");
+      await canvasField(page, "Name").fill("Still editable");
       await frame().waitForFunction(
         () => document.querySelector("h1")?.textContent === "Still editable",
       );
@@ -1244,9 +1247,7 @@ export async function createEditorHarness({
       "review replacement clears scope field state and follows the fresh controller",
       async () => {
         await boot();
-        await page
-          .getByLabel("Name", { exact: true })
-          .fill("Local review edit");
+        await canvasField(page, "Name").fill("Local review edit");
         await (await linkFields(page, "email-1"))
           .getByLabel("Email address", { exact: true })
           .fill("raw@");
@@ -1254,10 +1255,8 @@ export async function createEditorHarness({
           .locator("[data-editor-scope]")
           .getAttribute("data-editor-scope");
         await page.evaluate(() => window.editorFixture.recovery.start());
-        assert.equal(
-          await page.getByLabel("Name", { exact: true }).isDisabled(),
-          true,
-        );
+        // Review makes the draft read-only, in the canvas too.
+        await waitForCanvasField(page, "Name", { editable: false });
         const changes = page.getByRole("checkbox", {
           name: /Apply this change/,
         });
@@ -1281,9 +1280,7 @@ export async function createEditorHarness({
         );
         // The fresh controller remounts the editor on the page outline.
         await openSection(page, "Profile");
-        await page
-          .getByLabel("Name", { exact: true })
-          .fill("New controller edit");
+        await canvasField(page, "Name").fill("New controller edit");
         await (await readyFrame()).waitForFunction(
           () =>
             document.querySelector("h1")?.textContent === "New controller edit",

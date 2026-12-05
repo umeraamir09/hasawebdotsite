@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { canvasField, waitForCanvasField } from "../support/canvas.mjs";
 import { addSection, openSection, openSettings } from "./shell.mjs";
 
 // `/editor/settings`: account-level settings outside the draft. The avatar
@@ -45,10 +46,7 @@ export async function checkSettingsJourney({
 
         // An edit made just before leaving is not lost.
         const bio = `Edited just before Settings ${Date.now().toString(36)}`;
-        await page
-          .getByRole("region", { name: "Profile controls", exact: true })
-          .getByLabel("Bio", { exact: true })
-          .fill(bio);
+        await canvasField(page, "Bio").fill(bio);
         await openSettings(page);
         assert.deepEqual(
           await page.getByRole("heading", { level: 2 }).allTextContents(),
@@ -80,13 +78,7 @@ export async function checkSettingsJourney({
         await page.waitForURL(`${browserOrigin}/editor`);
         await page.waitForFunction(() => window.editorFixture?.ready);
         await openSection(page, "Profile");
-        assert.equal(
-          await page
-            .getByRole("region", { name: "Profile controls", exact: true })
-            .getByLabel("Bio", { exact: true })
-            .inputValue(),
-          bio,
-        );
+        await waitForCanvasField(page, "Bio", { text: bio });
         await page.waitForFunction(
           () =>
             window.editorFixture.recovery.store
