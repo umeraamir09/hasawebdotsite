@@ -756,33 +756,47 @@ export async function checkAuthUi({
     checks.push(
       "browser-cancelled subrequests settle without invalid late fulfillment or hiding active request failures",
     );
-    for (const width of [360, 390, 768]) {
+    for (const width of [360, 390, 430, 768]) {
+      const phone = width <= 720;
       await command("Emulation.setDeviceMetricsOverride", {
         width,
-        height: 840,
+        height: phone ? 640 : 840,
         deviceScaleFactor: 1,
         mobile: true,
       });
-      assert.equal(
-        await evaluate("document.documentElement.scrollWidth > innerWidth"),
-        false,
-      );
-      assert.equal(
-        await evaluate(
-          "getComputedStyle(document.querySelector('.signin-scene')).display",
-        ),
-        "block",
-      );
-      assert.equal(
-        await evaluate(
-          "document.querySelector('.signin-scene').getBoundingClientRect().height",
-        ),
-        200,
-      );
+      const layout = await evaluate(`(() => {
+        const scene = document.querySelector('.signin-scene');
+        const form = document.querySelector('.signin-form');
+        const sceneBox = scene.getBoundingClientRect();
+        const formBox = form.getBoundingClientRect();
+        return {
+          overflowX: document.documentElement.scrollWidth > innerWidth,
+          overflowY: document.documentElement.scrollHeight > innerHeight + 1,
+          sceneDisplay: getComputedStyle(scene).display,
+          sceneHeight: sceneBox.height,
+          above: formBox.top,
+          below: innerHeight - formBox.bottom,
+          innerHeight,
+        };
+      })()`);
+      assert.equal(layout.overflowX, false, `width ${width}`);
+      if (phone) {
+        assert.equal(layout.sceneDisplay, "none", `width ${width}`);
+        assert.equal(layout.sceneHeight, 0, `width ${width}`);
+        assert.equal(layout.overflowY, false, `width ${width} content fits`);
+        assert.ok(layout.above >= 0, `width ${width}`);
+        assert.ok(
+          Math.abs(layout.above - layout.below) <= 16,
+          `width ${width} form not centered: above ${layout.above} below ${layout.below}`,
+        );
+      } else {
+        assert.equal(layout.sceneDisplay, "block", `width ${width}`);
+        assert.equal(layout.sceneHeight, 200, `width ${width}`);
+      }
       if (width === 360) await screenshot("sign-in-mobile");
     }
     checks.push(
-      "360px, 390px and 768px layouts have no overflow and show the scene above the form",
+      "360px, 390px and 430px layouts hide the scene and fit the centered form on a 640px-tall screen; 768px keeps the scene above the form",
     );
     await command("Page.navigate", {
       url: "https://hasaweb.site/sign-in?error=access_denied",

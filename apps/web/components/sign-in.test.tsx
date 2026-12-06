@@ -80,3 +80,15 @@ describe("sign-in from an unclaimed address", () => {
     expect(host?.querySelector("[data-prefilled-address]")).toBeNull();
   });
 });
+
+describe("sign-in scene", () => {
+  it("offers the scene photo only from tablet width up", async () => {
+    await render("");
+    const source = host?.querySelector(".signin-scene source");
+    expect(source?.getAttribute("media")).toBe("(min-width: 721px)");
+    expect(source?.getAttribute("srcset")).toBe("/auth/signin-scene.jpg");
+    expect(
+      host?.querySelector(".signin-scene img")?.getAttribute("src"),
+    ).not.toContain("signin-scene");
+  });
+});
