@@ -317,16 +317,28 @@ Migration `0025` retired the social links and resume download sections. It moved
 | Origins | Apex-only host-only auth cookies; portfolio pages run only our code and receive no auth cookies. Submit `hasaweb.site` to the Public Suffix List after launch. |
 | CSRF | Better Auth origin checks, SameSite=Lax, exact `Origin` plus JSON content type on every mutation. |
 | Authorization | Repository functions take the session user. Drafts, previews and private assets return 404 to anyone else. |
-| Secrets | `BETTER_AUTH_SECRET`, OAuth credentials, `GITHUB_SERVICE_TOKEN`, `GITHUB_ACTIVITY_*`, `RESEND_API_KEY` (with the `EMAIL_FROM` variable), `TURNSTILE_SECRET` (with the `TURNSTILE_SITE_KEY` variable), cache-purge token. Never in the repo. |
+| Secrets | `BETTER_AUTH_SECRET`, OAuth credentials, `GITHUB_SERVICE_TOKEN`, `GITHUB_ACTIVITY_*`, `RESEND_API_KEY` (with the `EMAIL_FROM` variable), `TURNSTILE_SECRET` (with the `TURNSTILE_SITE_KEY` variable), cache-purge token, `POSTHOG_KEY` (public project key, still kept out of git). Never in the repo. |
 | Tokens | GitHub tokens AES-GCM encrypted; deleted and revoked on withdrawal or deletion. Activity key rotation is not implemented. |
 | Contact data | Payload kept only until delivered or finally failed. |
 | Dev probes | `isLocalProbe` (`packages/config`) allows fixture routes only on loopback in local/test environments. Integration fixtures are built from `apps/*/integration`, never imported by production code. |
 | Skill logos | The owner API is the only caller of Iconify. Requests follow the [fetch limits](#skill-logos), and the cleaner allowlist keeps scripts, styles, references and event handlers out of stored SVG. Published pages inline the cleaned SVG under the existing CSP, so no new origin is allowed. |
-| Privacy | No visitor accounts, analytics or cookies on published pages. |
+| Privacy | No visitor accounts, analytics or cookies on published pages. Product analytics runs only on `hasaweb.site`. |
+
+### Product analytics
+
+PostHog (EU cloud) records product use on `hasaweb.site` only. `apps/site` does not inject a script, and published pages keep the CSP that allows no third-party analytics. The browser sends events to `/ingest` on the web Worker, which proxies them to `POSTHOG_HOST` (default `https://eu.i.posthog.com`). Static SDK files go to the matching asset host. The proxy drops cookies and `Set-Cookie`. It forwards `CF-Connecting-IP` only as `X-Forwarded-For` so PostHog can fill country and city, then PostHog discards the address. The event body never contains the IP.
+
+`POSTHOG_KEY` is the public project key. When it is missing, the client, the proxy and the server capture helpers do nothing. The same key is set on web, site and jobs. Site and jobs send Worker exceptions only.
+
+The browser SDK stores its id in `localStorage`, not a cookie. Autocapture is off. Do Not Track skips capture, and the privacy page can turn it off for that browser. Signed-in events use `posthog.identify` with the account id and no name or email. A new account sends one server `signed_up` event from the auth hook, with first-touch campaign and referrer fields taken from the `hw_ft` cookie. That cookie stores `utm_source`, `utm_medium`, `utm_campaign`, the referring domain and the referrer origin plus path. Query strings are dropped, and values that look like an email are dropped.
+
+Session replay masks every input, masks elements marked `data-ph-mask` (the setup guide, the editor and the resume control), and blocks iframes and file inputs, so the preview and resume file are not in the recording. Network bodies and headers are removed before they are stored. URL fragments are stripped, which keeps the contact-verification token out of page URLs.
+
+Client events are `signed_in` (once per browser session after setup), `setup_completed`, `setup_failed`, `portfolio_published`, `portfolio_unpublished`, `publication_failed`, `unpublish_failed`, `resume_uploaded`, `resume_upload_failed`, `resume_downloaded`, `resume_download_failed`, `account_entry_failed` and `feedback_submitted`. The SDK also sends `$pageview`, `$web_vitals` and `$exception`. Worker failures send `$exception` with `distinct_id` `worker-web`, `worker-site` or `worker-jobs` and `$process_person_profile: false`. Exception messages are scrubbed of email addresses and IPv4 addresses. None of these events include draft or resume content.
 
 ## 9. Operations
 
-- Structured JSON logs with a request ID; counters for publish duration/failures, email budget, queue depth and `exceededCpu`. No visitor analytics.
+- Structured JSON logs with a request ID; counters for publish duration/failures, email budget, queue depth and `exceededCpu`. Those logs are not product analytics. Product analytics is the PostHog pipeline below.
 - Fail closed when limits are hit; `site` returns 503 with `Retry-After` when D1 is unavailable.
 - Backups: D1 Time Travel plus optional weekly export to private R2.
 - Operator scripts (Phase 51, `pnpm ops`, [README](../README.md#operator-scripts)): find and abuse report (no email), suspend/unsuspend, rerender, cache purge, outbox inspection (no message content), audited email lookup with a case reference, audit cleanup and D1 size. They run SQL through `wrangler d1 execute`; rerender alone uses the owner routes, with a 15-minute session for the owner that it deletes afterwards, and only when the saved revision is the one the live version was built from, so no unpublished edit goes public.

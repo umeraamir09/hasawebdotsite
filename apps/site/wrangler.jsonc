@@ -6,6 +6,7 @@
     "APP_ENV": "local",
     "APP_ORIGIN": "http://127.0.0.1:8787",
     "ASSET_ORIGIN": "https://assets.hasaweb.site",
+    "POSTHOG_HOST": "https://eu.i.posthog.com",
     // Cloudflare's always-pass Turnstile test key. Production sets its own.
     "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
   },

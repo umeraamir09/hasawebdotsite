@@ -2,6 +2,7 @@
 
 import type { PublicationSite } from "@hasaweb/schema";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { track } from "../analytics-client";
 import type { DraftController } from "../draft/controller";
 import {
   PublishFailure,
@@ -38,8 +39,14 @@ export function usePublicationSite(controller: DraftController) {
     try {
       const next = await siteRequest(controller, "unpublish");
       if (alive.current) setSite(next);
+      track("portfolio_unpublished");
       return null;
     } catch (cause) {
+      const code =
+        cause instanceof DraftFailure || cause instanceof PublishFailure
+          ? cause.code
+          : "publication_unavailable";
+      track("unpublish_failed", { code });
       return (
         unpublishMessages[
           cause instanceof DraftFailure || cause instanceof PublishFailure

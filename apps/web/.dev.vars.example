@@ -7,3 +7,6 @@ GITHUB_CLIENT_ID=replace-with-local-github-oauth-client-id
 GITHUB_CLIENT_SECRET=replace-with-local-github-oauth-client-secret
 GOOGLE_CLIENT_ID=replace-with-local-google-oauth-client-id
 GOOGLE_CLIENT_SECRET=replace-with-local-google-oauth-client-secret
+# Optional. Public PostHog project key (phc_...). Leave unset to disable analytics.
+# POSTHOG_KEY=phc_replace_with_project_key
+# POSTHOG_HOST=https://eu.i.posthog.com

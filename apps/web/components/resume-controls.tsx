@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
+import { track } from "../lib/analytics-client";
 import {
   privateImageUrl,
   resumeFile,
@@ -114,9 +115,11 @@ export function ResumeUpload({
         );
       }
       setUpload({ kind: "complete" });
+      track("resume_uploaded");
       toast({ message: "Resume uploaded" });
     } catch (cause) {
       if (expected === generation.current) {
+        track("resume_upload_failed");
         toast({ message: "Upload failed", tone: "error" });
         setUpload({
           kind: "failed",
@@ -154,6 +157,7 @@ export function ResumeUpload({
     <section
       className="profile-image-control"
       aria-label="Resume PDF"
+      data-ph-mask=""
       data-publication-field="resume"
     >
       <h3>Resume PDF</h3>
@@ -247,6 +251,29 @@ export function ResumeUpload({
             data-size="m"
             href={privateImageUrl(file.assetId, "resume")}
             download="resume.pdf"
+            onClick={(event) => {
+              event.preventDefault();
+              const href = event.currentTarget.href;
+              void fetch(href, { credentials: "same-origin" })
+                .then(async (response) => {
+                  if (!response.ok) throw new Error(String(response.status));
+                  const blob = await response.blob();
+                  const url = URL.createObjectURL(blob);
+                  const link = document.createElement("a");
+                  link.href = url;
+                  link.download = "resume.pdf";
+                  link.click();
+                  URL.revokeObjectURL(url);
+                  track("resume_downloaded");
+                })
+                .catch(() => {
+                  track("resume_download_failed");
+                  setUpload({
+                    kind: "error",
+                    message: "The resume could not be downloaded. Try again.",
+                  });
+                });
+            }}
           >
             <Glyph name="download" size={16} />
             Download draft PDF

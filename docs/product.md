@@ -282,7 +282,7 @@ Animated decorations autoplay unless the visitor requests reduced motion. Portfo
 - Automatic GitHub project imports and repository statistics. Private contribution activity is included in the MVP.
 - Proficiency ratings and automatic skill extraction.
 - Structured resume editing, a builder message inbox, contact attachments, and automatic message replies.
-- AI content generation, collaboration, visitor accounts, multilingual editing, version history, and visitor analytics or cookie-based tracking.
+- AI content generation, collaboration, visitor accounts, multilingual editing, version history, and visitor analytics or cookie-based tracking on published portfolios. Product analytics on hasaweb.site itself is described in [architecture.md](architecture.md#product-analytics).
 - Repeat onboarding, an editor bypass before required initial setup, goal/persona surveys, automatic content discovery, and retained original image sources for later uncropping. Additional onboarding steps for capabilities designated editor-only in [onboarding.md](onboarding.md) are outside the initial onboarding scope; those capabilities remain required in the full MVP editor.
 
 The feature scope is agreed. The [appearance catalog](appearance-catalog.md) lists the approved themes, fonts and decorations, and [architecture.md](architecture.md) records provider configuration, refresh and retry intervals, and submission limits.

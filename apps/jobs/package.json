@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@hasaweb/analytics": "workspace:*",
     "@hasaweb/auth": "workspace:*",
     "@hasaweb/components": "workspace:*",
     "@hasaweb/config": "workspace:*",

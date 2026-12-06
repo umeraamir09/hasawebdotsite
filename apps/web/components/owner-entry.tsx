@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { resumeAccountDeletion } from "../lib/account-deletion";
+import { recordOwnerSession, track } from "../lib/analytics-client";
 import { resolveAccountEntry, signOutOwner } from "../lib/auth-client";
 import type { RecoveryCoordinator } from "../lib/draft/recovery-coordinator";
 import { linkReturnSearch } from "../lib/sign-in-methods";
@@ -82,10 +83,14 @@ export function OwnerEntry({
             portfolioId: current.portfolio.id,
           },
         });
+        recordOwnerSession(current.user.id, kind);
         setError(false);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setError(true);
+        if (!controller.signal.aborted) {
+          track("account_entry_failed");
+          setError(true);
+        }
       });
     return () => controller.abort();
   }, [route, attempt]);

@@ -16,5 +16,8 @@ GITHUB_ACTIVITY_CLIENT_SECRET=replace-with-local-activity-oauth-client-secret
 GITHUB_ACTIVITY_KEY=replace-with-base64-of-32-random-bytes
 # Optional: send real email through Resend. Without both, local development
 # prints emails (including recipient confirmation links) to the jobs console.
+# Optional. Same public PostHog project key as web. Worker errors only.
+# POSTHOG_KEY=phc_replace_with_project_key
+# POSTHOG_HOST=https://eu.i.posthog.com
 # RESEND_API_KEY=replace-with-a-resend-api-key
 # EMAIL_FROM=hello@your-verified-sending-domain.example

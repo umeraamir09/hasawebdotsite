@@ -2,3 +2,6 @@
 # test secret, matching the test site key in wrangler.jsonc. Never use it in
 # production.
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+# Optional. Same public PostHog project key as web. Worker errors only.
+# POSTHOG_KEY=phc_replace_with_project_key
+# POSTHOG_HOST=https://eu.i.posthog.com

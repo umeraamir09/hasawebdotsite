@@ -541,6 +541,7 @@ function Scope({
   return (
     <div
       className="setup-guide workbench"
+      data-ph-mask=""
       data-guide-step={loading ? "loading" : step}
       data-editor-scope={controller.scopeKey}
     >

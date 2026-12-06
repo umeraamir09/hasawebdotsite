@@ -1,3 +1,4 @@
+import { captureSignUp } from "@hasaweb/analytics";
 import {
   account,
   OwnerAccessError,
@@ -44,6 +45,8 @@ export type AuthEnvironment = {
   GITHUB_CLIENT_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  POSTHOG_KEY?: string;
+  POSTHOG_HOST?: string;
   DB: D1Database;
 };
 
@@ -171,6 +174,24 @@ export function createProductAuth(env: AuthEnvironment) {
     },
     session: { cookieCache: { enabled: true, maxAge: 300 } },
     databaseHooks: {
+      user: {
+        create: {
+          // One signed_up event per new account. The id is the only field
+          // sent. A missing analytics key, or a PostHog failure, does not
+          // block the account.
+          async after(created, context) {
+            try {
+              await captureSignUp(
+                env,
+                created.id,
+                context && "request" in context ? context.request : null,
+              );
+            } catch {
+              /* Sign-up still finishes. */
+            }
+          },
+        },
+      },
       account: {
         create: {
           // One account per provider per owner, and none for an owner being

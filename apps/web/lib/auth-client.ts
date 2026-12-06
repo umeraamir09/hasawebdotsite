@@ -1,4 +1,5 @@
 import { type AccountEntry, accountEntryResponseSchema } from "@hasaweb/schema";
+import { rememberProvider, resetAnalytics } from "./analytics-client";
 export type Provider = "github" | "google";
 export const providerNames = { github: "GitHub", google: "Google" } as const;
 // Where sign-in and connecting may send the browser.
@@ -39,6 +40,7 @@ export async function startSignIn(
   provider: Provider,
   mode: "normal" | "draft-recovery" = "normal",
 ) {
+  rememberProvider(provider);
   const origin = window.location.origin;
   const response = await fetch("/api/auth/sign-in/social", {
     method: "POST",
@@ -96,5 +98,6 @@ export async function signOutOwner() {
     signal: AbortSignal.timeout(15000),
   });
   if (!response.ok) throw new Error("Sign-out failed");
+  resetAnalytics();
   window.location.replace("/sign-in");
 }

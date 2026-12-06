@@ -18,6 +18,7 @@
     "APP_ENV": "production",
     "APP_ORIGIN": "https://hasaweb.site",
     "ASSET_ORIGIN": "https://assets.hasaweb.site",
+    "POSTHOG_HOST": "https://eu.i.posthog.com",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGhMYpuzXyONhxrB"
   },
   "d1_databases": [
